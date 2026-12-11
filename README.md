@@ -2,12 +2,12 @@
 
 **English** · [Tiếng Việt](README.vi.md)
 
-WordPress plugin that adds community tracking to the [Bizcity Open Library](https://bizcity.vn/developers/). It receives GitHub webhooks, never writes back, verifies every snapshot it syncs and shows the result as rebuildable pages.
+WordPress plugin that adds community tracking to the [Bizcity Open Library](https://bizcity.vn/open-library/). It receives GitHub webhooks, never writes back, verifies every snapshot it syncs and shows the result as rebuildable pages.
 
-- `/developers/` lists the public API (functions, types, constants) per release. It uses the `[bizcity_open_library]` shortcode, moved here from bizcity-web.
+- `/open-library/` lists the public API (functions, types, constants) per release. It uses the `[bizcity_open_library]` shortcode, moved here from bizcity-web.
 - `/tracking-open-library/` is the community page (`[tracking_open_library]`). It shows data freshness, Today / 7 days / 30 days / All tabs, filters, counters, an activity feed with source links, and rankings by category with no composite score ([docs/ranking.md](docs/ranking.md)).
 - `/tracking-open-library/<library>/` shows a library's pull requests, releases, API coverage and recent activity.
-- `/tracking-open-library/<library>/<asset>/` is the one canonical page per asset (signature, description, role, import line, where it is used, timeline). Both `/developers/` and the community page link to it.
+- `/tracking-open-library/<library>/<asset>/` is the one canonical page per asset (signature, description, role, import line, where it is used, timeline). Both `/open-library/` and the community page link to it.
 - `/tracking-open-library/contributors/<github-id>/` lists a contributor's work by role: author, reviewer, opener and merger. The merger is never counted as the author.
 - **Read-only REST API** at `/wp-json/bizcity-library/v1/` ([docs/api.md](docs/api.md)): libraries, assets, versions, search, activity and metrics, plus `agent/search` and `agent/assets/{id}` for coding agents. Agent responses carry only eleven allowlisted fields (exact import line, signature, description, role, source locator, where it is used), never comments or titles. Every response states the generation, signature state and freshness, and supports `ETag`. The same agent records exist as static files in bizcity-platform, so agents never depend on this website.
 - **Claim your page** (optional): a contributor signs in with GitHub once; the page then shows their avatar and @handle with a badge. No token or email is kept, and rankings do not change.
@@ -44,7 +44,7 @@ Requires WordPress 6.0+ and PHP 7.4+ (sodium is bundled with WordPress).
    ```
 
 3. Run `wp tol sync` (or use **Tools → Tracking Open Library → Sync now**).
-4. Create a page at `/developers/` with the content `[bizcity_open_library]`, and a page at `/tracking-open-library/` with `[tracking_open_library]`.
+4. Create a page at `/open-library/` (any path works; the plugin finds the published page that holds the shortcode, or set `BOL_LIBRARY_PATH`) with the content `[bizcity_open_library]`, and a page at `/tracking-open-library/` with `[tracking_open_library]`.
 5. In GitHub, point a webhook (content type `application/json`, the same secret, events *Pull requests* and *Pull request reviews*) at `https://<site>/wp-json/bizcity-library/v1/github`.
 
 > **Signing status.** bizcity-platform does not sign `library/manifest.json` yet (open question Q-LCL-12). Under ADR-0004 a **production** site activates only `VERIFIED` generations. A staging site can accept unsigned data by setting `BOL_ALLOW_UNSIGNED` together with `WP_ENVIRONMENT_TYPE` set to `staging`; its pages then show an "unsigned" badge.

@@ -192,7 +192,7 @@ class TOL_Projection {
 			. (int) $by['proposed'] . ' đang mở · ' . (int) $by['closed_unmerged'] . ' đóng không merge</p>';
 		$cv = TOL_Catalog::coverage( $d->library );
 		$h .= $cv ? '<p class="bol-meta">API công khai ' . esc_html( $cv['release'] ) . ': ' . (int) $cv['counts']['symbols'] . ' symbol · có mô tả ' . esc_html( TOL_Library_Shortcode::pct( (int) $cv['counts']['with_summary'], (int) $cv['counts']['symbols'] ) )
-			. ' · có vai ' . esc_html( TOL_Library_Shortcode::pct( (int) $cv['counts']['with_role'], (int) $cv['counts']['symbols'] ) ) . ' — <a href="' . esc_url( add_query_arg( array( 'lib_repo' => $d->library, 'lib_release' => $cv['release'] ), home_url( '/developers/' ) ) ) . '">tra API</a></p>'
+			. ' · có vai ' . esc_html( TOL_Library_Shortcode::pct( (int) $cv['counts']['with_role'], (int) $cv['counts']['symbols'] ) ) . ' — <a href="' . esc_url( add_query_arg( array( 'lib_repo' => $d->library, 'lib_release' => $cv['release'] ), TOL_Library_Shortcode::page_url() ) ) . '">tra API</a></p>'
 			: '<p class="bol-meta bol-unk">Chưa xuất bản API công khai (chưa đo, không phải 0).</p>';
 		if ( $r->releases ) $h .= '<p class="bol-meta">Các bản: ' . esc_html( implode( ' · ', array_reverse( $r->releases ) ) ) . '</p>';
 		$assets = get_object_vars( $r->assets );
@@ -219,7 +219,7 @@ class TOL_Projection {
 			$h .= '<table class="bol-table"><tbody><tr><th>Loại</th><td>' . esc_html( $s['kind'] ) . '</td></tr><tr><th>Chữ ký</th><td><code class="bol-sig">' . esc_html( $s['signature'] ) . '</code></td></tr>'
 				. '<tr><th>Mô tả</th><td>' . ( $s['summary'] ? esc_html( $s['summary'] ) : '<em class="bol-unk">chưa có mô tả</em>' ) . '</td></tr><tr><th>Vai</th><td>' . $role . '</td></tr>'
 				. '<tr><th>Import</th><td><code>' . esc_html( 'import { ' . $s['name'] . " } from '" . $s['package'] . "'" ) . '</code></td></tr>'
-				. '<tr><th>Bản</th><td>' . esc_html( $d->library . ' ' . $s['release'] ) . ' — <a href="' . esc_url( add_query_arg( array( 'lib_repo' => $s['library'], 'lib_release' => $s['release'], 'lib_q' => $s['name'] ), home_url( '/developers/' ) ) ) . '">xem trong tra API</a></td></tr></tbody></table>';
+				. '<tr><th>Bản</th><td>' . esc_html( $d->library . ' ' . $s['release'] ) . ' — <a href="' . esc_url( add_query_arg( array( 'lib_repo' => $s['library'], 'lib_release' => $s['release'], 'lib_q' => $s['name'] ), TOL_Library_Shortcode::page_url() ) ) . '">xem trong tra API</a></td></tr></tbody></table>';
 		} else {
 			$h .= '<p class="bol-meta bol-unk">Không có trong API công khai của bản phát hành mới nhất (có thể đã gỡ, hoặc chưa phát hành).</p>';
 		}

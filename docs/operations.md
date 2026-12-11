@@ -41,7 +41,7 @@ CPT posts (`bol_library`, `bol_asset`, `bol_release`) are a projection. A post t
 | `/tracking-open-library/<library>/<asset>/` | Asset (`bol_asset`). Pages exist for assets that changed and for assets reused by another repo. |
 | `/tracking-open-library/contributors/<id>/` | Contributor (`bol_contributor`, numeric GitHub id) |
 | `/tracking-open-library/claim/?intent=claim\|unlink` | Starts a GitHub sign-in to claim or unlink a contributor page; the callback is `/tracking-open-library/claim/callback/`. <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 --> |
-| `/developers/` (a page with `[bizcity_open_library]`) | Public API per release |
+| `/open-library/` (the published page with `[bizcity_open_library]`; override with `BOL_LIBRARY_PATH`) <!-- [2026-12-11 08:14 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 --> | Public API per release. Library and asset pages link here. |
 
 After updating the plugin, the rewrite rules and tables upgrade on the next request. If a URL returns 404, run `wp rewrite flush`.
 

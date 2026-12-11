@@ -2,12 +2,12 @@
 
 [English](README.md) · **Tiếng Việt**
 
-Plugin WordPress thêm phần theo dõi cộng đồng cho [Bizcity Open Library](https://bizcity.vn/developers/). Plugin nhận webhook GitHub và không bao giờ ghi ngược lại, kiểm mọi bản dữ liệu trước khi đồng bộ, rồi hiện kết quả thành các trang dựng lại được.
+Plugin WordPress thêm phần theo dõi cộng đồng cho [Bizcity Open Library](https://bizcity.vn/open-library/). Plugin nhận webhook GitHub và không bao giờ ghi ngược lại, kiểm mọi bản dữ liệu trước khi đồng bộ, rồi hiện kết quả thành các trang dựng lại được.
 
-- `/developers/` liệt kê API công khai (hàm, kiểu, hằng) theo từng bản phát hành. Trang dùng shortcode `[bizcity_open_library]`, chuyển từ bizcity-web sang.
+- `/open-library/` liệt kê API công khai (hàm, kiểu, hằng) theo từng bản phát hành. Trang dùng shortcode `[bizcity_open_library]`, chuyển từ bizcity-web sang.
 - `/tracking-open-library/` là trang cộng đồng (`[tracking_open_library]`): độ tươi dữ liệu, tab Hôm nay / 7 ngày / 30 ngày / Tất cả, bộ lọc, bộ đếm, dòng hoạt động có link nguồn, xếp hạng theo hạng mục và không có điểm tổng hợp ([docs/ranking.md](docs/ranking.md)).
 - `/tracking-open-library/<library>/`: pull request, bản phát hành, độ phủ API và hoạt động gần đây của một thư viện.
-- `/tracking-open-library/<library>/<asset>/` là trang chuẩn duy nhất của mỗi tài sản (chữ ký, mô tả, vai, dòng import, nơi dùng, dòng thời gian). Cả `/developers/` lẫn trang cộng đồng đều trỏ về đây.
+- `/tracking-open-library/<library>/<asset>/` là trang chuẩn duy nhất của mỗi tài sản (chữ ký, mô tả, vai, dòng import, nơi dùng, dòng thời gian). Cả `/open-library/` lẫn trang cộng đồng đều trỏ về đây.
 - `/tracking-open-library/contributors/<mã-github>/` liệt kê việc của một người theo vai: tác giả, review, mở PR, bấm merge. Người merge không bao giờ được tính là tác giả.
 - **REST chỉ đọc** ở `/wp-json/bizcity-library/v1/` ([docs/api.md](docs/api.md)): thư viện, tài sản, phiên bản, tra cứu, hoạt động, số đo, cùng `agent/search` và `agent/assets/{id}` cho agent viết mã. Phản hồi cho agent chỉ có mười một trường trong danh sách cho phép (dòng import chính xác, chữ ký, mô tả, vai, vị trí mã nguồn, nơi đang dùng), không bao giờ có bình luận hay tiêu đề. Mọi phản hồi ghi thế hệ, trạng thái chữ ký, độ tươi và hỗ trợ `ETag`. Cùng bản ghi cho agent có sẵn dạng tệp tĩnh ở bizcity-platform, nên agent không phụ thuộc website này.
 - **Nhận trang của mình** (tuỳ chọn): người đóng góp đăng nhập GitHub một lần; trang hiện ảnh đại diện và @handle kèm huy hiệu. Không giữ token hay email, thứ hạng không đổi.
@@ -44,7 +44,7 @@ Cần WordPress 6.0+ và PHP 7.4+ (WordPress có sẵn sodium).
    ```
 
 3. Chạy `wp tol sync` (hoặc vào **Công cụ → Tracking Open Library → Đồng bộ ngay**).
-4. Tạo trang `/developers/` với nội dung `[bizcity_open_library]`, và trang `/tracking-open-library/` với `[tracking_open_library]`.
+4. Tạo trang `/open-library/` (đường nào cũng được: plugin tự tìm trang đã đăng có shortcode, hoặc đặt `BOL_LIBRARY_PATH`) với nội dung `[bizcity_open_library]`, và trang `/tracking-open-library/` với `[tracking_open_library]`.
 5. Trên GitHub, tạo webhook (content type `application/json`, cùng bí mật, chọn sự kiện *Pull requests* và *Pull request reviews*) trỏ về `https://<site>/wp-json/bizcity-library/v1/github`.
 
 > **Tình trạng ký.** bizcity-platform chưa ký `library/manifest.json` (câu hỏi mở Q-LCL-12). Theo ADR-0004, site **production** chỉ kích hoạt thế hệ `VERIFIED`. Site staging nhận được dữ liệu chưa ký khi đặt `BOL_ALLOW_UNSIGNED` kèm `WP_ENVIRONMENT_TYPE` là `staging`; khi đó các trang hiện huy hiệu "chưa ký".

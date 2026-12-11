@@ -21,6 +21,7 @@ All settings are PHP constants in `wp-config.php`. The admin screen has no field
 | `BOL_WEBHOOK_FAIL_RATE` | `20` | Bad webhook signatures per minute per client (hashed IP, IPv6 per /64) before the webhook answers `429` without checking the HMAC. Minimum 5. <!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 --> |
 | `BOL_QUEUE_MAX` | `5000` | Unfinished queue rows (`queued` + `leased`) before new deliveries get `503 queue_full`. GitHub retries, and reconcile recovers what is lost. Minimum 100. |
 | `BOL_RECONCILE` | `true` | Hourly fetch of recent PRs from the public GitHub API to recover missed webhooks. Set `false` to turn it off. |
+| `BOL_LIBRARY_PATH` | auto | Path of the API page (`[bizcity_open_library]`), for example `/open-library/`. Without it the plugin uses the first published page that holds the shortcode, else `/open-library/`. <!-- [2026-12-11 08:14 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 --> |
 | `BOL_GITHUB_CLIENT_ID` | none | Client ID of the GitHub OAuth App used to claim contributor pages. Without it (or the secret) claiming is off and no claim link is shown. <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 --> |
 | `BOL_GITHUB_CLIENT_SECRET` | none | Client secret of that OAuth App, at least 20 characters. Keep it only in `wp-config.php`. |
 | `BOL_OAUTH_GITHUB_BASE`, `BOL_OAUTH_API_BASE` | `https://github.com`, `https://api.github.com` | Test-only overrides for a GitHub mock. **Ignored when the environment is `production`.** |
