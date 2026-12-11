@@ -202,13 +202,13 @@ class TOL_Reference_Pages {
 	}
 	private static function table( $rows, $c, $with_kind = false ) {
 		if ( ! $rows ) return '<p class="bol-unk">Không có kết quả.</p>';
-		$h = '<table class="bol-table"><thead><tr><th>Tên</th>' . ( $with_kind ? '<th>Loại</th>' : '' ) . '<th>Gói</th><th>Mô tả</th></tr></thead><tbody>';
+		$h = '<div class="bol-scroll"><table class="bol-table"><thead><tr><th>Tên</th>' . ( $with_kind ? '<th>Loại</th>' : '' ) . '<th>Gói</th><th>Mô tả</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
 			$u = self::url_symbol( $c['lib'], $r['kind'], $r['name'], $c['release'] );
 			$h .= '<tr><td><a href="' . esc_url( $u ) . '"><code>' . esc_html( $r['name'] ) . '</code></a></td>' . ( $with_kind ? '<td>' . esc_html( TOL_Reference::KINDS[ $r['kind'] ][1] ) . '</td>' : '' )
-				. '<td><code class="bol-sig">' . esc_html( $r['entries'] ? $r['entries'][0] : $r['package'] ) . '</code></td><td>' . self::summary_short( $r['summary'] ) . '</td></tr>';
+				. '<td class="bol-pkg"><code>' . esc_html( $r['entries'] ? $r['entries'][0] : $r['package'] ) . '</code></td><td>' . self::summary_short( $r['summary'] ) . '</td></tr>';
 		}
-		return $h . '</tbody></table>';
+		return $h . '</tbody></table></div>'; // [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — cuộn ngang trên màn hẹp, cột gói không gãy chữ
 	}
 	private static function pager( $total, $page ) {
 		$pages = max( 1, (int) ceil( $total / TOL_Reference::PER_PAGE ) );

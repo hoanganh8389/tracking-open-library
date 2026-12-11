@@ -526,6 +526,12 @@ $h0 = TOL_Reference::history( $fn[0]['id'], $hist ); if ( $rels[0]['release'] !=
 $cb = TOL_Reference::changes_by_id( array( 'changes' => array( array( 'id' => 'a#b', 'type' => 'added', 'evidence' => array( 'prs' => array( 12, '13', -1, 0 ) ) ), array( 'id' => 'a#c', 'type' => '<b>' ) ) ) );
 if ( array( 'a#b' => array( array( 'type' => 'added', 'prs' => array( 12 ) ) ) ) !== $cb ) $bad[] = 'biên nhận: chỉ PR nguyên dương, loại đúng khuôn';
 if ( 0 !== count( TOL_Reference::same_file( $rows, $fn[0] ) ) && in_array( $fn[0]['id'], array_column( TOL_Reference::same_file( $rows, $fn[0] ), 'id' ), true ) ) $bad[] = 'cùng tệp không chứa chính nó';
-$out( 'T14 tra cứu kiểu Reference: dòng, tìm, lọc, import, nguồn, lịch sử', $bad );
+// [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — gỡ <p><code> trình soạn bọc quanh shortcode, chỉ sát dấu mốc
+$w = '<!--bol:start--><div class="bol-ref"><code>x</code></div><!--bol:end-->';
+if ( $w !== TOL_Library_Shortcode::unwrap( "<p><code>\n" . $w . "\n</code></p>" ) ) $bad[] = 'gỡ <p><code> quanh shortcode';
+if ( $w !== TOL_Library_Shortcode::unwrap( '<code>' . $w . '</code>' ) ) $bad[] = 'gỡ <code> trần quanh shortcode';
+if ( '<p><code>a</code></p>' . $w !== TOL_Library_Shortcode::unwrap( '<p><code>a</code></p>' . $w ) ) $bad[] = 'không đụng <code> của người soạn ở chỗ khác';
+if ( '<code>a</code>' !== TOL_Library_Shortcode::unwrap( '<code>a</code>' ) ) $bad[] = 'không có dấu mốc ⇒ không đổi';
+$out( 'T14 tra cứu kiểu Reference: dòng, tìm, lọc, import, nguồn, lịch sử, gỡ khung mã', $bad );
 
 exit( $fail ? 1 : 0 );

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.1] — 2026-12-11
+
+### Fixed
+- Reference pages are no longer squeezed by narrow page templates: when the page that holds `[bizcity_open_library]` uses a reading column (open-hub "Khung trống", 760px), the column widens to the outer container (`:has(.bol-ref)`). Kind lists scroll sideways on small screens and the package column no longer breaks mid-word. <!-- [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
+- If the editor wrapped the shortcode in code formatting (`<p><code>…</code></p>`), the plugin removes that wrapper, so the page is no longer set in a monospace font with an empty grey box. Only the tags right next to the plugin's own markers are removed.
+
 ## [0.6.0] — 2026-12-11
 
 LCL-REF: a function reference in the style of developer.wordpress.org/reference, built from the verified generation. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
