@@ -13,6 +13,7 @@
  *   T10 [2026-12-11 06:56 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — đối kháng: đối soát REST, lùi dần, sao lưu / khôi phục, JSON sâu, tiêu đề webhook độc, đường manifest độc
  *   T9 [2026-12-11 06:42 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — góc nhìn agent + bol_search@1 cùng kết quả với Node (vector, idempotent, đánh giá)
  *   T11 [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — sửa sau rà bảo mật: feed từ đệm = feed của compute, gộp IPv6 /64, biên nhận "a..b.json", trang người đóng góp chỉ cho người đáng tin, ẩn tiêu đề PR chưa merge
+ *   T14 [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — tra cứu kiểu Reference (dòng, tìm, lọc, import theo lối vào công khai, link nguồn ghim SHA, lịch sử theo bản)
  *   T13 [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 — khoá công khai nhúng sẵn: đúng khuôn, kiểm được manifest thật đã ký của bizcity-platform
  *   T12 [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — số đếm runtime tự khai (bol_runtime@1) + nhận hồ sơ OAuth (PKCE RFC 7636, khuôn, quyết định)
  * Chạy: php tests/run.php   (BIZCITY_PLATFORM_DIR mặc định ../bizcity-platform). Cần ext-sodium (hoặc sodium_compat) cho T2 / T4.
@@ -24,6 +25,7 @@ require TOL_DIR . 'includes/core/class-tol-rules.php';
 require TOL_DIR . 'includes/core/class-tol-metrics.php';
 require TOL_DIR . 'includes/core/class-tol-agent.php';
 require TOL_DIR . 'includes/core/class-tol-runtime.php'; // [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07
+require TOL_DIR . 'includes/core/class-tol-reference.php'; // [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF
 define( 'ABSPATH', '/nonexistent/' ); // chỉ để nạp lớp WP có phần thuần (gate / judge); không gọi hàm WP
 require TOL_DIR . 'includes/wp/class-tol-webhook.php';
 require TOL_DIR . 'includes/wp/class-tol-sync.php';
@@ -156,6 +158,12 @@ $lm  = $P . 'library/manifest.json';
 if ( ! is_file( $lm ) ) $bad[] = 'bizcity-platform chưa có library/manifest.json (SC-LA-5)';
 else {
 	$m = $read( $lm ); $repo = 'hoanganh8389/bizcity-platform';
+	// [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — manifest thật đã ký (Q-LCL-12) ⇒ production nhận VERIFIED bằng khoá nhúng; các ca UNSIGNED kiểm trên bản sao bỏ chữ ký
+	if ( isset( $m->signature ) ) {
+		list( $s0, $e0 ) = TOL_Sync::judge( $m, TOL_Config::trusted_keys(), false, $repo, 0, '' );
+		if ( 'VERIFIED' !== $s0 ) $bad[] = "production + khoá nhúng phải VERIFIED: được $s0 " . implode( '; ', $e0 );
+		$m = clone $m; unset( $m->signature );
+	}
 	list( $s1, $e1 ) = TOL_Sync::judge( $m, null, true, $repo, 0, '' );
 	if ( 'UNSIGNED' !== $s1 ) $bad[] = "staging nhận UNSIGNED: được $s1 " . implode( '; ', $e1 );
 	list( $s2 ) = TOL_Sync::judge( $m, null, false, $repo, 0, '' );
@@ -475,5 +483,49 @@ if ( isset( $lm->signature ) ) {
 	if ( 'REVOKED_KEY' !== TOL_Rules::signature_state( $lm, $rk ) ) $bad[] = 'khoá thu hồi phải ra REVOKED_KEY';
 } else echo "  · library/manifest.json chưa ký — bỏ ca kiểm chữ ký thật\n";
 $out( 'T13 khoá công khai nhúng sẵn bizcity-library-2026', $bad );
+
+// T14 [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — tra cứu kiểu Reference (phần thuần) trên dữ liệu thật của bizcity-platform
+$bad = array();
+$ix = json_decode( file_get_contents( $P . 'library/index.json' ), true );
+$rels = $ix['repos']['open-silk']['releases']; $last = end( $rels );
+$inv = json_decode( file_get_contents( $P . 'library/' . $last['file'] ), true );
+$rows = TOL_Reference::rows( $inv );
+if ( count( $rows ) !== count( $inv['symbols'] ) ) $bad[] = 'mọi symbol thật phải thành dòng: ' . count( $rows ) . ' / ' . count( $inv['symbols'] );
+if ( array_sum( TOL_Reference::counts( $rows ) ) !== count( $rows ) ) $bad[] = 'đếm theo loại lệch tổng';
+for ( $i = 1; $i < count( $rows ); $i++ ) if ( strcasecmp( $rows[ $i - 1 ]['name'], $rows[ $i ]['name'] ) > 0 ) { $bad[] = 'chưa sắp A–Z'; break; }
+$fn = TOL_Reference::find( $rows, 'function', 'addCatalogHintExamples' );
+if ( 1 !== count( $fn ) || TOL_Reference::find( $rows, 'function', 'addcataloghintexamples' ) || TOL_Reference::find( $rows, 'const', 'addCatalogHintExamples' ) ) $bad[] = 'tìm theo loại + tên phân biệt hoa thường';
+$re = null; foreach ( $rows as $r ) if ( 0 === strpos( $r['id'], '@bizcity/module-sdk#' ) && '@bizcity/platform' === $r['package'] ) { $re = $r; break; }
+if ( ! $re || false === strpos( TOL_Reference::imports( $re )[0], "from '@bizcity/module-sdk'" ) ) $bad[] = 'symbol xuất lại: import theo lối vào công khai, không theo gói khai báo';
+$it = null; foreach ( $rows as $r ) if ( 'interface' === $r['kind'] ) { $it = $r; break; }
+if ( ! $it || 0 !== strpos( TOL_Reference::imports( $it )[0], 'import type {' ) ) $bad[] = 'interface ⇒ import type';
+$sha = str_repeat( 'a', 40 );
+if ( 'https://github.com/hoanganh8389/open-silk/blob/' . $sha . '/packages/x/a%20b.ts#L7' !== TOL_Reference::source_url( 'hoanganh8389/open-silk', $sha, 'packages/x/a b.ts', 7 ) ) $bad[] = 'link nguồn ghim SHA';
+if ( '' !== TOL_Reference::source_url( 'hoanganh8389/open-silk', 'main', 'a.ts', 1 ) || '' !== TOL_Reference::source_url( 'evil.com/x/y', $sha, 'a.ts', 1 ) ) $bad[] = 'SHA / repo sai khuôn ⇒ không link';
+$base = array( 'id' => 'p#x', 'kind' => 'function', 'name' => 'x', 'package' => 'p', 'path' => 'a.ts', 'line' => 3, 'signature' => array( 'value' => 'x()', 'source' => 'extracted' ), 'summary' => array( 'value' => 'UNKNOWN', 'source' => 'unknown' ), 'role' => array( 'value' => 'abc', 'source' => 'tag' ), 'public' => array( 'entries' => array( 'p', 'javascript:alert(1)' ) ) );
+foreach ( array( array( 'kind' => 'enum' ), array( 'name' => '<script>' ), array( 'name' => '1x' ), array( 'id' => 5 ) ) as $i => $patch ) if ( null !== TOL_Reference::row( array_merge( $base, $patch ) ) ) $bad[] = "dòng độc $i phải bị bỏ";
+$ok = TOL_Reference::row( $base );
+if ( null !== $ok['summary'] || null !== $ok['role'] || array( 'p' ) !== $ok['entries'] ) $bad[] = 'mô tả UNKNOWN ⇒ null, vai sai khuôn ⇒ null, lối vào độc bị bỏ';
+if ( '' !== TOL_Reference::row( array_merge( $base, array( 'path' => '../etc/passwd' ) ) )['path'] || '' !== TOL_Reference::row( array_merge( $base, array( 'path' => 'a/../../b' ) ) )['path'] ) $bad[] = 'đường nguồn có .. ⇒ bỏ';
+if ( 'F' !== TOL_Reference::letter( '_foo' ) || 'X' !== TOL_Reference::letter( '$x' ) || '#' !== TOL_Reference::letter( '_9' ) || 'A' !== TOL_Reference::letter( 'abc' ) ) $bad[] = 'chữ cái A–Z';
+$dup = array( TOL_Reference::row( $base ), TOL_Reference::row( array_merge( $base, array( 'id' => 'q#x', 'package' => 'q', 'public' => array( 'entries' => array( 'q' ) ) ) ) ) );
+if ( 2 !== count( TOL_Reference::find( $dup, 'function', 'x' ) ) || 1 !== count( TOL_Reference::find( $dup, 'function', 'x', 'q' ) ) ) $bad[] = 'hai gói cùng tên ⇒ trang chọn gói';
+if ( 1 !== count( TOL_Reference::filter( $dup, array( 'pkg' => 'q' ) ) ) || 2 !== count( TOL_Reference::filter( $dup, array( 'q' => 'X' ) ) ) ) $bad[] = 'lọc gói / từ khoá';
+$hist = array();
+foreach ( $rels as $y ) {
+	$by = array(); foreach ( TOL_Reference::rows( json_decode( file_get_contents( $P . 'library/' . $y['file'] ), true ) ) as $r ) $by[ $r['id'] ] = $r['signature'];
+	$hist[] = array( 'release' => $y['release'], 'by_id' => $by, 'changes' => empty( $y['changes']['file'] ) ? array() : TOL_Reference::changes_by_id( json_decode( file_get_contents( $P . 'library/' . $y['changes']['file'] ), true ) ) );
+}
+$lastch = TOL_Reference::changes_by_id( json_decode( file_get_contents( $P . 'library/' . $last['changes']['file'] ), true ) );
+$added = null; foreach ( $lastch as $id => $l ) if ( 'added' === $l[0]['type'] ) { $added = $id; break; }
+if ( $added ) {
+	$h = TOL_Reference::history( $added, $hist );
+	if ( $last['release'] !== $h['first'] || count( $h['rows'] ) !== count( $rels ) || $h['rows'][0]['release'] !== $last['release'] || ! $h['rows'][0]['present'] || $h['rows'][1]['present'] || 'added' !== $h['rows'][0]['changes'][0]['type'] ) $bad[] = 'lịch sử: symbol mới thêm ở bản cuối';
+} else $bad[] = 'không tìm thấy symbol "added" ở biên nhận cuối để kiểm lịch sử';
+$h0 = TOL_Reference::history( $fn[0]['id'], $hist ); if ( $rels[0]['release'] !== $h0['first'] ) $bad[] = 'lịch sử: symbol có từ bản đầu';
+$cb = TOL_Reference::changes_by_id( array( 'changes' => array( array( 'id' => 'a#b', 'type' => 'added', 'evidence' => array( 'prs' => array( 12, '13', -1, 0 ) ) ), array( 'id' => 'a#c', 'type' => '<b>' ) ) ) );
+if ( array( 'a#b' => array( array( 'type' => 'added', 'prs' => array( 12 ) ) ) ) !== $cb ) $bad[] = 'biên nhận: chỉ PR nguyên dương, loại đúng khuôn';
+if ( 0 !== count( TOL_Reference::same_file( $rows, $fn[0] ) ) && in_array( $fn[0]['id'], array_column( TOL_Reference::same_file( $rows, $fn[0] ), 'id' ), true ) ) $bad[] = 'cùng tệp không chứa chính nó';
+$out( 'T14 tra cứu kiểu Reference: dòng, tìm, lọc, import, nguồn, lịch sử', $bad );
 
 exit( $fail ? 1 : 0 );

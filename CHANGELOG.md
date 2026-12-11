@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.6.0] — 2026-12-11
+
+LCL-REF: a function reference in the style of developer.wordpress.org/reference, built from the verified generation. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
+
+### Added
+- `/open-library/<library>/`, `/<library>/<kind>/` and `/<library>/<kind>/<name>/`, with kinds `function`, `class`, `interface`, `type` and `const`.
+  - The landing page adds a search box and one card per library with counts per kind.
+  - Kind lists: A–Z letters, a package filter, a name search and pages of 100.
+  - Symbol page: summary (or "no description yet", never guessed), signature, import line from the public entry point, a facts table, source link pinned to the release commit, history per release with the first release, other symbols in the same file, and the community block (activity and comments).
+  - `?lib_release=` shows an older release with `noindex`. Two packages with the same name get a chooser page.
+- No post per symbol: rows are cached per generation. An unknown name, kind or library returns a real `404`.
+- Sitemap provider `bolref` lists the library, kind and symbol URLs of the latest release; `bol_asset` leaves the WordPress sitemap.
+- Titles and canonical URLs for core, Yoast and Rank Math.
+- Test T14: reference rows from the real bizcity-platform data.
+
+### Changed
+- Old `/tracking-open-library/<library>/<asset>/` URLs redirect with `301` to the symbol page; asset links point there too.
+- Rewrite rules follow the page that holds `[bizcity_open_library]` and flush themselves when its slug or the library list changes.
+- Test T6 accepts a signed real manifest: it must be VERIFIED with the built-in key, and the unsigned cases run on a copy without the signature.
+
 ## [0.5.3] — 2026-12-11
 
 ### Changed

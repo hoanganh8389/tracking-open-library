@@ -13,7 +13,7 @@ class TOL_Catalog {
 		$a = TOL_Store::active();
 		if ( ! $a ) return array();
 		if ( null !== $mem && $mem[0] === $a->id ) return $mem[1];
-		$key = 'tol_catalog_' . $a->id;
+		$key = 'tol_catalog2_' . $a->id; // [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — khuôn đệm mới (thêm entries)
 		$map = get_transient( $key );
 		if ( ! is_array( $map ) ) {
 			$map = array();
@@ -28,6 +28,7 @@ class TOL_Catalog {
 					$map[ $s['id'] ] = array(
 						'library' => (string) $lib, 'release' => (string) $last['release'], 'kind' => (string) $s['kind'], 'name' => (string) $s['name'],
 						'package' => isset( $s['package'] ) ? (string) $s['package'] : '', 'signature' => (string) $s['signature']['value'],
+						'entries' => isset( $s['public']['entries'] ) && is_array( $s['public']['entries'] ) ? array_values( array_filter( $s['public']['entries'], function ( $e ) { return is_string( $e ) && preg_match( TOL_Reference::PKG_RE, $e ); } ) ) : array(), // [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF
 						'summary' => 'unknown' === $s['summary']['source'] ? null : (string) $s['summary']['value'],
 						// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — vai phải đúng khuôn 3 chữ in hoa (như bộ làm sạch agent); sai khuôn ⇒ coi như chưa khai
 						'role' => 'unknown' === $s['role']['source'] || ! is_string( $s['role']['value'] ) || ! preg_match( '/^[A-Z]{3}$/D', $s['role']['value'] ) ? null : $s['role']['value'],

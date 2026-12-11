@@ -63,6 +63,9 @@ class TOL_Projection {
 
 	public static function link( $url, $post ) {
 		if ( 'bol_asset' === $post->post_type ) {
+			$d = self::data( $post->ID ); // [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — symbol có trong bản mới nhất ⇒ trang symbol là trang chuẩn
+			$to = $d && isset( $d->id ) ? TOL_Reference_Pages::asset_target( (string) $d->id ) : '';
+			if ( $to ) return $to;
 			$lib = (string) get_post_meta( $post->ID, '_tol_library', true );
 			if ( $lib && 0 === strpos( $post->post_name, $lib . '-' ) ) return home_url( '/' . self::BASE . '/' . $lib . '/' . substr( $post->post_name, strlen( $lib ) + 1 ) . '/' );
 		}
@@ -218,11 +221,17 @@ class TOL_Projection {
 			$role = $s['role'] ? esc_html( $s['role'] . ( $s['role2'] ? ' +' . implode( ' ', $s['role2'] ) : '' ) ) : '<em class="bol-unk">chưa khai</em>';
 			$h .= '<table class="bol-table"><tbody><tr><th>Loại</th><td>' . esc_html( $s['kind'] ) . '</td></tr><tr><th>Chữ ký</th><td><code class="bol-sig">' . esc_html( $s['signature'] ) . '</code></td></tr>'
 				. '<tr><th>Mô tả</th><td>' . ( $s['summary'] ? esc_html( $s['summary'] ) : '<em class="bol-unk">chưa có mô tả</em>' ) . '</td></tr><tr><th>Vai</th><td>' . $role . '</td></tr>'
-				. '<tr><th>Import</th><td><code>' . esc_html( 'import { ' . $s['name'] . " } from '" . $s['package'] . "'" ) . '</code></td></tr>'
+				. '<tr><th>Import</th><td><code>' . esc_html( 'import { ' . $s['name'] . " } from '" . ( ! empty( $s['entries'] ) ? $s['entries'][0] : $s['package'] ) . "'" ) . '</code></td></tr>' // [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — lối vào công khai, không phải gói khai báo
 				. '<tr><th>Bản</th><td>' . esc_html( $d->library . ' ' . $s['release'] ) . ' — <a href="' . esc_url( add_query_arg( array( 'lib_repo' => $s['library'], 'lib_release' => $s['release'], 'lib_q' => $s['name'] ), TOL_Library_Shortcode::page_url() ) ) . '">xem trong tra API</a></td></tr></tbody></table>';
 		} else {
 			$h .= '<p class="bol-meta bol-unk">Không có trong API công khai của bản phát hành mới nhất (có thể đã gỡ, hoặc chưa phát hành).</p>';
 		}
+		return $h . self::render_asset_activity( $d ) . '</div>';
+	}
+
+	/** [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — phần hoạt động của tài sản (dùng chung cho trang symbol). */
+	public static function render_asset_activity( $d ) {
+		$a = $d->state; $h = '';
 		if ( $a ) $h .= '<p class="bol-meta">Trạng thái <strong>' . esc_html( $a->status ) . '</strong> · ' . (int) $a->changes . ' lần đổi · ' . (int) $a->fixed . ' lần sửa lỗi (xác minh) · ' . (int) $a->optimized . ' lần tối ưu (xác minh)'
 			. ( $a->last_sha ? ' · commit gần nhất <code>' . esc_html( substr( $a->last_sha, 0, 8 ) ) . '</code>' : '' ) . '</p>';
 		if ( $d->reuse && $d->reuse->consumers ) {
@@ -240,7 +249,7 @@ class TOL_Projection {
 		}
 		$h .= '<p class="bol-meta">Người đóng góp theo tài sản: <em class="bol-unk">chưa đo</em> (sự kiện tài sản chưa gắn người; xem tác giả PR ở dòng thời gian).</p>';
 		$h .= '<h3>Dòng thời gian</h3>' . self::events_table( TOL_Metrics::timeline( self::live_events(), $d->id ) );
-		return $h . '<p class="bol-meta">Bình luận bên dưới là ý kiến cộng đồng, được duyệt trước khi hiện; không phải bằng chứng và không bao giờ vào dữ liệu cho agent.</p></div>';
+		return $h . '<p class="bol-meta">Bình luận là ý kiến cộng đồng, được duyệt trước khi hiện; không phải bằng chứng và không bao giờ vào dữ liệu cho agent.</p>';
 	}
 
 	public static function render_contributor( $d ) {

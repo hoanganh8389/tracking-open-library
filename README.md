@@ -5,9 +5,10 @@
 WordPress plugin that adds community tracking to the [Bizcity Open Library](https://bizcity.vn/open-library/). It receives GitHub webhooks, never writes back, verifies every snapshot it syncs and shows the result as rebuildable pages.
 
 - `/open-library/` lists the public API (functions, types, constants) per release. It uses the `[bizcity_open_library]` shortcode, moved here from bizcity-web.
+- `/open-library/<library>/<kind>/<name>/` is a reference page per symbol, like developer.wordpress.org/reference: signature, import line, source link, history per release and comments. `/open-library/<library>/<kind>/` lists a kind A–Z. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
 - `/tracking-open-library/` is the community page (`[tracking_open_library]`). It shows data freshness, Today / 7 days / 30 days / All tabs, filters, counters, an activity feed with source links, and rankings by category with no composite score ([docs/ranking.md](docs/ranking.md)).
 - `/tracking-open-library/<library>/` shows a library's pull requests, releases, API coverage and recent activity.
-- `/tracking-open-library/<library>/<asset>/` is the one canonical page per asset (signature, description, role, import line, where it is used, timeline). Both `/open-library/` and the community page link to it.
+- `/tracking-open-library/<library>/<asset>/` now redirects (`301`) to the symbol page under `/open-library/`. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
 - `/tracking-open-library/contributors/<github-id>/` lists a contributor's work by role: author, reviewer, opener and merger. The merger is never counted as the author.
 - **Read-only REST API** at `/wp-json/bizcity-library/v1/` ([docs/api.md](docs/api.md)): libraries, assets, versions, search, activity and metrics, plus `agent/search` and `agent/assets/{id}` for coding agents. Agent responses carry only eleven allowlisted fields (exact import line, signature, description, role, source locator, where it is used), never comments or titles. Every response states the generation, signature state and freshness, and supports `ETag`. The same agent records exist as static files in bizcity-platform, so agents never depend on this website.
 - **Claim your page** (optional): a contributor signs in with GitHub once; the page then shows their avatar and @handle with a badge. No token or email is kept, and rankings do not change.
@@ -71,7 +72,7 @@ php tests/run.php          # needs bizcity-platform next to this repo, or BIZCIT
 docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFORM_DIR=/bp php:8.2-cli php /p/tests/run.php
 ```
 
-`tests/run.php` checks thirteen things against bizcity-platform:
+`tests/run.php` checks fourteen things against bizcity-platform:
 
 1. The schema is identical to the platform's copy.
 2. All 64 contract vectors pass.
@@ -97,6 +98,7 @@ docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFO
     - no trailing-newline matches.
 12. Runtime counts (`bol_runtime@1`) parse strictly and rank as documented; claim checks (PKCE against a Node value, state and code patterns, profile filtering, the claim decision, avatar URL) hold.
 13. The built-in public key verifies the real signed `library/manifest.json`, and catches tampering and revocation.
+14. Reference rows from the real data: every symbol becomes a row, A–Z order, case-sensitive lookup, re-exports imported from the public entry point, `import type` for interfaces and types, source links pinned to a full SHA, unsafe paths and entries dropped, package and letter filters, history per release. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
 
 See [docs/testing.md](docs/testing.md) for the WordPress multisite smoke test.
 
