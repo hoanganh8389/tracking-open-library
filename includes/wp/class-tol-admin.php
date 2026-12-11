@@ -72,6 +72,14 @@ class TOL_Admin {
 		foreach ( TOL_Store::recent_queue() as $r ) {
 			echo '<tr><td><code>' . esc_html( $r->delivery_id ) . '</code></td><td>' . esc_html( $r->gh_event ) . '</td><td>' . esc_html( $r->status ) . '</td><td>' . (int) $r->attempts . '</td><td>' . esc_html( $r->last_error ?: $r->event_id ) . '</td><td>' . esc_html( $r->received_at ) . '</td></tr>';
 		}
+		// [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04 — kiểm duyệt: hàng chờ (màn Bình luận của WP) + nhật ký
+		$held = 0;
+		foreach ( TOL_Moderation::TYPES as $type ) $held += (int) get_comments( array( 'post_type' => $type, 'status' => 'hold', 'count' => true ) );
+		echo '</tbody></table><h2>Kiểm duyệt bình luận</h2><p>' . (int) $held . ' bình luận chờ duyệt — <a href="' . esc_url( admin_url( 'edit-comments.php?comment_status=moderated' ) ) . '">mở hàng chờ</a>.</p>';
+		echo '<table class="widefat striped"><thead><tr><th>Lúc (UTC)</th><th>Bình luận</th><th>Bài</th><th>Thao tác</th><th>Người</th></tr></thead><tbody>';
+		foreach ( TOL_Store::recent_moderation( 15 ) as $r ) {
+			echo '<tr><td>' . esc_html( $r->created_at ) . '</td><td>' . (int) $r->comment_id . '</td><td>' . (int) $r->post_id . '</td><td>' . esc_html( $r->action ) . '</td><td>' . (int) $r->actor_user_id . '</td></tr>';
+		}
 		echo '</tbody></table></div>';
 	}
 }

@@ -15,6 +15,7 @@ BIZCITY_PLATFORM_DIR=../bizcity-platform php tests/run.php
 | T5 | Replaying the real ledger `library/_activity/*.jsonl` gives the hash stored in `projection.json`. |
 | T6 | The real `library/manifest.json` is judged correctly: staging accepts `UNSIGNED`, production refuses it, and rollback, a foreign repo or a tampered manifest or file is caught. |
 | T7 | The webhook gate covers a missing or short secret, wrong HMAC, altered body, missing signature, oversized body, bad headers, and the valid case. |
+| T8 | `bol_rank@1` checks:<br>• VN day boundary (16:59:59Z versus 17:00:00Z);<br>• webhook plus API merge counts as one verified PR;<br>• the merger is not an author;<br>• repeated reviews of one PR count once;<br>• duplicates, a new SHA of the same edge and conflicts do not inflate reuse;<br>• the UNKNOWN role bucket is present;<br>• runtime calls are "not measured";<br>• repo, kind and verified filters work;<br>• shuffled input gives the same result;<br>• a `supersedes` retraction is applied. |
 
 Without ext-sodium, the tests skip the signature cases and say so. To run them, use Docker:
 
@@ -38,5 +39,17 @@ docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFO
 7. Check that these return `200`: `/developers/` (shortcode), `/tracking-open-library/<library>/` and `/tracking-open-library/<library>/<asset>/`, plus a shortcode link to the asset page.
 8. Set `WP_ENVIRONMENT_TYPE=production` and run `wp tol sync --force`. Expect it to be refused, with the active generation unchanged.
 9. Deactivate and uninstall the plugin, then confirm that `bol_events` still has its rows.
+10. Community (0.2.0):
+    - Create the pages `/tracking-open-library/` and `/developers/`. Send signed PR opened, review and merged deliveries, plus titles containing `<script>` or a URL.
+    - Expect contributor pages for the author, reviewer and merger. The merger's page shows "Tác giả PR đã merge (0)".
+    - The XSS titles must not appear anywhere.
+    - Reused assets get canonical pages, and `/developers/` links to them.
+11. Comments, with subscribers logged in over HTTP:
+    - Anonymous users get `403`, and HTML is stripped.
+    - Comments are held, and a held comment is not visible to anonymous users. After approval it shows as text with no link.
+    - Text over 2000 characters, or invalid UTF-8, is refused with a clear message.
+    - Three reporters put a comment back on hold. A wrong nonce, or another user's nonce, gets `403`.
+    - The rate limit gives `429`, and the moderation log has every action.
+12. Export the events with `wp eval` and run `node tools/library-activity.mjs replay`: the hash must still equal the plugin's.
 
-The last run on 2026-12-11 passed every step on WordPress 7.2 with PHP 8.2 and MySQL 8.0.
+The last run on 2026-12-11 passed every step (1–12) on WordPress 7.2 with PHP 8.2 and MySQL 8.0.

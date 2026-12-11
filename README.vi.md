@@ -5,8 +5,11 @@
 Plugin WordPress thêm phần theo dõi cộng đồng cho [Bizcity Open Library](https://bizcity.vn/developers/). Plugin nhận webhook GitHub và không bao giờ ghi ngược lại, kiểm mọi bản dữ liệu trước khi đồng bộ, rồi hiện kết quả thành các trang dựng lại được.
 
 - `/developers/` liệt kê API công khai (hàm, kiểu, hằng) theo từng bản phát hành. Trang dùng shortcode `[bizcity_open_library]`, chuyển từ bizcity-web sang.
-- `/tracking-open-library/` hiện hoạt động cộng đồng theo từng thư viện: pull request, bản phát hành, tài sản, chỗ dùng lại.
-- `/tracking-open-library/<library>/<asset>/` là trang chuẩn duy nhất của mỗi tài sản. Hai trang trên đều trỏ về đây.
+- `/tracking-open-library/` là trang cộng đồng (`[tracking_open_library]`): độ tươi dữ liệu, tab Hôm nay / 7 ngày / 30 ngày / Tất cả, bộ lọc, bộ đếm, dòng hoạt động có link nguồn, xếp hạng theo hạng mục và không có điểm tổng hợp ([docs/ranking.md](docs/ranking.md)).
+- `/tracking-open-library/<library>/`: pull request, bản phát hành, độ phủ API và hoạt động gần đây của một thư viện.
+- `/tracking-open-library/<library>/<asset>/` là trang chuẩn duy nhất của mỗi tài sản (chữ ký, mô tả, vai, dòng import, nơi dùng, dòng thời gian). Cả `/developers/` lẫn trang cộng đồng đều trỏ về đây.
+- `/tracking-open-library/contributors/<mã-github>/` liệt kê việc của một người theo vai: tác giả, review, mở PR, bấm merge. Người merge không bao giờ được tính là tác giả.
+- **Bình luận** trên trang thư viện và trang tài sản cần đăng nhập, lưu dạng chữ thuần. Mọi bình luận đều chờ duyệt; người dùng báo cáo được, và đủ số báo cáo thì bình luận quay về chờ duyệt. Có giới hạn tần suất, mọi thao tác kiểm duyệt vào nhật ký. Bình luận không bao giờ là bằng chứng và không bao giờ tới agent.
 
 GitHub là nguồn sự thật, còn [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) xuất bản dữ liệu. WordPress chỉ giữ **projection**: plugin xoá đi và dựng lại từ sổ sự kiện được bất cứ lúc nào ([ADR-0004](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/adr/ADR-0004-cpt-la-projection-so-su-kien-rieng.md)).
 
@@ -38,7 +41,7 @@ Cần WordPress 6.0+ và PHP 7.4+ (WordPress có sẵn sodium).
    ```
 
 3. Chạy `wp tol sync` (hoặc vào **Công cụ → Tracking Open Library → Đồng bộ ngay**).
-4. Tạo trang `/developers/` với nội dung `[bizcity_open_library]`.
+4. Tạo trang `/developers/` với nội dung `[bizcity_open_library]`, và trang `/tracking-open-library/` với `[tracking_open_library]`.
 5. Trên GitHub, tạo webhook (content type `application/json`, cùng bí mật, chọn sự kiện *Pull requests* và *Pull request reviews*) trỏ về `https://<site>/wp-json/bizcity-library/v1/github`.
 
 > **Tình trạng ký.** bizcity-platform chưa ký `library/manifest.json` (câu hỏi mở Q-LCL-12). Theo ADR-0004, site **production** chỉ kích hoạt thế hệ `VERIFIED`. Site staging nhận được dữ liệu chưa ký khi đặt `BOL_ALLOW_UNSIGNED` kèm `WP_ENVIRONMENT_TYPE` là `staging`; khi đó các trang hiện huy hiệu "chưa ký".
@@ -58,7 +61,7 @@ wp tol replay              # dựng lại trang CPT từ sổ cục bộ
 php tests/run.php          # cần bizcity-platform nằm cạnh repo này, hoặc đặt BIZCITY_PLATFORM_DIR
 ```
 
-`tests/run.php` kiểm bảy điều so với bizcity-platform:
+`tests/run.php` kiểm tám điều so với bizcity-platform:
 
 1. Khuôn trùng với bản của platform.
 2. Đạt cả 64 vector hợp đồng.
@@ -67,6 +70,7 @@ php tests/run.php          # cần bizcity-platform nằm cạnh repo này, ho�
 5. Replay sổ thật ra băm của Node.
 6. `library/manifest.json` thật nhận đúng phán quyết.
 7. Cổng webhook xử lý đúng mọi ca.
+8. Số đo và xếp hạng (`bol_rank@1`) đúng và tái lập được: ranh giới ngày theo giờ Việt Nam, người merge không được tính là tác giả, sự kiện trùng / xung đột / rút lại không làm tăng số.
 
 Thử trên WordPress multisite bằng Docker: [docs/testing.md](docs/testing.md).
 

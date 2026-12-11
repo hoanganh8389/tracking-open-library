@@ -8,12 +8,15 @@
  *   T5 sổ thật library/_activity/*.jsonl ⇒ cùng băm với library/_activity/projection.json do Node sinh
  *   T6 manifest thật library/manifest.json (SC-LA-5 của platform): phán quyết đồng bộ (UNSIGNED nhận / từ chối, chặn lùi thế hệ, tệp bị sửa)
  *   T7 cổng webhook: thiếu bí mật, sai HMAC, quá cỡ, tiêu đề sai, đúng
+ *   T8 [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04 — số đo / xếp hạng bol_rank@1: ranh giới ngày Asia/Ho_Chi_Minh, người merge ≠ tác giả,
+ *      merge webhook + API = một PR đã xác minh, review lặp một PR tính một, trùng / xung đột / rút lại không thổi phồng, đang lên, ô UNKNOWN, tái lập khi đảo thứ tự
  * Chạy: php tests/run.php   (BIZCITY_PLATFORM_DIR mặc định ../bizcity-platform). Cần ext-sodium (hoặc sodium_compat) cho T2 / T4.
  */
 define( 'TOL_CLI', true );
 define( 'TOL_DIR', dirname( __DIR__ ) . '/' );
 require TOL_DIR . 'includes/core/class-tol-json.php';
 require TOL_DIR . 'includes/core/class-tol-rules.php';
+require TOL_DIR . 'includes/core/class-tol-metrics.php';
 define( 'ABSPATH', '/nonexistent/' ); // chỉ để nạp lớp WP có phần thuần (gate / judge); không gọi hàm WP
 require TOL_DIR . 'includes/wp/class-tol-webhook.php';
 require TOL_DIR . 'includes/wp/class-tol-sync.php';
@@ -170,5 +173,70 @@ $cases = array(
 );
 foreach ( $cases as $i => $c ) { $g = TOL_Webhook::gate( $c[1], $c[2], $c[3], $c[4], $c[5], 2048 ); $code = $g ? $g[0] : null; if ( $code !== $c[0] ) $bad[] = "ca $i: cần " . var_export( $c[0], true ) . ', được ' . var_export( $code, true ); }
 $out( 'T7 cổng webhook (' . count( $cases ) . ' ca)', $bad );
+
+// T8
+$bad = array();
+$mk = function ( $base, $patch ) use ( $V, $merge ) {
+	$e = $merge( TOL_Json::copy( $V->bases->{$base} ), TOL_Json::decode( json_encode( $patch ) ) );
+	if ( isset( $patch['occurred_at'] ) && ! isset( $patch['received_at'] ) ) $e->received_at = gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $patch['occurred_at'] ) + 4 );
+	$e->event_id = TOL_Rules::event_id( $e );
+	return $e;
+};
+$h = function ( $c ) { return 'sha256:' . str_repeat( $c, 64 ); };
+$ev = array(
+	// ranh giới ngày: 16:59:59Z = 23:59:59 ngày 10 (VN); 17:00:00Z = 00:00 ngày 11
+	$mk( 'pr_opened', array( 'upstream_key' => 'pr/1/opened', 'pr_number' => 1, 'source_ref' => array( 'type' => 'pr', 'value' => 'hoanganh8389/open-silk#1' ), 'occurred_at' => '2026-12-10T16:59:59Z', 'payload_hash' => $h( '1' ) ) ),
+	$mk( 'pr_opened', array( 'upstream_key' => 'pr/2/opened', 'pr_number' => 2, 'source_ref' => array( 'type' => 'pr', 'value' => 'hoanganh8389/open-silk#2' ), 'occurred_at' => '2026-12-10T17:00:00Z', 'payload_hash' => $h( '2' ) ) ),
+	// PR 631: merge quan sát (webhook, pending) + merge API (verified) ⇒ một PR đã xác minh; tác giả gh:40112233, người merge gh:60112233
+	$mk( 'merged', array( 'upstream_key' => 'pr/631/merged', 'provenance' => 'observed', 'verification_state' => 'pending', 'occurred_at' => '2026-12-11T03:00:00Z', 'payload_hash' => $h( '3' ) ) ),
+	$mk( 'merged', array( 'upstream_key' => 'pr/631/merged/api', 'occurred_at' => '2026-12-11T03:00:00Z', 'payload_hash' => $h( '4' ) ) ),
+	// review lặp trên cùng PR
+	$mk( 'pr_opened', array( 'upstream_key' => 'pr/631/review/1', 'event_type' => 'pr.reviewed', 'verification_state' => 'not_applicable', 'source_ref' => array( 'type' => 'review', 'value' => 'hoanganh8389/open-silk#631/1' ), 'public_actor_ids' => array( array( 'id' => 'gh:50112233', 'role' => 'reviewer' ) ), 'occurred_at' => '2026-12-11T02:00:00Z', 'payload_hash' => $h( '5' ) ) ),
+	$mk( 'pr_opened', array( 'upstream_key' => 'pr/631/review/2', 'event_type' => 'pr.reviewed', 'verification_state' => 'not_applicable', 'source_ref' => array( 'type' => 'review', 'value' => 'hoanganh8389/open-silk#631/2' ), 'public_actor_ids' => array( array( 'id' => 'gh:50112233', 'role' => 'reviewer' ) ), 'occurred_at' => '2026-12-11T02:30:00Z', 'payload_hash' => $h( '6' ) ) ),
+);
+$reuse = function ( $key, $consumer, $asset, $day, $hash, $ver = true ) use ( $mk ) {
+	return $mk( 'reused', array( 'upstream_key' => $key, 'repo_slug' => $consumer, 'repo_id' => 'hoanganh8389/open-ketoan' === $consumer ? 1438587746 : 1479458479, 'asset_ids' => array( $asset ), 'public_actor_ids' => array(),
+		'provenance' => $ver ? 'verified' : 'observed', 'verification_state' => $ver ? 'verified' : 'unverified', 'source_ref' => array( 'type' => 'commit', 'value' => str_repeat( 'a', 40 ) ), 'occurred_at' => $day, 'payload_hash' => $hash ) );
+};
+$ev[] = $reuse( 'uses/a/1', 'hoanganh8389/open-ketoan', '@x/p#Money', '2026-12-09T01:00:00Z', $h( '7' ) );        // tuần trước? không: 9/12 ⇒ trong 7 ngày
+$ev[] = $reuse( 'uses/a/2', 'hoanganh8389/open-ketoan', '@x/p#Money', '2026-12-11T01:00:00Z', $h( '8' ) );        // cùng cạnh, SHA khác ⇒ không phải cạnh mới
+$ev[] = $reuse( 'uses/a/2', 'hoanganh8389/open-ketoan', '@x/p#Money', '2026-12-11T01:00:00Z', $h( '8' ) );        // giao trùng ⇒ bỏ
+$ev[] = $reuse( 'uses/b/1', 'hoanganh8389/open-kiot', '@x/p#Money', '2026-12-11T02:00:00Z', $h( '9' ) );          // repo dùng thứ hai, hôm nay
+$ev[] = $reuse( 'uses/b/2', 'hoanganh8389/open-kiot', '@x/p#Date', '2026-12-11T02:00:00Z', $h( 'a' ) );
+$ev[] = $reuse( 'uses/b/3', 'hoanganh8389/open-kiot', '@x/p#Spam', '2026-12-11T02:00:00Z', $h( 'b' ) );          // xung đột ⇒ cả hai bị cách ly
+$ev[] = $reuse( 'uses/b/3', 'hoanganh8389/open-kiot', '@x/p#Spam', '2026-12-11T02:00:00Z', $h( 'c' ) );
+$ev[] = $reuse( 'uses/b/4', 'hoanganh8389/open-kiot', '@x/p#Guess', '2026-12-11T02:00:00Z', $h( 'd' ), false );  // chỉ quan sát
+$o = array( 'now' => strtotime( '2026-12-11T10:00:00Z' ), 'tz' => 'Asia/Ho_Chi_Minh', 'window' => 'today', 'repo' => '', 'kind' => '', 'verified' => false, 'roles' => array( '@x/p#Money' => 'FIN' ) );
+list( $live ) = TOL_Rules::live( $ev );
+$m = TOL_Metrics::compute( $live, $o );
+$cc = $m['counters'];
+if ( 1 !== $cc['prs_opened'] ) $bad[] = "ranh giới ngày VN: prs_opened hôm nay = {$cc['prs_opened']} (cần 1)";
+if ( 1 !== $cc['prs_merged_verified'] || 0 !== $cc['prs_merged_pending'] ) $bad[] = 'merge webhook + API phải là một PR đã xác minh';
+if ( 2 !== $cc['reviews'] || array( array( 'id' => 'gh:50112233', 'prs' => 1 ) ) !== $m['contributors']['reviewer'] ) $bad[] = 'review lặp một PR phải tính một PR';
+if ( array( array( 'id' => 'gh:40112233', 'verified' => 1, 'pending' => 0 ) ) !== $m['contributors']['author'] ) $bad[] = 'tác giả sai: ' . json_encode( $m['contributors']['author'] );
+if ( 2 !== $cc['reuse_new_verified'] || 1 !== $cc['reuse_new_observed'] ) $bad[] = "cạnh mới hôm nay: {$cc['reuse_new_verified']} xác minh / {$cc['reuse_new_observed']} quan sát (cần 2 / 1 — trùng, SHA khác, xung đột không tính)";
+if ( ! $m['reused'] || '@x/p#Money' !== $m['reused'][0]['id'] || 2 !== $m['reused'][0]['repos'] || 3 !== $m['reused'][0]['events'] ) $bad[] = 'dùng lại nhiều nhất: ' . json_encode( $m['reused'] );
+foreach ( $m['reused'] as $x ) if ( '@x/p#Spam' === $x['id'] || '@x/p#Guess' === $x['id'] ) $bad[] = "{$x['id']} không được xếp (xung đột / chưa xác minh)";
+if ( 'FIN' !== $m['roles'][0]['id'] && 'UNKNOWN' !== $m['roles'][0]['id'] ) $bad[] = 'thiếu ô vai';
+$ids = array_column( $m['roles'], 'id' ); if ( ! in_array( 'UNKNOWN', $ids, true ) ) $bad[] = 'phải có ô UNKNOWN';
+if ( ! in_array( 'runtime_calls', $m['not_measured'], true ) ) $bad[] = 'runtime phải là chưa đo';
+$m7 = TOL_Metrics::compute( $live, array_merge( $o, array( 'window' => '7d' ) ) );
+if ( 2 !== $m7['counters']['prs_opened'] ) $bad[] = '7 ngày phải có 2 PR mở';
+$rise = array_column( $m['rising'], 'new', 'id' );
+if ( 1 !== ( $rise['@x/p#Money'] ?? 0 ) || 1 !== ( $rise['@x/p#Date'] ?? 0 ) ) $bad[] = 'đang lên hôm nay: ' . json_encode( $m['rising'] );
+$mk2 = TOL_Metrics::compute( $live, array_merge( $o, array( 'repo' => 'hoanganh8389/open-kiot' ) ) );
+if ( 2 !== $mk2['counters']['reuse_new_verified'] || 0 !== $mk2['counters']['prs_opened'] ) $bad[] = 'lọc repo sai';
+$mv = TOL_Metrics::compute( $live, array_merge( $o, array( 'kind' => 'reuse', 'verified' => true ) ) );
+foreach ( $mv['feed'] as $x ) if ( 'asset.reused' !== $x->event_type || 'verified' !== $x->verification_state ) $bad[] = 'lọc dòng hoạt động sai';
+// tái lập: đảo thứ tự đầu vào ⇒ cùng kết quả
+list( $live2 ) = TOL_Rules::live( array_reverse( $ev ) );
+if ( TOL_Json::canon( TOL_Json::copy( TOL_Metrics::compute( $live2, $o ) ) ) !== TOL_Json::canon( TOL_Json::copy( $m ) ) ) $bad[] = 'đảo thứ tự đầu vào làm đổi kết quả';
+// rút lại: sự kiện supersedes cạnh Date ⇒ Date không còn
+$ret = $reuse( 'uses/b/2/retract', 'hoanganh8389/open-kiot', '@x/p#Date', '2026-12-11T03:00:00Z', $h( 'e' ) ); $ret->supersedes = $ev[10]->event_id; $ret->event_id = TOL_Rules::event_id( $ret );
+list( $live3, $c3 ) = TOL_Rules::live( array_merge( $ev, array( $ret ) ) );
+if ( 1 !== $c3['retracted'] ) $bad[] = 'rút lại không áp dụng (retracted ' . $c3['retracted'] . ', lỗi ' . json_encode( TOL_Rules::check_activity( $ret ) ) . ')';
+$p = TOL_Metrics::person( $live, 'gh:60112233' );
+if ( $p['author'] || 1 !== count( $p['merger'] ) ) $bad[] = 'người merge không được là tác giả';
+$out( 'T8 số đo / xếp hạng ' . TOL_Metrics::VERSION, $bad );
 
 exit( $fail ? 1 : 0 );

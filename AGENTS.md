@@ -12,6 +12,8 @@ This repository is the WordPress side of the Bizcity Open Library community trac
 6. **The trust root lives only in `wp-config.php`.** Do not add admin fields, options or REST routes that change keys, the secret or the source.
 7. **No unsigned data on production** (ADR-0004 decision 4). Do not weaken the check in `TOL_Config::allow_unsigned()`.
 8. **Uninstall keeps data** unless `BOL_UNINSTALL_DROP` is set.
+9. **Comments are opinion, not data.** Never use WordPress comments in metrics, evidence or anything an agent reads.
+10. **Rankings follow [docs/ranking.md](docs/ranking.md).** Changing a definition means a new `TOL_Metrics::VERSION`, an update to that doc and new T8 cases. No composite score, no LOC, commit or star counts, and no credit for the merger as author.
 
 ## Layout
 

@@ -13,6 +13,10 @@ All settings are PHP constants in `wp-config.php`. The admin screen has no field
 | `BOL_ALLOWED_HOSTS` | `['raw.githubusercontent.com']` | Allowed hosts for sync, as an array or a comma-separated string. |
 | `BOL_MAX_BODY` | `1048576` | Largest webhook body accepted, in bytes (`413` above it). |
 | `BOL_MAX_SYNC_BYTES` | `33554432` | Largest total size of one generation. |
+| `BOL_DISPLAY_TZ` | `Asia/Ho_Chi_Minh` | Timezone for dates, day windows and rankings. |
+| `BOL_STALE_AFTER` | `7200` | Seconds since the last successful sync before the pages show **STALE** (minimum 600). |
+| `BOL_COMMENT_RATE` | `5` | Comments per account per 10 minutes. The limit per (hashed) IP is 4× this. Moderators are exempt. |
+| `BOL_REPORT_HOLD` | `3` | Distinct reporters needed to put an approved comment back on hold. |
 | `BOL_UNINSTALL_DROP` | `false` | Only when `true`, uninstall drops the plugin's tables, options and posts on every site. |
 
 ## Trusted keys example
