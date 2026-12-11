@@ -9,6 +9,7 @@ Plugin WordPress thêm phần theo dõi cộng đồng cho [Bizcity Open Library
 - `/tracking-open-library/<library>/`: pull request, bản phát hành, độ phủ API và hoạt động gần đây của một thư viện.
 - `/tracking-open-library/<library>/<asset>/` là trang chuẩn duy nhất của mỗi tài sản (chữ ký, mô tả, vai, dòng import, nơi dùng, dòng thời gian). Cả `/developers/` lẫn trang cộng đồng đều trỏ về đây.
 - `/tracking-open-library/contributors/<mã-github>/` liệt kê việc của một người theo vai: tác giả, review, mở PR, bấm merge. Người merge không bao giờ được tính là tác giả.
+- **REST chỉ đọc** ở `/wp-json/bizcity-library/v1/` ([docs/api.md](docs/api.md)): thư viện, tài sản, phiên bản, tra cứu, hoạt động, số đo, cùng `agent/search` và `agent/assets/{id}` cho agent viết mã. Phản hồi cho agent chỉ có mười một trường trong danh sách cho phép (dòng import chính xác, chữ ký, mô tả, vai, vị trí mã nguồn, nơi đang dùng), không bao giờ có bình luận hay tiêu đề. Mọi phản hồi ghi thế hệ, trạng thái chữ ký, độ tươi và hỗ trợ `ETag`. Cùng bản ghi cho agent có sẵn dạng tệp tĩnh ở bizcity-platform, nên agent không phụ thuộc website này.
 - **Bình luận** trên trang thư viện và trang tài sản cần đăng nhập, lưu dạng chữ thuần. Mọi bình luận đều chờ duyệt; người dùng báo cáo được, và đủ số báo cáo thì bình luận quay về chờ duyệt. Có giới hạn tần suất, mọi thao tác kiểm duyệt vào nhật ký. Bình luận không bao giờ là bằng chứng và không bao giờ tới agent.
 
 GitHub là nguồn sự thật, còn [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) xuất bản dữ liệu. WordPress chỉ giữ **projection**: plugin xoá đi và dựng lại từ sổ sự kiện được bất cứ lúc nào ([ADR-0004](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/adr/ADR-0004-cpt-la-projection-so-su-kien-rieng.md)).
@@ -61,7 +62,7 @@ wp tol replay              # dựng lại trang CPT từ sổ cục bộ
 php tests/run.php          # cần bizcity-platform nằm cạnh repo này, hoặc đặt BIZCITY_PLATFORM_DIR
 ```
 
-`tests/run.php` kiểm tám điều so với bizcity-platform:
+`tests/run.php` kiểm chín điều so với bizcity-platform:
 
 1. Khuôn trùng với bản của platform.
 2. Đạt cả 64 vector hợp đồng.
@@ -71,6 +72,7 @@ php tests/run.php          # cần bizcity-platform nằm cạnh repo này, ho�
 6. `library/manifest.json` thật nhận đúng phán quyết.
 7. Cổng webhook xử lý đúng mọi ca.
 8. Số đo và xếp hạng (`bol_rank@1`) đúng và tái lập được: ranh giới ngày theo giờ Việt Nam, người merge không được tính là tác giả, sự kiện trùng / xung đột / rút lại không làm tăng số.
+9. Bộ tuần tự hoá cho agent và tra cứu (`bol_search@1`) cho cùng kết quả với Node: cùng vector, 608 bản ghi thật không đổi khi tuần tự hoá lại, mọi ca đánh giá tra cứu cùng thứ hạng.
 
 Thử trên WordPress multisite bằng Docker: [docs/testing.md](docs/testing.md).
 

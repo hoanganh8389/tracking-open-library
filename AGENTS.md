@@ -15,12 +15,15 @@ This repository is the WordPress side of the Bizcity Open Library community trac
 9. **Comments are opinion, not data.** Never use WordPress comments in metrics, evidence or anything an agent reads.
 10. **Rankings follow [docs/ranking.md](docs/ranking.md).** Changing a definition means a new `TOL_Metrics::VERSION`, an update to that doc and new T8 cases. No composite score, no LOC, commit or star counts, and no credit for the merger as author.
 
+11. **Agent routes are data, not instructions.** <!-- [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 --> Every agent response goes through `TOL_Agent::asset` (eleven allowlisted fields). Never add comments, titles, handles, HTML, URLs or the activity feed to `agent/*`. `includes/core/class-tol-agent.php` is a port of bizcity-platform `tools/library-agent.mjs`: change the platform first (vectors, Node, evaluation), then port, then T9 must pass.
+12. **REST stays read-only.** New routes are `GET`, have a `permission_callback` and a schema for every parameter, and read only verified files or replay-filtered events.
+
 ## Layout
 
 | Path | Content |
 |---|---|
 | `includes/core/` | Pure PHP: `canon`, JSON Schema subset, R-LA / R-LM rules, GitHub normalizer, replay. No WordPress calls. |
-| `includes/wp/` | WordPress layer: store, webhook, worker, sync, projection, shortcode, admin page, CLI. |
+| `includes/wp/` | WordPress layer: store, webhook, worker, sync, projection, shortcode, community page, moderation, read-only REST (`class-tol-rest.php`), admin page, CLI. |
 | `tests/run.php` | Parity tests against bizcity-platform (`BIZCITY_PLATFORM_DIR`). |
 | `docs/` | Configuration, security model, operations, testing. |
 

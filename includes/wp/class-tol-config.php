@@ -21,6 +21,8 @@ class TOL_Config {
 	public static function stale_after() { return max( 600, (int) self::c( 'BOL_STALE_AFTER', 7200 ) ); }
 	public static function report_hold() { return max( 1, (int) self::c( 'BOL_REPORT_HOLD', 3 ) ); }
 	public static function comment_rate() { return max( 1, (int) self::c( 'BOL_COMMENT_RATE', 5 ) ); }
+	/** [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — REST chỉ đọc: số yêu cầu / phút / IP (băm). */
+	public static function api_rate() { return max( 10, (int) self::c( 'BOL_API_RATE', 120 ) ); }
 	public static function max_sync_bytes() { return (int) self::c( 'BOL_MAX_SYNC_BYTES', 32 * 1048576 ); }
 
 	/** Khoá tin cậy bizcity_library_trusted_keys@1 (chuỗi JSON trong BOL_TRUSTED_KEYS). Sai khuôn ⇒ coi như không có khoá nào. */

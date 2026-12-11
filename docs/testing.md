@@ -15,6 +15,7 @@ BIZCITY_PLATFORM_DIR=../bizcity-platform php tests/run.php
 | T5 | Replaying the real ledger `library/_activity/*.jsonl` gives the hash stored in `projection.json`. |
 | T6 | The real `library/manifest.json` is judged correctly: staging accepts `UNSIGNED`, production refuses it, and rollback, a foreign repo or a tampered manifest or file is caught. |
 | T7 | The webhook gate covers a missing or short secret, wrong HMAC, altered body, missing signature, oversized body, bad headers, and the valid case. |
+| T9 | Agent view and `bol_search@1` (LCL-C05): the shared vectors `library-agent.vectors.json` (cleaning, folding, embedded-instruction detection, terms, search order), the serializer drops unknown fields, `../` paths and bad ids; all 608 real records are unchanged by `TOL_Agent::asset`; all 41 evaluation cases give the same rank and top three as `library/_agent/eval/report.json` from Node. Runs the table-based folding when ext-intl is missing. |
 | T8 | `bol_rank@1` checks:<br>• VN day boundary (16:59:59Z versus 17:00:00Z);<br>• webhook plus API merge counts as one verified PR;<br>• the merger is not an author;<br>• repeated reviews of one PR count once;<br>• duplicates, a new SHA of the same edge and conflicts do not inflate reuse;<br>• the UNKNOWN role bucket is present;<br>• runtime calls are "not measured";<br>• repo, kind and verified filters work;<br>• shuffled input gives the same result;<br>• a `supersedes` retraction is applied. |
 
 Without ext-sodium, the tests skip the signature cases and say so. To run them, use Docker:
@@ -51,5 +52,14 @@ docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFO
     - Three reporters put a comment back on hold. A wrong nonce, or another user's nonce, gets `403`.
     - The rate limit gives `429`, and the moderation log has every action.
 12. Export the events with `wp eval` and run `node tools/library-activity.mjs replay`: the hash must still equal the plugin's.
+13. REST API (0.3.0), against a generation that contains `library/_agent/`:
+    - `libraries`, `assets` (paging, `kind` filter), `assets/{id}`, `assets/{id}/versions` (present / absent per release, `added` change with its PR), `search`, `agent/search`, `agent/assets/{id}`, `activity`, `metrics` return the documented shapes; agent records have exactly the eleven fields and no URL.
+    - A pinned release that lacks the asset gives `404`, not an answer from another release.
+    - Bad `kind`, `library`, `release`, `per_page`, `role`, `window`, `repo` and an over-long `q` give `400` or `404`; `POST` gives `404`.
+    - `If-None-Match` gives `304`.
+    - Every evaluation case sent over HTTP returns the same top three as Node (the WordPress image has ext-intl, so this covers the `Normalizer` folding path; T9 covers the table path).
+    - An approved comment containing an injection marker appears on the asset page as escaped text and in **no** API response.
+    - A site that has never synced returns `503 tol_no_data` with the static fallback.
+    - With `BOL_API_RATE` at 10, the eleventh request in a minute gets `429` with `Retry-After`.
 
-The last run on 2026-12-11 passed every step (1–12) on WordPress 7.2 with PHP 8.2 and MySQL 8.0.
+The last run on 2026-12-11 passed every step (1–13) on WordPress 7.2 with PHP 8.2 and MySQL 8.0.
