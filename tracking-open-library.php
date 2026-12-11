@@ -3,20 +3,20 @@
  * Plugin Name:       Tracking Open Library
  * Plugin URI:        https://github.com/hoanganh8389/tracking-open-library
  * Description:       Community tracking for the Bizcity Open Library: read-only GitHub webhook intake, verified sync from bizcity-platform, CPT projection at /tracking-open-library/ and the [bizcity_open_library] API browser for /developers/.
- * Version:           0.5.0
+ * Version:           0.5.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Johnny Chu (Chu Hoàng Anh)
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Network:           true
  * Text Domain:       tracking-open-library
  *
  * [2026-12-11 05:19 PM Johnny Chu - Chu Hoàng Anh] LCL-C03 — tệp chính: nạp lớp, móc vòng đời (multisite: bảng theo từng site), cron, REST, CLI.
+ * [2026-12-11 08:10 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — bỏ "Network: true": từng site tự kích hoạt được (vẫn kích hoạt cả mạng được).
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'TOL_VERSION', '0.5.0' ); // [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — REST chỉ đọc + endpoint agent · [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — 0.4.0 red-team · [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — 0.5.0 runtime tự khai + nhận hồ sơ OAuth
+define( 'TOL_VERSION', '0.5.1' ); // [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — REST chỉ đọc + endpoint agent · [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — 0.4.0 red-team · [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — 0.5.0 runtime tự khai + nhận hồ sơ OAuth
 define( 'TOL_DIR', plugin_dir_path( __FILE__ ) );
 
 require_once TOL_DIR . 'includes/core/class-tol-json.php';

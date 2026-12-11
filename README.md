@@ -35,7 +35,7 @@ bizcity-platform library/manifest.json ──verify──▶ bol_generations ─
 
 Requires WordPress 6.0+ and PHP 7.4+ (sodium is bundled with WordPress).
 
-1. Copy the plugin into `wp-content/plugins/tracking-open-library/` and activate it. On multisite, network-activate it.
+1. Copy the plugin into `wp-content/plugins/tracking-open-library/` and activate it. On multisite, activate it on each site that needs it, or network-activate it for all sites. <!-- [2026-12-11 08:10 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 -->
 2. Add the configuration to `wp-config.php` ([docs/configuration.md](docs/configuration.md)):
 
    ```php

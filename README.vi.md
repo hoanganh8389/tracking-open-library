@@ -35,7 +35,7 @@ library/manifest.json của bizcity-platform ──kiểm──▶ bol_generatio
 
 Cần WordPress 6.0+ và PHP 7.4+ (WordPress có sẵn sodium).
 
-1. Chép plugin vào `wp-content/plugins/tracking-open-library/` rồi kích hoạt. Trên multisite thì kích hoạt cho cả mạng.
+1. Chép plugin vào `wp-content/plugins/tracking-open-library/` rồi kích hoạt. Trên multisite, kích hoạt ở từng site cần dùng, hoặc kích hoạt cho cả mạng nếu mọi site đều dùng. <!-- [2026-12-11 08:10 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 -->
 2. Thêm cấu hình vào `wp-config.php` ([docs/configuration.md](docs/configuration.md)):
 
    ```php
