@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.3] — 2026-12-11
+
+### Changed
+- The publisher's public key `bizcity-library-2026` is built into the plugin (`TOL_Config::BUILTIN_TRUSTED_KEYS`), so sites with a locked `wp-config.php` verify signed data without configuration. `BOL_TRUSTED_KEYS` still replaces the list, including to revoke. <!-- [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 -->
+- Test T13: the built-in key verifies the real signed `library/manifest.json`, and catches tampering and revocation.
+
 ## [0.5.2] — 2026-12-11
 
 ### Changed

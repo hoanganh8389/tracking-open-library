@@ -1,11 +1,11 @@
 # Configuration
 
-All settings are PHP constants in `wp-config.php`. The admin screen has no fields for them, so a user who can edit content cannot change the trust root, the secret or the data source.
+All settings are PHP constants in `wp-config.php`, except the built-in public signing key (below). The admin screen has no fields for them, so a user who can edit content cannot change the trust root, the secret or the data source.
 
 | Constant | Default | Meaning |
 |---|---|---|
 | `BOL_WEBHOOK_SECRET` | none | Shared secret for `X-Hub-Signature-256`, at least 20 characters. Without it the webhook answers `503`. |
-| `BOL_TRUSTED_KEYS` | none | JSON string in the `bizcity_library_trusted_keys@1` format (ed25519 public keys, status, publisher). If it is malformed, the plugin treats it as having no keys. |
+| `BOL_TRUSTED_KEYS` | built-in key `bizcity-library-2026` <!-- [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 --> | JSON string in the `bizcity_library_trusted_keys@1` format (ed25519 public keys, status, publisher). If it is malformed, the plugin treats it as having no keys. |
 | `BOL_ALLOW_UNSIGNED` | `false` | Accept `UNSIGNED` manifests. **Ignored when `wp_get_environment_type()` is `production`**, which is WordPress's default (ADR-0004 decision 4). |
 | `BOL_SOURCE_BASE` | `https://raw.githubusercontent.com/hoanganh8389/bizcity-platform` | Where `library/` is read from. Must be `https://` on an allowed host. |
 | `BOL_SOURCE_REF` | `main` | Branch or tag for `library/manifest.json`. Files are always read at the manifest's `source_sha`. |
@@ -27,7 +27,16 @@ All settings are PHP constants in `wp-config.php`. The admin screen has no field
 | `BOL_OAUTH_GITHUB_BASE`, `BOL_OAUTH_API_BASE` | `https://github.com`, `https://api.github.com` | Test-only overrides for a GitHub mock. **Ignored when the environment is `production`.** |
 | `BOL_UNINSTALL_DROP` | `false` | Only when `true`, uninstall drops the plugin's tables, options and posts on every site. |
 
-## Trusted keys example
+## Trusted keys
+
+<!-- [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 -->
+The plugin ships with the publisher's public key, so a site whose `wp-config.php` is locked (for example by a security plugin) still verifies signed data:
+
+| key_id | public_key | publisher |
+|---|---|---|
+| `bizcity-library-2026` | `rsDPfLDGWAUVc4Y6gbo3rP3yoMIfdZ3MVtkKEykhaIg=` | `hoanganh8389/bizcity-platform` |
+
+The private key never leaves the publisher's machine. To replace or revoke the built-in key, define `BOL_TRUSTED_KEYS`, which replaces the whole list:
 
 ```php
 define( 'BOL_TRUSTED_KEYS', '{"schema_version":"bizcity_library_trusted_keys@1","keys":[{"key_id":"bizcity-library-2026","alg":"ed25519","public_key":"<base64 raw 32 bytes>","status":"active","publisher_repo_slug":"hoanganh8389/bizcity-platform"}]}' );

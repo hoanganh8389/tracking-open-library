@@ -7,6 +7,12 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 class TOL_Config {
+	/**
+	 * [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 — chủ yêu cầu nhúng khoá CÔNG KHAI vào plugin (wp-config bị BPS Security khoá, sửa sẽ bị khôi phục).
+	 * Khoá riêng chỉ ở máy chủ dự án. BOL_TRUSTED_KEYS (nếu đặt) thay hẳn danh sách này, kể cả để thu hồi (status: revoked).
+	 */
+	const BUILTIN_TRUSTED_KEYS = '{"schema_version":"bizcity_library_trusted_keys@1","keys":[{"key_id":"bizcity-library-2026","alg":"ed25519","public_key":"rsDPfLDGWAUVc4Y6gbo3rP3yoMIfdZ3MVtkKEykhaIg=","status":"active","publisher_repo_slug":"hoanganh8389/bizcity-platform"}]}';
+
 	private static function c( $name, $default ) { return defined( $name ) ? constant( $name ) : $default; }
 
 	public static function secret() { return (string) self::c( 'BOL_WEBHOOK_SECRET', '' ); }
@@ -30,9 +36,10 @@ class TOL_Config {
 	public static function reconcile() { return (bool) self::c( 'BOL_RECONCILE', true ); }
 	public static function max_sync_bytes() { return (int) self::c( 'BOL_MAX_SYNC_BYTES', 32 * 1048576 ); }
 
-	/** Khoá tin cậy bizcity_library_trusted_keys@1 (chuỗi JSON trong BOL_TRUSTED_KEYS). Sai khuôn ⇒ coi như không có khoá nào. */
+	/** Khoá tin cậy bizcity_library_trusted_keys@1: BOL_TRUSTED_KEYS nếu đặt, không thì khoá nhúng sẵn. Sai khuôn ⇒ coi như không có khoá nào. */
 	public static function trusted_keys() {
 		$raw = self::c( 'BOL_TRUSTED_KEYS', '' );
+		if ( '' === $raw ) $raw = self::BUILTIN_TRUSTED_KEYS;
 		if ( ! is_string( $raw ) || '' === $raw ) return null;
 		$k = TOL_Json::decode( $raw, $ok );
 		if ( ! $ok ) return null;

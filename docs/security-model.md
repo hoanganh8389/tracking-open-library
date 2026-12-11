@@ -9,6 +9,7 @@
 | Library files | Their bytes, once size and sha256 match the manifest | `TOL_Rules::check_file` (R-LM-5); files are read at `source_sha`, never at a moving branch |
 | GitHub OAuth callback <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 --> | Only the numeric id and login of the signed-in account, after state, cookie and PKCE checks | `TOL_OAuth::callback`: one-time state bound to an HttpOnly cookie, PKCE S256, token used once for `GET /user` then revoked, `profile()` keeps only `id` and `login` |
 | `library/_runtime/summary.json` | Declared counts only (`provenance: declared`), never evidence | `TOL_Runtime::parse`: closed shape, one bad row rejects the file; the platform's `library-runtime.mjs check` runs before publishing |
+| Built-in public key <!-- [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 --> | Signatures by `bizcity-library-2026` for `hoanganh8389/bizcity-platform` | `TOL_Config::BUILTIN_TRUSTED_KEYS`, used when `BOL_TRUSTED_KEYS` is not set. Changing it requires a plugin release. Anyone who can write plugin files can already change any code, so this adds no new attack path. |
 | `wp-config.php` constants | Trust root (keys, secret, source) | Not editable from the admin screen |
 
 ## What the plugin never does

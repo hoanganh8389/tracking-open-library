@@ -61,7 +61,7 @@ class TOL_Admin {
 		$q = TOL_Store::queue_counts(); $parts = array(); foreach ( $q as $k => $n ) $parts[] = "$k $n";
 		$row( 'Hàng đợi webhook', esc_html( $parts ? implode( ' · ', $parts ) : 'trống' ) );
 		$row( 'Webhook', '<code>' . esc_html( rest_url( TOL_Webhook::NS . '/github' ) ) . '</code> · bí mật ' . ( strlen( TOL_Config::secret() ) >= 20 ? 'đã cấu hình' : '<strong>CHƯA cấu hình (BOL_WEBHOOK_SECRET)</strong>' ) );
-		$row( 'Khoá tin cậy', TOL_Config::trusted_keys() ? 'đã cấu hình' : 'chưa có (BOL_TRUSTED_KEYS)' . ( TOL_Config::allow_unsigned() ? ' · đang nhận manifest chưa ký (BOL_ALLOW_UNSIGNED)' : '' ) );
+		$row( 'Khoá tin cậy', TOL_Config::trusted_keys() ? ( defined( 'BOL_TRUSTED_KEYS' ) && '' !== BOL_TRUSTED_KEYS ? 'BOL_TRUSTED_KEYS' : 'khoá nhúng sẵn (bizcity-library-2026)' ) : 'chưa có (BOL_TRUSTED_KEYS)' . ( TOL_Config::allow_unsigned() ? ' · đang nhận manifest chưa ký (BOL_ALLOW_UNSIGNED)' : '' ) );
 		echo '</tbody></table><p>' . self::button( 'tol_sync', 'Đồng bộ ngay' ) . self::button( 'tol_worker', 'Chạy hàng đợi' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput -- đã thoát trong button()
 		echo '<h2>Các lần đồng bộ</h2><table class="widefat striped"><thead><tr><th>#</th><th>Thế hệ</th><th>Commit</th><th>Chữ ký</th><th>Trạng thái</th><th>Lỗi</th><th>Lúc (UTC)</th></tr></thead><tbody>';
 		foreach ( TOL_Store::recent_generations() as $g ) {

@@ -40,8 +40,9 @@ Cần WordPress 6.0+ và PHP 7.4+ (WordPress có sẵn sodium).
 
    ```php
    define( 'BOL_WEBHOOK_SECRET', '…ít nhất 20 ký tự ngẫu nhiên…' );
-   define( 'BOL_TRUSTED_KEYS', '{"schema_version":"bizcity_library_trusted_keys@1","keys":[…]}' );
    ```
+
+   Khoá công khai `bizcity-library-2026` đã nhúng sẵn trong plugin, nên `BOL_TRUSTED_KEYS` không bắt buộc. Chỉ đặt khi cần thay hoặc thu hồi khoá. <!-- [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 -->
 
 3. Chạy `wp tol sync` (hoặc vào **Công cụ → Tracking Open Library → Đồng bộ ngay**).
 4. Tạo trang `/open-library/` (đường nào cũng được: plugin tự tìm trang đã đăng có shortcode, hoặc đặt `BOL_LIBRARY_PATH`) với nội dung `[bizcity_open_library]`, và trang `/tracking-open-library/` với `[tracking_open_library]`.
@@ -69,7 +70,7 @@ wp tol claims remove <mã>  # gỡ liên kết gh:<mã> (quản trị)
 php tests/run.php          # cần bizcity-platform nằm cạnh repo này, hoặc đặt BIZCITY_PLATFORM_DIR
 ```
 
-`tests/run.php` kiểm mười hai điều so với bizcity-platform:
+`tests/run.php` kiểm mười ba điều so với bizcity-platform:
 
 1. Khuôn trùng với bản của platform.
 2. Đạt cả 64 vector hợp đồng.
@@ -94,6 +95,7 @@ php tests/run.php          # cần bizcity-platform nằm cạnh repo này, ho�
     - ẩn tiêu đề;
     - không khớp dấu xuống dòng cuối.
 12. Số runtime (`bol_runtime@1`) đọc chặt và xếp hạng đúng tài liệu; phần nhận trang (PKCE so với giá trị Node, khuôn state / code, lọc hồ sơ, quyết định nhận / gỡ, địa chỉ ảnh) đứng vững.
+13. Khoá công khai nhúng sẵn kiểm được `library/manifest.json` thật đã ký, bắt được sửa trộm và khoá bị thu hồi.
 
 Biên bản rà bảo mật, kết quả red-team, hiệu năng: [docs/security-review-c06.md](docs/security-review-c06.md).
 

@@ -40,8 +40,9 @@ Requires WordPress 6.0+ and PHP 7.4+ (sodium is bundled with WordPress).
 
    ```php
    define( 'BOL_WEBHOOK_SECRET', '…at least 20 random characters…' );
-   define( 'BOL_TRUSTED_KEYS', '{"schema_version":"bizcity_library_trusted_keys@1","keys":[…]}' );
    ```
+
+   The public key `bizcity-library-2026` is built in, so `BOL_TRUSTED_KEYS` is optional. Set it only to replace or revoke keys. <!-- [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 -->
 
 3. Run `wp tol sync` (or use **Tools → Tracking Open Library → Sync now**).
 4. Create a page at `/open-library/` (any path works; the plugin finds the published page that holds the shortcode, or set `BOL_LIBRARY_PATH`) with the content `[bizcity_open_library]`, and a page at `/tracking-open-library/` with `[tracking_open_library]`.
@@ -70,7 +71,7 @@ php tests/run.php          # needs bizcity-platform next to this repo, or BIZCIT
 docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFORM_DIR=/bp php:8.2-cli php /p/tests/run.php
 ```
 
-`tests/run.php` checks twelve things against bizcity-platform:
+`tests/run.php` checks thirteen things against bizcity-platform:
 
 1. The schema is identical to the platform's copy.
 2. All 64 contract vectors pass.
@@ -95,6 +96,7 @@ docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFO
     - hidden titles;
     - no trailing-newline matches.
 12. Runtime counts (`bol_runtime@1`) parse strictly and rank as documented; claim checks (PKCE against a Node value, state and code patterns, profile filtering, the claim decision, avatar URL) hold.
+13. The built-in public key verifies the real signed `library/manifest.json`, and catches tampering and revocation.
 
 See [docs/testing.md](docs/testing.md) for the WordPress multisite smoke test.
 
