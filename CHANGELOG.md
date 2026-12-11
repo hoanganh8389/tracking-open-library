@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0] — 2026-12-11
+
+LCL-C05: read-only REST API, agent endpoints, search with a measured evaluation, improvement candidates for reviewers. <!-- [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 -->
+
+### Added
+- Read-only REST routes under `/wp-json/bizcity-library/v1/` ([docs/api.md](docs/api.md)): `libraries`, `assets`, `assets/{id}`, `assets/{id}/versions`, `search`, `activity`, `metrics`, `agent/search`, `agent/assets/{id}`.
+  - `GET` only, schema-validated parameters, paging, `ETag` / `304`, `BOL_API_RATE` per hashed IP.
+  - Every response states generation, source SHA, signature state and freshness; without data, `503` with the static fallback.
+  - Defaults to the latest release; an unknown or pinned release is never answered from another one.
+- `TOL_Agent` (pure PHP, port of bizcity-platform `tools/library-agent.mjs`): agent serializer with eleven allowlisted fields, text cleaning, embedded-instruction detection (`withheld`), and search `bol_search@1` (Vietnamese / English synonyms, every term must match, a better match always ranks above a more popular asset). Folding works without ext-intl.
+- Test T9: shared vectors, idempotent serialization of all 608 real records, identical results on all 41 search evaluation cases.
+- Admin page: search evaluation and the improvement candidates (proposals only; reviewers turn them into issues).
+- `BOL_API_RATE` constant.
+
 ## [0.2.0] — 2026-12-11
 
 LCL-C04: community UI, asset and contributor pages, comment moderation, rankings by category with freshness.

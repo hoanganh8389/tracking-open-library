@@ -3,7 +3,7 @@
  * Plugin Name:       Tracking Open Library
  * Plugin URI:        https://github.com/hoanganh8389/tracking-open-library
  * Description:       Community tracking for the Bizcity Open Library: read-only GitHub webhook intake, verified sync from bizcity-platform, CPT projection at /tracking-open-library/ and the [bizcity_open_library] API browser for /developers/.
- * Version:           0.2.0
+ * Version:           0.3.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Johnny Chu (Chu Hoàng Anh)
@@ -16,13 +16,14 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'TOL_VERSION', '0.2.0' );
+define( 'TOL_VERSION', '0.3.0' ); // [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — REST chỉ đọc + endpoint agent
 define( 'TOL_DIR', plugin_dir_path( __FILE__ ) );
 
 require_once TOL_DIR . 'includes/core/class-tol-json.php';
 require_once TOL_DIR . 'includes/core/class-tol-rules.php';
 require_once TOL_DIR . 'includes/core/class-tol-metrics.php'; // [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04
-foreach ( array( 'config', 'store', 'webhook', 'worker', 'sync', 'projection', 'library-shortcode', 'catalog', 'community', 'moderation', 'admin' ) as $tol_f ) require_once TOL_DIR . "includes/wp/class-tol-$tol_f.php";
+require_once TOL_DIR . 'includes/core/class-tol-agent.php'; // [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05
+foreach ( array( 'config', 'store', 'webhook', 'worker', 'sync', 'projection', 'library-shortcode', 'catalog', 'community', 'moderation', 'rest', 'admin' ) as $tol_f ) require_once TOL_DIR . "includes/wp/class-tol-$tol_f.php";
 unset( $tol_f );
 
 /** Kích hoạt: một site, hoặc cả mạng (cài bảng cho các site hiện có; site khác tự cài lần đầu dùng qua maybe_install). */
@@ -63,6 +64,7 @@ add_action( 'init', function () {
 }, 20 );
 TOL_Moderation::register();
 add_action( 'rest_api_init', array( 'TOL_Webhook', 'register' ) );
+add_action( 'rest_api_init', array( 'TOL_Rest', 'register' ) ); // [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — GET chỉ đọc
 add_action( 'tol_worker', function () { TOL_Worker::run(); } );
 add_action( 'tol_sync_cron', function () {
 	TOL_Store::maybe_install();

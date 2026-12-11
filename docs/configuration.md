@@ -17,6 +17,7 @@ All settings are PHP constants in `wp-config.php`. The admin screen has no field
 | `BOL_STALE_AFTER` | `7200` | Seconds since the last successful sync before the pages show **STALE** (minimum 600). |
 | `BOL_COMMENT_RATE` | `5` | Comments per account per 10 minutes. The limit per (hashed) IP is 4× this. Moderators are exempt. |
 | `BOL_REPORT_HOLD` | `3` | Distinct reporters needed to put an approved comment back on hold. |
+| `BOL_API_RATE` | `120` | Read-only REST requests per minute per client (hashed IP), minimum 10. Over the limit: `429` with `Retry-After`. <!-- [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 --> |
 | `BOL_UNINSTALL_DROP` | `false` | Only when `true`, uninstall drops the plugin's tables, options and posts on every site. |
 
 ## Trusted keys example

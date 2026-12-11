@@ -80,6 +80,29 @@ class TOL_Admin {
 		foreach ( TOL_Store::recent_moderation( 15 ) as $r ) {
 			echo '<tr><td>' . esc_html( $r->created_at ) . '</td><td>' . (int) $r->comment_id . '</td><td>' . (int) $r->post_id . '</td><td>' . esc_html( $r->action ) . '</td><td>' . (int) $r->actor_user_id . '</td></tr>';
 		}
-		echo '</tbody></table></div>';
+		echo '</tbody></table>';
+		self::candidates();
+		echo '</div>';
+	}
+
+	/** [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — ứng viên cải tiến + đánh giá tra cứu (library/_agent/ của thế hệ đang dùng). Chỉ đọc: người duyệt chuyển thành issue ở repo chủ; plugin không tạo issue / PR. */
+	private static function candidates() {
+		$c = json_decode( (string) TOL_Store::file( 'library/_agent/candidates.json' ), true );
+		$e = json_decode( (string) TOL_Store::file( 'library/_agent/eval/report.json' ), true );
+		echo '<h2>Tra cứu cho agent</h2><p>REST chỉ đọc: <code>' . esc_html( rest_url( TOL_Rest::NS . '/agent/search' ) ) . '?q=…</code> · tần suất ' . (int) TOL_Config::api_rate() . ' / phút / IP.</p>';
+		if ( is_array( $e ) && isset( $e['bol_search'] ) ) {
+			$b = $e['bol_search']; $o = $e['baseline_find'];
+			echo '<p>Đánh giá ' . esc_html( $e['search_version'] . ' trên ' . $e['library'] . '@' . $e['release'] ) . ': ' . (int) $e['counts']['positive'] . ' ca dương, ' . (int) $e['counts']['negative'] . ' ca âm — hit@1 ' . esc_html( $b['hit_at_1'] ) . ' %, hit@5 ' . esc_html( $b['hit_at_5'] ) . ' %, MRR ' . esc_html( $b['mrr'] ) . ', ca âm sạch ' . esc_html( $b['negatives_clean'] ) . ' % (find cũ: hit@5 ' . esc_html( $o['hit_at_5'] ) . ' %).</p>';
+		}
+		if ( ! is_array( $c ) || ! isset( $c['candidates'] ) || ! is_array( $c['candidates'] ) ) { echo '<p><em>Thế hệ này chưa có library/_agent/candidates.json.</em></p>'; return; }
+		echo '<h2>Ứng viên cải tiến (' . count( $c['candidates'] ) . ')</h2><p>' . esc_html( (string) $c['notice'] ) . '<br>Ưu tiên: ' . esc_html( (string) $c['priority_rule'] ) . '</p>';
+		echo '<table class="widefat striped"><thead><tr><th>Việc</th><th>Tài sản</th><th>Repo dùng</th><th>Lý do</th><th>Bằng chứng</th></tr></thead><tbody>';
+		foreach ( array_slice( $c['candidates'], 0, 30 ) as $x ) {
+			$ev = array(); foreach ( isset( $x['evidence'] ) && is_array( $x['evidence'] ) ? $x['evidence'] : array() as $y ) $ev[] = esc_html( (string) $y['kind'] . ': ' . (string) $y['ref'] );
+			echo '<tr><td>' . esc_html( (string) $x['action'] ) . '</td><td><code>' . esc_html( (string) $x['asset_id'] ) . '</code></td><td>' . (int) $x['repos'] . '</td><td>' . esc_html( (string) $x['reason'] ) . '</td><td>' . implode( '<br>', $ev ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput -- từng mục đã esc_html
+		}
+		echo '</tbody></table><p>Chưa đo (không bịa): ';
+		$nm = array(); foreach ( isset( $c['not_measured'] ) && is_array( $c['not_measured'] ) ? $c['not_measured'] : array() as $x ) $nm[] = esc_html( (string) $x['signal'] . ' — ' . (string) $x['why'] );
+		echo implode( '; ', $nm ) . '.</p>'; // phpcs:ignore WordPress.Security.EscapeOutput -- từng mục đã esc_html
 	}
 }

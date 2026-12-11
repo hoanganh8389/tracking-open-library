@@ -9,6 +9,7 @@ WordPress plugin that adds community tracking to the [Bizcity Open Library](http
 - `/tracking-open-library/<library>/` shows a library's pull requests, releases, API coverage and recent activity.
 - `/tracking-open-library/<library>/<asset>/` is the one canonical page per asset (signature, description, role, import line, where it is used, timeline). Both `/developers/` and the community page link to it.
 - `/tracking-open-library/contributors/<github-id>/` lists a contributor's work by role: author, reviewer, opener and merger. The merger is never counted as the author.
+- **Read-only REST API** at `/wp-json/bizcity-library/v1/` ([docs/api.md](docs/api.md)): libraries, assets, versions, search, activity and metrics, plus `agent/search` and `agent/assets/{id}` for coding agents. Agent responses carry only eleven allowlisted fields (exact import line, signature, description, role, source locator, where it is used), never comments or titles. Every response states the generation, signature state and freshness, and supports `ETag`. The same agent records exist as static files in bizcity-platform, so agents never depend on this website.
 - **Comments** on library and asset pages require login and are stored as plain text. Every comment is held for review; users can report a comment, and a set number of reports puts it back on hold. Comments are rate-limited and every moderation action goes to the audit log. Comments are never evidence and never reach agents.
 
 GitHub is the source of truth and [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) publishes the data. WordPress holds only a **projection**: the plugin can delete and rebuild it from the event ledger at any time ([ADR-0004](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/adr/ADR-0004-cpt-la-projection-so-su-kien-rieng.md)).
@@ -62,7 +63,7 @@ php tests/run.php          # needs bizcity-platform next to this repo, or BIZCIT
 docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFORM_DIR=/bp php:8.2-cli php /p/tests/run.php
 ```
 
-`tests/run.php` checks eight things against bizcity-platform:
+`tests/run.php` checks nine things against bizcity-platform:
 
 1. The schema is identical to the platform's copy.
 2. All 64 contract vectors pass.
@@ -72,11 +73,13 @@ docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFO
 6. The real `library/manifest.json` gets the expected verdicts.
 7. The webhook gate handles every case correctly.
 8. Metrics and rankings (`bol_rank@1`) are correct and reproducible: VN day boundaries, the merger is not credited as the author, and duplicates, conflicts and retractions do not inflate anything.
+9. The agent serializer and search (`bol_search@1`) give the same results as Node: shared vectors, all 608 real records unchanged by re-serialization, and every search evaluation case ranked identically.
 
 See [docs/testing.md](docs/testing.md) for the WordPress multisite smoke test.
 
 ## Documentation
 
+- [REST API](docs/api.md): endpoints, envelope, agent record, search, caching and limits.
 - [Configuration](docs/configuration.md): every `BOL_*` constant and its default.
 - [Security model](docs/security-model.md): trust boundaries, what is verified, threats and responses.
 - [Operations](docs/operations.md): endpoints, data, retention, uninstall, incident runbook.

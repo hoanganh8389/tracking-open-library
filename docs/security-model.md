@@ -16,7 +16,8 @@
 - Keep a title that contains markup, a URL, an email address, a secret pattern, control characters or bidi characters. Such titles are dropped, not "cleaned" (R-LA-6).
 - Activate an `UNSIGNED` generation on production.
 - Use `postmeta` as the event store or for de-duplication (ADR-0004).
-- Expose the CPTs through the REST API (`show_in_rest` is false) or allow them to be edited by hand.
+- Expose the CPTs through the REST API (`show_in_rest` is false) or allow them to be edited by hand. The plugin's own REST routes ([api.md](api.md)) are `GET` only and read projected fields and verified files, never `postmeta` or comments.
+- Put comments, PR or issue titles, handles, HTML or URLs into an agent response, or turn retrieved text into tools, permissions or actions.
 
 ## Threats and responses
 
@@ -33,6 +34,8 @@
 | Oversized input | 8192 bytes per event (R-LA-8), `BOL_MAX_BODY` per webhook, `BOL_MAX_SYNC_BYTES` per generation. |
 | Admin CSRF | Both admin actions require `manage_options` and a nonce. |
 | Comment XSS, spam or prompt injection | Login required; HTML stripped on save and text escaped on display; no auto-links and no author URL; pingbacks refused; 2000-character and UTF-8 checks; rate limit per account and per hashed IP; every comment held for review; reports with a per-user nonce; audit log. Comments are never evidence, metrics or agent input. |
+| Prompt injection or RAG poisoning through the agent API <!-- [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 --> | Agent routes use a separate serializer (`TOL_Agent::asset`): eleven allowlisted fields rebuilt from the verified view, text cleaned again, suspected embedded instructions `withheld`, a `notice` that the content is data. Comments never reach these routes (smoke test step 13). The API is read-only and grants nothing. |
+| API abuse | Schema-validated parameters (patterns, enums, bounds) before any read; pagination caps; `BOL_API_RATE` per hashed IP; `ETag` / `304`; data cached per generation. |
 | Ranking gaming | Only replay-filtered events count, so duplicates and conflicts are excluded. Several reviews of one PR count once. Mergers and openers are not authors. There is no composite score and no LOC, commit or star counts ([ranking.md](ranking.md)). |
 
 ## Parity
