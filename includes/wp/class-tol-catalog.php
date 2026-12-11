@@ -29,8 +29,9 @@ class TOL_Catalog {
 						'library' => (string) $lib, 'release' => (string) $last['release'], 'kind' => (string) $s['kind'], 'name' => (string) $s['name'],
 						'package' => isset( $s['package'] ) ? (string) $s['package'] : '', 'signature' => (string) $s['signature']['value'],
 						'summary' => 'unknown' === $s['summary']['source'] ? null : (string) $s['summary']['value'],
-						'role' => 'unknown' === $s['role']['source'] ? null : (string) $s['role']['value'],
-						'role2' => empty( $s['role']['secondary'] ) ? array() : array_values( $s['role']['secondary'] ),
+						// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — vai phải đúng khuôn 3 chữ in hoa (như bộ làm sạch agent); sai khuôn ⇒ coi như chưa khai
+						'role' => 'unknown' === $s['role']['source'] || ! is_string( $s['role']['value'] ) || ! preg_match( '/^[A-Z]{3}$/D', $s['role']['value'] ) ? null : $s['role']['value'],
+						'role2' => empty( $s['role']['secondary'] ) || ! is_array( $s['role']['secondary'] ) ? array() : array_values( array_filter( $s['role']['secondary'], function ( $r ) { return is_string( $r ) && preg_match( '/^[A-Z]{3}$/D', $r ); } ) ),
 					);
 				}
 			}

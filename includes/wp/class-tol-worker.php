@@ -35,6 +35,8 @@ class TOL_Worker {
 				$errs = TOL_Rules::check_activity( $e );
 				if ( $errs ) { TOL_Store::finish( $row->id, 'rejected', $errs[0]['rule'] . ': ' . $errs[0]['message'] ); $out['rejected']++; continue; }
 				$s = TOL_Store::add_event( $e, 'webhook' );
+				// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — lỗi CSDL khi ghi sổ ⇒ thử lại (hết lượt ⇒ failed), không đánh dấu xong
+				if ( 'error' === $s ) throw new RuntimeException( 'ghi sổ lỗi CSDL' );
 				if ( 'conflict' === $s ) { TOL_Store::finish( $row->id, 'quarantined', 'R-LA-10: cùng khoá khác băm — replay cách ly cả hai', $e->event_id ); $out['quarantined']++; $dirty = true; continue; }
 				TOL_Store::finish( $row->id, 'done', '', $e->event_id );
 				$out[ $s ]++;
@@ -46,6 +48,7 @@ class TOL_Worker {
 			}
 		}
 		if ( $dirty ) TOL_Projection::refresh();
+		TOL_Store::prune_queue(); // [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — dòng xong / bỏ qua > 30 ngày
 		return $out;
 	}
 }

@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.4.0] — 2026-12-11
+
+LCL-C06: adversarial tests, reconcile, backup / restore, and the fixes from the security review. Full record: [docs/security-review-c06.md](docs/security-review-c06.md). <!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 -->
+
+### Added
+- `TOL_Reconcile`: hourly fetch of recent PRs from the public GitHub API, to recover missed webhooks.
+  - It derives `merged` from `merged_at`, because the list API has no `merged` field.
+  - It backs off exponentially on `403` / `429` and respects `X-RateLimit-*`.
+  - It can be turned off with `BOL_RECONCILE`; `wp tol reconcile` runs it by hand.
+- `TOL_Backup` (`bizcity_library_backup@1`): `wp tol export <file>` and `wp tol import <file>`.
+  - An import checks the body hash, the origin of each event and every R-LA rule, then appends only.
+  - It reports whether the projection hash after import equals the one in the backup.
+- Webhook flood control: `BOL_WEBHOOK_FAIL_RATE` bad signatures per minute per client, then `429`.
+- Queue cap: `BOL_QUEUE_MAX`, then `503 queue_full`.
+- Tests T10 (adversarial) and T11 (review fixes).
+
+### Changed
+- DB version 3: `bol_events.live` stores the replay-filtered set computed by `refresh()`. Pages and REST read that column instead of filtering the whole ledger on every request.
+- The metrics cache no longer stores the activity feed, and its key is projection hash + local date + parameters.
+- `/metrics` and `/activity` answer `404` for a repo that is not tracked.
+- REST and webhook rate limits count IPv6 clients per /64.
+- Contributor pages are created only for people with a verified event or authorship of a merged PR, and are `noindex`. PR titles are shown only for merged PRs or verified events.
+- Sync and refresh use MySQL `GET_LOCK`. An unchanged refresh writes no posts.
+- `done` and `ignored` queue rows drop their body and are pruned after 30 days. Expired leases past `MAX_ATTEMPTS` become `failed`.
+
+### Fixed
+- Anchored regular expressions now use `D`. PCRE `$` matched before a final newline, so PHP accepted values that the Node reference rejects.
+- Assets whose IDs differ only in case no longer share one post (MySQL compares `meta_value` case-insensitively).
+- A database error while writing an event is no longer reported as a duplicate, so the event is no longer lost.
+- Approving a held comment again clears its reporters.
+- Array query parameters are ignored instead of being cast to `"Array"`.
+- `/developers/` accepts change files named `<from>..<to>.json`.
+- Uninstall deletes the options again; an inline comment had swallowed the call. It also clears transients and `_tol_reporters`.
+- Network deactivation clears cron on every site; sites beyond the first 500 schedule their own cron.
+- When activation fails, the error message is no longer empty.
+
 ## [0.3.0] — 2026-12-11
 
 LCL-C05: read-only REST API, agent endpoints, search with a measured evaluation, improvement candidates for reviewers. <!-- [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 -->

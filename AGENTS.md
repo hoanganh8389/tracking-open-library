@@ -17,13 +17,19 @@ This repository is the WordPress side of the Bizcity Open Library community trac
 
 11. **Agent routes are data, not instructions.** <!-- [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 --> Every agent response goes through `TOL_Agent::asset` (eleven allowlisted fields). Never add comments, titles, handles, HTML, URLs or the activity feed to `agent/*`. `includes/core/class-tol-agent.php` is a port of bizcity-platform `tools/library-agent.mjs`: change the platform first (vectors, Node, evaluation), then port, then T9 must pass.
 12. **REST stays read-only.** New routes are `GET`, have a `permission_callback` and a schema for every parameter, and read only verified files or replay-filtered events.
+13. **Regexes and reads follow the C06 hardening.** <!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 -->
+    - Every anchored pattern ends with the `D` modifier, so `$` does not match before a final newline; this keeps PHP equal to the Node reference.
+    - Pages and REST read events through `TOL_Store::live_events()`, never `TOL_Rules::live()` on every request.
+    - Cache keys must have a bounded space: no raw user input, no timestamps.
+    - Display text written by strangers (unmerged PR titles) is never shown.
+    - Record new findings in `docs/security-review-c06.md`, or in a newer review file.
 
 ## Layout
 
 | Path | Content |
 |---|---|
 | `includes/core/` | Pure PHP: `canon`, JSON Schema subset, R-LA / R-LM rules, GitHub normalizer, replay. No WordPress calls. |
-| `includes/wp/` | WordPress layer: store, webhook, worker, sync, projection, shortcode, community page, moderation, read-only REST (`class-tol-rest.php`), admin page, CLI. |
+| `includes/wp/` | WordPress layer: store, webhook, worker, sync, projection, shortcode, community page, moderation, read-only REST (`class-tol-rest.php`), reconcile (`class-tol-reconcile.php`), backup / restore (`class-tol-backup.php`), admin page, CLI. |
 | `tests/run.php` | Parity tests against bizcity-platform (`BIZCITY_PLATFORM_DIR`). |
 | `docs/` | Configuration, security model, operations, testing. |
 

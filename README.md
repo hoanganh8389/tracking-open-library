@@ -54,6 +54,9 @@ wp tol sync [--force]      # fetch and verify a new generation
 wp tol worker [--limit=N]  # process queued webhooks
 wp tol status              # active generation, queue, projection hash
 wp tol replay              # rebuild the CPT pages from the local ledger
+wp tol reconcile           # recover missed PR events from the GitHub API
+wp tol export <file>       # back up the event ledger (bizcity_library_backup@1)
+wp tol import <file>       # restore: verified, append-only
 ```
 
 ## Tests
@@ -63,7 +66,7 @@ php tests/run.php          # needs bizcity-platform next to this repo, or BIZCIT
 docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFORM_DIR=/bp php:8.2-cli php /p/tests/run.php
 ```
 
-`tests/run.php` checks nine things against bizcity-platform:
+`tests/run.php` checks eleven things against bizcity-platform:
 
 1. The schema is identical to the platform's copy.
 2. All 64 contract vectors pass.
@@ -74,6 +77,19 @@ docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFO
 7. The webhook gate handles every case correctly.
 8. Metrics and rankings (`bol_rank@1`) are correct and reproducible: VN day boundaries, the merger is not credited as the author, and duplicates, conflicts and retractions do not inflate anything.
 9. The agent serializer and search (`bol_search@1`) give the same results as Node: shared vectors, all 608 real records unchanged by re-serialization, and every search evaluation case ranked identically.
+10. Adversarial inputs are refused:
+    - reconcile and backoff;
+    - backup round trip, truncation, tampering and foreign origin;
+    - JSON depth;
+    - malicious webhook headers;
+    - malicious manifest paths.
+11. The security-review fixes hold:
+    - the cached feed equals the computed feed;
+    - IPv6 /64 buckets;
+    - change-file names;
+    - contributor pages only for trusted people;
+    - hidden titles;
+    - no trailing-newline matches.
 
 See [docs/testing.md](docs/testing.md) for the WordPress multisite smoke test.
 
@@ -84,6 +100,7 @@ See [docs/testing.md](docs/testing.md) for the WordPress multisite smoke test.
 - [Security model](docs/security-model.md): trust boundaries, what is verified, threats and responses.
 - [Operations](docs/operations.md): endpoints, data, retention, uninstall, incident runbook.
 - [Testing](docs/testing.md): parity tests and the Docker multisite smoke test.
+- [Security review C06](docs/security-review-c06.md): findings, fixes, red-team results, performance.
 - [Ranking](docs/ranking.md): every counter and ranking, windows, tie-breaks, exclusions.
 - [AGENTS.md](AGENTS.md): rules for AI agents and contributors.
 

@@ -54,6 +54,9 @@ wp tol sync [--force]      # tải và kiểm một thế hệ mới
 wp tol worker [--limit=N]  # xử lý webhook đang chờ
 wp tol status              # thế hệ đang dùng, hàng đợi, băm projection
 wp tol replay              # dựng lại trang CPT từ sổ cục bộ
+wp tol reconcile           # lấy lại sự kiện PR bị lỡ webhook từ GitHub API
+wp tol export <tệp>        # sao lưu sổ sự kiện (bizcity_library_backup@1)
+wp tol import <tệp>        # khôi phục: có kiểm, chỉ thêm
 ```
 
 ## Kiểm thử
@@ -62,7 +65,7 @@ wp tol replay              # dựng lại trang CPT từ sổ cục bộ
 php tests/run.php          # cần bizcity-platform nằm cạnh repo này, hoặc đặt BIZCITY_PLATFORM_DIR
 ```
 
-`tests/run.php` kiểm chín điều so với bizcity-platform:
+`tests/run.php` kiểm mười một điều so với bizcity-platform:
 
 1. Khuôn trùng với bản của platform.
 2. Đạt cả 64 vector hợp đồng.
@@ -73,6 +76,21 @@ php tests/run.php          # cần bizcity-platform nằm cạnh repo này, ho�
 7. Cổng webhook xử lý đúng mọi ca.
 8. Số đo và xếp hạng (`bol_rank@1`) đúng và tái lập được: ranh giới ngày theo giờ Việt Nam, người merge không được tính là tác giả, sự kiện trùng / xung đột / rút lại không làm tăng số.
 9. Bộ tuần tự hoá cho agent và tra cứu (`bol_search@1`) cho cùng kết quả với Node: cùng vector, 608 bản ghi thật không đổi khi tuần tự hoá lại, mọi ca đánh giá tra cứu cùng thứ hạng.
+10. Đầu vào độc bị từ chối:
+    - đối soát và lùi dần;
+    - sao lưu khứ hồi, tệp cụt, sửa trộm, nguồn lạ;
+    - JSON quá sâu;
+    - tiêu đề webhook độc;
+    - đường dẫn độc trong manifest.
+11. Các điểm sửa sau rà bảo mật đứng vững:
+    - feed lấy từ đệm bằng feed tính lại;
+    - gộp IPv6 theo /64;
+    - tên tệp biên nhận;
+    - trang người đóng góp chỉ cho người đáng tin;
+    - ẩn tiêu đề;
+    - không khớp dấu xuống dòng cuối.
+
+Biên bản rà bảo mật, kết quả red-team, hiệu năng: [docs/security-review-c06.md](docs/security-review-c06.md).
 
 Thử trên WordPress multisite bằng Docker: [docs/testing.md](docs/testing.md).
 

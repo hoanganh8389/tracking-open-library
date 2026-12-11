@@ -51,6 +51,23 @@ After updating the plugin, the rewrite rules and tables upgrade on the next requ
 - A reported comment returns to *pending* once `BOL_REPORT_HOLD` distinct users have reported it. Each report needs a per-user nonce.
 - Comments are community opinion. They are never evidence, never counted in metrics and never shown to agents.
 
+## Reconcile, backup and restore
+
+<!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 -->
+- **Reconcile** (hourly, with the sync cron; `wp tol reconcile` by hand):
+  - reads the 30 most recently updated PRs of each tracked repo from `api.github.com`, unauthenticated;
+  - adds only missing events; an event already received by webhook is a `duplicate`;
+  - on `403` / `429` it waits 60 s × 2^(n−1), at most one hour (`tol_reconcile_wait_until`);
+  - the last run is in `tol_last_reconcile`.
+  - `rejected` with R-LA-12 "not into the default branch" is expected.
+- **Backup**: `wp tol export /path/site.jsonl` writes the event ledger in `bizcity_library_backup@1`: a header (event count, projection hash, body sha256), then one line per event. Posts, the queue and generations are not included; they are rebuilt from the ledger and the next sync.
+- **Restore**: `wp tol import /path/site.jsonl`.
+  - It refuses a file whose hash, origin or any R-LA rule fails, and writes nothing in that case.
+  - It appends only, so running it again is safe.
+  - It ends with a refresh and prints `same: true` when the projection hash equals the backup's.
+  - After restoring to a new site, run `wp tol sync` to fetch the current generation.
+- **Queue retention**: `done` and `ignored` rows lose their body at once and are deleted after 30 days. Quarantined, rejected and failed rows are kept.
+
 ## Incident runbook
 
 | Symptom | Check | Action |
@@ -63,4 +80,7 @@ After updating the plugin, the rewrite rules and tables upgrade on the next requ
 | Projection hash differs from bizcity-platform `library/_activity/projection.json` | Local webhook events are included, so the hashes differ by design | To compare like for like, export the events (`wp eval`) and run `node tools/library-activity.mjs replay <file>` in bizcity-platform. The hashes must be equal. |
 | Spam or abusive comments | Comments → Pending; `bol_moderation_log` | Mark as spam or trash; the log records who did it. Lower `BOL_COMMENT_RATE` if needed. |
 | Rankings look wrong | Compare with [ranking.md](ranking.md) | Rankings come from the ledger. Run `wp tol replay`, then check the events, not the posts. |
+| Webhook answers `429 too_many_failures` | A client sent `BOL_WEBHOOK_FAIL_RATE` bad signatures within a minute | Usually a wrong secret after rotation, or a probe. It clears after 60 s. GitHub redelivers, and reconcile recovers anything missed. |
+| Webhook answers `503 queue_full` | `TOL_Store::pending()`; is cron running? | Run `wp tol worker`, or fix WP-Cron (`DISABLE_WP_CRON` needs a system cron). |
+| Reconcile status `backoff` | `tol_reconcile_wait_until` | GitHub rate limit; it resumes by itself. |
 | Secret leaked | | Rotate it in GitHub and in `wp-config.php` together. Deliveries signed with the old secret get `401`. |

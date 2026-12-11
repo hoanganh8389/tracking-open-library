@@ -1,6 +1,7 @@
 <?php
 /**
  * [2026-12-11 06:42 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — lõi thuần (không WP) cho góc nhìn agent + tra cứu bol_search@1:
+ * [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — mọi regex neo "$" thêm cờ D: PCRE cho "$" khớp trước "\n" cuối, RegExp của JS thì không ⇒ trước đây PHP nhận "abc\n" mà Node từ chối (lệch bộ kiểm, lọt giá trị có xuống dòng).
  * port 1-1 của bizcity-platform tools/library-agent.mjs (chuẩn LIBRARY-ACTIVITY §3b, R-LA-14…16). tests/run.php T9 chạy cùng vector
  * (schema/library-activity/vectors/library-agent.vectors.json) và cùng bộ ca đánh giá (library/_agent/eval/) ⇒ cùng kết quả với Node.
  * Mọi chữ ra khỏi đây là DỮ LIỆU: không HTML, không URL, không bình luận, không tiêu đề PR / issue.
@@ -47,7 +48,7 @@ class TOL_Agent {
 		$t = preg_replace( self::TAG, ' ', $t );
 		$t = preg_replace( self::URL, self::LINK, $t );
 		$t = preg_replace( self::WS, ' ', $t );
-		$t = preg_replace( '/^ | $/', '', $t );
+		$t = preg_replace( '/^ | $/D', '', $t );
 		$cp = preg_split( '//u', $t, -1, PREG_SPLIT_NO_EMPTY );
 		if ( count( $cp ) > $max ) $t = rtrim( implode( '', array_slice( $cp, 0, $max - 1 ) ), ' ' ) . '…';
 		return $t;
@@ -176,7 +177,7 @@ class TOL_Agent {
 		if ( self::suspicious( $t ) ) return array( 'value' => null, 'source' => 'withheld', 'reason' => 'nghi chỉ dẫn nhúng — người duyệt xem nguồn ở locator' );
 		return array( 'value' => $t, 'source' => self::clean( $f['source'], 20 ) );
 	}
-	private static function id_ok( $s ) { return is_string( $s ) && preg_match( '~^[@A-Za-z0-9_./-]{1,200}#[A-Za-z0-9_$]{1,120}$~', $s ); }
+	private static function id_ok( $s ) { return is_string( $s ) && preg_match( '~^[@A-Za-z0-9_./-]{1,200}#[A-Za-z0-9_$]{1,120}$~D', $s ); }
 
 	/**
 	 * Bộ tuần tự hoá agent: dựng lại MỘT tài sản chỉ từ 11 trường allowlist, làm sạch lại chữ (tệp nguồn đã kiểm, đây là lớp thứ hai).
@@ -186,27 +187,27 @@ class TOL_Agent {
 		if ( ! is_array( $a ) || ! isset( $a['id'], $a['kind'], $a['name'] ) || ! self::id_ok( $a['id'] ) || ! in_array( $a['kind'], self::KINDS, true ) ) return null;
 		$name = substr( $a['id'], strrpos( $a['id'], '#' ) + 1 );
 		if ( $a['name'] !== $name ) return null;
-		$role = isset( $a['role'] ) && is_array( $a['role'] ) && isset( $a['role']['value'] ) && is_string( $a['role']['value'] ) && preg_match( '/^[A-Z]{3}$/', $a['role']['value'] )
-			? array_merge( array( 'value' => $a['role']['value'], 'source' => self::clean( $a['role']['source'], 20 ) ), ! empty( $a['role']['secondary'] ) && is_array( $a['role']['secondary'] ) ? array( 'secondary' => array_values( array_filter( $a['role']['secondary'], function ( $r ) { return is_string( $r ) && preg_match( '/^[A-Z]{3}$/', $r ); } ) ) ) : array() )
+		$role = isset( $a['role'] ) && is_array( $a['role'] ) && isset( $a['role']['value'] ) && is_string( $a['role']['value'] ) && preg_match( '/^[A-Z]{3}$/D', $a['role']['value'] )
+			? array_merge( array( 'value' => $a['role']['value'], 'source' => self::clean( $a['role']['source'], 20 ) ), ! empty( $a['role']['secondary'] ) && is_array( $a['role']['secondary'] ) ? array( 'secondary' => array_values( array_filter( $a['role']['secondary'], function ( $r ) { return is_string( $r ) && preg_match( '/^[A-Z]{3}$/D', $r ); } ) ) ) : array() )
 			: array( 'value' => null, 'source' => 'unknown', 'reason' => isset( $a['role']['reason'] ) && is_string( $a['role']['reason'] ) ? self::clean( $a['role']['reason'], 200 ) : 'chưa khai' );
-		$layer = isset( $a['layer']['value'] ) && is_string( $a['layer']['value'] ) && preg_match( '/^[A-Za-z][A-Za-z0-9_-]{0,30}$/', $a['layer']['value'] )
+		$layer = isset( $a['layer']['value'] ) && is_string( $a['layer']['value'] ) && preg_match( '/^[A-Za-z][A-Za-z0-9_-]{0,30}$/D', $a['layer']['value'] )
 			? array( 'value' => $a['layer']['value'], 'source' => self::clean( $a['layer']['source'], 20 ) )
 			: array( 'value' => null, 'source' => 'unknown', 'reason' => isset( $a['layer']['reason'] ) && is_string( $a['layer']['reason'] ) ? self::clean( $a['layer']['reason'], 200 ) : 'chưa khai' );
 		$l = isset( $a['locator'] ) && is_array( $a['locator'] ) ? $a['locator'] : array();
 		$loc = array(
-			'repo' => isset( $l['repo'] ) && is_string( $l['repo'] ) && preg_match( '~^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$~', $l['repo'] ) ? $l['repo'] : null,
-			'sha'  => isset( $l['sha'] ) && is_string( $l['sha'] ) && preg_match( '/^[0-9a-f]{40}$/', $l['sha'] ) ? $l['sha'] : null,
-			'path' => isset( $l['path'] ) && is_string( $l['path'] ) && preg_match( '~^(?!/)(?!.*\.\.)[A-Za-z0-9_./@-]{1,300}$~', $l['path'] ) ? $l['path'] : null,
+			'repo' => isset( $l['repo'] ) && is_string( $l['repo'] ) && preg_match( '~^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$~D', $l['repo'] ) ? $l['repo'] : null,
+			'sha'  => isset( $l['sha'] ) && is_string( $l['sha'] ) && preg_match( '/^[0-9a-f]{40}$/D', $l['sha'] ) ? $l['sha'] : null,
+			'path' => isset( $l['path'] ) && is_string( $l['path'] ) && preg_match( '~^(?!/)(?!.*\.\.)[A-Za-z0-9_./@-]{1,300}$~D', $l['path'] ) ? $l['path'] : null,
 			'line' => isset( $l['line'] ) && is_int( $l['line'] ) && $l['line'] > 0 ? $l['line'] : null,
 		);
 		$used = array();
 		foreach ( isset( $a['used_by'] ) && is_array( $a['used_by'] ) ? $a['used_by'] : array() as $u ) {
-			if ( is_array( $u ) && isset( $u['repo'] ) && is_string( $u['repo'] ) && preg_match( '/^[a-z0-9-]{1,60}$/', $u['repo'] ) )
-				$used[] = array( 'repo' => $u['repo'], 'release' => isset( $u['release'] ) && is_string( $u['release'] ) && preg_match( '/^[0-9A-Za-z.+-]{1,40}$/', $u['release'] ) ? $u['release'] : null );
+			if ( is_array( $u ) && isset( $u['repo'] ) && is_string( $u['repo'] ) && preg_match( '/^[a-z0-9-]{1,60}$/D', $u['repo'] ) )
+				$used[] = array( 'repo' => $u['repo'], 'release' => isset( $u['release'] ) && is_string( $u['release'] ) && preg_match( '/^[0-9A-Za-z.+-]{1,40}$/D', $u['release'] ) ? $u['release'] : null );
 		}
 		return array(
 			'id' => $a['id'], 'kind' => $a['kind'], 'name' => $name,
-			'package' => isset( $a['package'] ) && is_string( $a['package'] ) && preg_match( '~^@?[a-z0-9_./-]{1,100}$~', $a['package'] ) ? $a['package'] : null,
+			'package' => isset( $a['package'] ) && is_string( $a['package'] ) && preg_match( '~^@?[a-z0-9_./-]{1,100}$~D', $a['package'] ) ? $a['package'] : null,
 			'import' => self::import_line( $a['id'], $a['kind'] ),
 			'signature' => self::text_field( isset( $a['signature'] ) ? $a['signature'] : null, self::MAX_SIGNATURE ),
 			'summary' => self::text_field( isset( $a['summary'] ) ? $a['summary'] : null, self::MAX_SUMMARY ),

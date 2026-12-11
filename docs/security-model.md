@@ -36,6 +36,12 @@
 | Comment XSS, spam or prompt injection | Login required; HTML stripped on save and text escaped on display; no auto-links and no author URL; pingbacks refused; 2000-character and UTF-8 checks; rate limit per account and per hashed IP; every comment held for review; reports with a per-user nonce; audit log. Comments are never evidence, metrics or agent input. |
 | Prompt injection or RAG poisoning through the agent API <!-- [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 --> | Agent routes use a separate serializer (`TOL_Agent::asset`): eleven allowlisted fields rebuilt from the verified view, text cleaned again, suspected embedded instructions `withheld`, a `notice` that the content is data. Comments never reach these routes (smoke test step 13). The API is read-only and grants nothing. |
 | API abuse | Schema-validated parameters (patterns, enums, bounds) before any read; pagination caps; `BOL_API_RATE` per hashed IP; `ETag` / `304`; data cached per generation. |
+| Webhook flood, queue flooding <!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 --> | `429` after `BOL_WEBHOOK_FAIL_RATE` bad signatures per minute per client (IPv6 per /64), checked before the HMAC; `503` above `BOL_QUEUE_MAX` unfinished rows; finished rows drop their body and are pruned. |
+| Lost webhooks | Hourly reconcile from the GitHub API, with the same event keys, so nothing is double-counted. |
+| CPU or storage DoS through pages and REST | The live set is precomputed at refresh; the metrics cache has a bounded key space (projection hash + day + known parameters) and holds no feed; an unknown `repo` gets `404`. |
+| Contributor-page and title spam | Pages only for people with a verified event or a merged PR as author, always `noindex`; titles of unmerged PRs are not shown. |
+| Newline smuggling (`"x\n"` passing `^…$`) | Every anchored pattern uses PCRE `D`, matching JavaScript, so the PHP and Node checks agree. |
+| Data loss | `wp tol export` / `import` (append-only, verified). Uninstall keeps data unless `BOL_UNINSTALL_DROP`. |
 | Ranking gaming | Only replay-filtered events count, so duplicates and conflicts are excluded. Several reviews of one PR count once. Mergers and openers are not authors. There is no composite score and no LOC, commit or star counts ([ranking.md](ranking.md)). |
 
 ## Parity

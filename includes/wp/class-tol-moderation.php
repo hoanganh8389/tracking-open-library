@@ -22,7 +22,11 @@ class TOL_Moderation {
 		add_filter( 'comment_text', array( __CLASS__, 'text' ), 1, 2 );
 		add_filter( 'comment_text', array( __CLASS__, 'report_link' ), 99, 2 );
 		add_action( 'admin_post_tol_report', array( __CLASS__, 'report' ) );
-		add_action( 'transition_comment_status', function ( $new, $old, $c ) { self::log( $c, 'status:' . $new ); }, 10, 3 );
+		add_action( 'transition_comment_status', function ( $new, $old, $c ) {
+			self::log( $c, 'status:' . $new );
+			// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — người duyệt bật lại bình luận đã bị giữ ⇒ xoá danh sách người báo (không để cùng nhóm báo lại giữ ngay lập tức)
+			if ( 'approved' === $new && 'approved' !== $old && self::ours( $c->comment_post_ID ) ) delete_comment_meta( $c->comment_ID, '_tol_reporters' );
+		}, 10, 3 );
 		add_action( 'edit_comment', function ( $id ) { self::log( get_comment( $id ), 'edit' ); } );
 		add_action( 'delete_comment', function ( $id, $c ) { self::log( $c, 'delete' ); }, 10, 2 );
 		add_action( 'wp_insert_comment', function ( $id, $c ) { self::log( $c, 'new:' . ( '1' === (string) $c->comment_approved ? 'approved' : 'held' ) ); }, 10, 2 );

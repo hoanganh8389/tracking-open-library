@@ -1,6 +1,7 @@
 <?php
 /**
  * [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04 — trang cộng đồng [tracking_open_library] ở /tracking-open-library/ (PHASE-005 · 32 §4–§5, §8):
+ * [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — mọi regex neo "$" thêm cờ D: PCRE cho "$" khớp trước "\n" cuối, RegExp của JS thì không ⇒ trước đây PHP nhận "abc\n" mà Node từ chối (lệch bộ kiểm, lọt giá trị có xuống dòng).
  *   độ tươi (lần đồng bộ thành công cuối, thế hệ, chữ ký, độ trễ hàng đợi, STALE) · tab Hôm nay / 7 ngày / 30 ngày / Tất cả (ngày theo BOL_DISPLAY_TZ)
  *   · lọc repo / loại / chỉ đã xác minh · bộ đếm · dòng hoạt động có link nguồn · xếp hạng theo hạng mục (bol_rank@1, không điểm tổng hợp)
  *   · sức khoẻ thư viện · "chưa đo" cho số đo chưa có nguồn. Render phía máy chủ, mọi chữ qua esc_*; không trang SEO cho từng sự kiện.
@@ -30,15 +31,15 @@ class TOL_Community {
 	// ── link nguồn: dựng từ kiểu + giá trị đã kiểm khuôn, không bao giờ lấy URL từ dữ liệu ──
 	public static function source_url( $e ) {
 		$gh = 'https://github.com/'; $ref = $e->source_ref; $v = (string) $ref->value;
-		if ( in_array( $ref->type, array( 'pr', 'review' ), true ) && preg_match( '~^([A-Za-z0-9-]+/[A-Za-z0-9._-]+)#([0-9]{1,9})(?:/([0-9]{1,15}))?$~', $v, $m ) ) {
+		if ( in_array( $ref->type, array( 'pr', 'review' ), true ) && preg_match( '~^([A-Za-z0-9-]+/[A-Za-z0-9._-]+)#([0-9]{1,9})(?:/([0-9]{1,15}))?$~D', $v, $m ) ) {
 			return $gh . $m[1] . '/pull/' . $m[2] . ( isset( $m[3] ) && '' !== $m[3] ? '#pullrequestreview-' . $m[3] : '' );
 		}
-		if ( is_string( $e->source_sha ) && preg_match( '/^[0-9a-f]{40}$/', $e->source_sha ) ) return $gh . $e->repo_slug . '/commit/' . $e->source_sha;
+		if ( is_string( $e->source_sha ) && preg_match( '/^[0-9a-f]{40}$/D', $e->source_sha ) ) return $gh . $e->repo_slug . '/commit/' . $e->source_sha;
 		return $gh . $e->repo_slug;
 	}
 
 	public static function person_url( $id ) {
-		return preg_match( '/^gh:([0-9]{1,12})$/', $id, $m ) ? home_url( '/' . TOL_Projection::BASE . '/contributors/' . $m[1] . '/' ) : '';
+		return preg_match( '/^gh:([0-9]{1,12})$/D', $id, $m ) ? home_url( '/' . TOL_Projection::BASE . '/contributors/' . $m[1] . '/' ) : '';
 	}
 
 	public static function person_link( $id ) {
@@ -69,10 +70,18 @@ class TOL_Community {
 		if ( $e->release ) $bits[] = esc_html( $e->release );
 		foreach ( array_slice( $e->asset_ids, 0, 3 ) as $id ) $bits[] = self::asset_link( $id );
 		if ( count( $e->asset_ids ) > 3 ) $bits[] = '+' . ( count( $e->asset_ids ) - 3 );
-		if ( property_exists( $e, 'summary' ) ) $bits[] = esc_html( $e->summary );
+		if ( self::show_summary( $e ) ) $bits[] = esc_html( $e->summary );
 		$people = array(); foreach ( $e->public_actor_ids as $a ) $people[] = self::person_link( $a->id ) . ' <small>' . esc_html( $a->role ) . '</small>';
 		if ( $people ) $bits[] = implode( ', ', $people );
 		return $h . implode( ' · ', $bits ) . '</td><td><a href="' . esc_url( self::source_url( $e ) ) . '" rel="nofollow noopener">nguồn</a></td></tr>';
+	}
+
+	/**
+	 * [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — tiêu đề (summary) chỉ hiện cho sự kiện đã xác minh hoặc PR đã merge; PR mở / review / đóng không merge
+	 * (ai trên GitHub cũng tạo được) không đưa chữ của người lạ lên trang. Dữ liệu vẫn ở sổ, chỉ ẩn khi hiển thị.
+	 */
+	public static function show_summary( $e ) {
+		return property_exists( $e, 'summary' ) && is_string( $e->summary ) && ( 'verified' === $e->verification_state || 'pr.merged' === $e->event_type );
 	}
 
 	/** Thanh độ tươi: hiện công khai lần thành công cuối, thế hệ, chữ ký, độ trễ hàng đợi; quá BOL_STALE_AFTER ⇒ STALE. */
@@ -86,22 +95,29 @@ class TOL_Community {
 			. ' · hàng đợi webhook: ' . ( null === $lag ? 'trống' : esc_html( 'chờ lâu nhất ' . human_time_diff( time() - $lag, time() ) ) ) . '</p>';
 	}
 
-	/** Số đo có đệm 5 phút; khoá gồm băm projection + tham số + "bây giờ" làm tròn 5 phút (tái lập được). */
+	/**
+	 * Số đo. [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — rà bảo mật: đệm KHÔNG chứa feed (feed lấy lại từ tập live tính sẵn, rẻ);
+	 * khoá = băm projection + NGÀY địa phương + tham số (cửa sổ tính theo ngày ⇒ cùng ngày cùng kết quả) — số khoá có giới hạn,
+	 * không còn một khoá mới mỗi 5 phút. Đệm sống tới hết ngày hoặc tới khi sổ đổi (băm đổi ⇒ khoá đổi).
+	 */
 	public static function metrics( $args ) {
-		$proj = get_option( 'tol_projection' ); $now = (int) ( floor( time() / 300 ) * 300 );
-		$o = array_merge( array( 'now' => $now, 'tz' => TOL_Config::display_tz(), 'window' => '7d', 'repo' => '', 'kind' => '', 'verified' => false, 'limit' => 10 ), $args );
-		$key = 'tol_m_' . md5( wp_json_encode( array( $proj ? $proj['hash'] : '', $o ) ) );
+		$proj = get_option( 'tol_projection' ); $tz = TOL_Config::display_tz();
+		$o = array_merge( array( 'now' => time(), 'tz' => $tz, 'window' => '7d', 'repo' => '', 'kind' => '', 'verified' => false, 'limit' => 10 ), $args );
+		$day = TOL_Metrics::day( gmdate( 'Y-m-d\TH:i:s\Z', $o['now'] ), $tz );
+		$k = $o; unset( $k['now'] );
+		$key = 'tol_m_' . md5( wp_json_encode( array( $proj ? $proj['hash'] : '', $day, $k ) ) );
+		$live = TOL_Store::live_events();
 		$hit = get_transient( $key );
-		if ( false !== $hit ) return $hit;
+		if ( is_array( $hit ) && isset( $hit['counters'] ) ) { $hit['feed'] = TOL_Metrics::feed( $live, $o ); return $hit; }
 		$o['roles'] = TOL_Catalog::roles();
-		list( $live ) = TOL_Rules::live( TOL_Store::events() );
 		$m = TOL_Metrics::compute( $live, $o );
-		set_transient( $key, $m, 300 );
+		$keep = $m; unset( $keep['feed'] );
+		set_transient( $key, $keep, DAY_IN_SECONDS );
 		return $m;
 	}
 
 	private static function arg( $k, $re, $def = '' ) {
-		$v = isset( $_GET[ $k ] ) ? wp_unslash( (string) $_GET[ $k ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- chỉ đọc, lọc theo mẫu
+		$v = isset( $_GET[ $k ] ) && is_string( $_GET[ $k ] ) ? wp_unslash( $_GET[ $k ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- chỉ đọc, lọc theo mẫu; [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — mảng ⇒ bỏ (không ép kiểu "Array")
 		return preg_match( $re, $v ) ? $v : $def;
 	}
 
@@ -116,11 +132,11 @@ class TOL_Community {
 	public static function shortcode() {
 		if ( ! TOL_Store::active() ) return TOL_Library_Shortcode::css() . self::css() . self::freshness();
 		$names = TOL_Catalog::repos();
-		$win  = self::arg( 'tol_window', '/^(today|7d|30d|all)$/', '7d' );
-		$lib  = self::arg( 'tol_repo', '/^[a-z][a-z0-9-]{1,49}$/' );
-		$kind = self::arg( 'tol_kind', '/^(pr|asset|release|reuse)$/' );
-		$ver  = '1' === self::arg( 'tol_verified', '/^1$/' );
-		$page = max( 1, (int) self::arg( 'tol_page', '/^[0-9]{1,4}$/', '1' ) );
+		$win  = self::arg( 'tol_window', '/^(today|7d|30d|all)$/D', '7d' );
+		$lib  = self::arg( 'tol_repo', '/^[a-z][a-z0-9-]{1,49}$/D' );
+		$kind = self::arg( 'tol_kind', '/^(pr|asset|release|reuse)$/D' );
+		$ver  = '1' === self::arg( 'tol_verified', '/^1$/D' );
+		$page = max( 1, (int) self::arg( 'tol_page', '/^[0-9]{1,4}$/D', '1' ) );
 		$repo = $lib && isset( $names[ $lib ] ) ? $names[ $lib ] : '';
 		$m = self::metrics( array( 'window' => $win, 'repo' => $repo, 'kind' => $kind, 'verified' => $ver ) );
 		$url = get_permalink() ?: home_url( '/' . TOL_Projection::BASE . '/' );

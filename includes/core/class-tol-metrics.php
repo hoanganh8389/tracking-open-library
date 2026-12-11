@@ -154,6 +154,23 @@ final class TOL_Metrics {
 		);
 	}
 
+	/**
+	 * [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — chỉ dòng hoạt động (cùng điều kiện lọc với compute(): repo, cửa sổ, loại, chỉ đã xác minh), mới trước.
+	 * Dùng khi số đo lấy từ đệm (đệm không giữ feed). Phải luôn trả đúng mảng 'feed' của compute() — test T11 so hai đường.
+	 */
+	public static function feed( $live, $o ) {
+		list( $r ) = self::range( $o['window'], $o['now'], $o['tz'] );
+		$repo = isset( $o['repo'] ) ? $o['repo'] : ''; $k = isset( $o['kind'] ) ? $o['kind'] : '';
+		$feed = array();
+		foreach ( $live as $e ) {
+			if ( $repo && $e->repo_slug !== $repo ) continue;
+			if ( ! self::within( self::day( $e->occurred_at, $o['tz'] ), $r ) ) continue;
+			if ( ( ! $k || self::kind( $e ) === $k ) && ( empty( $o['verified'] ) || self::verified( $e ) ) ) $feed[] = $e;
+		}
+		usort( $feed, function ( $a, $b ) { return strcmp( $b->occurred_at, $a->occurred_at ) ?: strcmp( $b->event_id, $a->event_id ); } );
+		return $feed;
+	}
+
 	/** Hồ sơ một người (mã gh:N): PR là tác giả (đã xác minh / chờ), PR đã review, PR đã mở — tách vai, không gộp điểm. */
 	public static function person( $live, $id ) {
 		$out = array( 'author' => array(), 'reviewer' => array(), 'opener' => array(), 'merger' => array(), 'first' => null, 'last' => null );

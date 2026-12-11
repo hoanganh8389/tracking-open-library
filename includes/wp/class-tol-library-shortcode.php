@@ -18,7 +18,10 @@ class TOL_Library_Shortcode {
 
 	/** Đường tương đối hợp lệ trong library/ (chặn ../, đường tuyệt đối, ký tự lạ). */
 	public static function valid_rel( $rel ) {
-		return is_string( $rel ) && preg_match( '#^(index|[a-z][a-z0-9-]{1,49}/(changes/)?[A-Za-z0-9._+-]{1,130})\.json$#', $rel ) && false === strpos( $rel, '..' );
+		if ( ! is_string( $rel ) ) return false;
+		// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — biên nhận thay đổi tên "<từ>..<đến>.json": mẫu riêng (mỗi vế không bắt đầu bằng dấu chấm, không có "/") ⇒ không thể là "../"
+		if ( preg_match( '#^[a-z][a-z0-9-]{1,49}/changes/[0-9A-Za-z+-][0-9A-Za-z.+-]{0,39}\.\.[0-9A-Za-z+-][0-9A-Za-z.+-]{0,39}\.json$#D', $rel ) ) return true; // D: "$" không khớp trước \n cuối
+		return (bool) preg_match( '#^(index|[a-z][a-z0-9-]{1,49}/(changes/)?[A-Za-z0-9._+-]{1,130})\.json$#D', $rel ) && false === strpos( $rel, '..' );
 	}
 
 	public static function fetch( $rel ) {
@@ -29,7 +32,7 @@ class TOL_Library_Shortcode {
 	}
 
 	public static function arg( $k, $pattern ) {
-		$v = isset( $_GET[ $k ] ) ? wp_unslash( (string) $_GET[ $k ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- chỉ đọc, lọc theo mẫu
+		$v = isset( $_GET[ $k ] ) && is_string( $_GET[ $k ] ) ? wp_unslash( $_GET[ $k ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- chỉ đọc, lọc theo mẫu; [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — mảng ⇒ bỏ
 		return preg_match( $pattern, $v ) ? $v : '';
 	}
 
@@ -122,8 +125,8 @@ class TOL_Library_Shortcode {
 
 	public static function shortcode() {
 		$url     = get_permalink() ?: home_url( '/developers/' );
-		$repo    = self::arg( 'lib_repo', '/^[a-z][a-z0-9-]{1,49}$/' );
-		$release = self::arg( 'lib_release', '/^[A-Za-z0-9._+-]{1,60}$/' );
+		$repo    = self::arg( 'lib_repo', '/^[a-z][a-z0-9-]{1,49}$/D' );
+		$release = self::arg( 'lib_release', '/^[A-Za-z0-9._+-]{1,60}$/D' );
 		$index   = self::fetch( 'index.json' );
 		if ( ! $repo || ! $release ) return self::css() . self::render_index( $index, $url );
 		$entry = null; // chỉ mở bản có trong mục lục (không dựng đường tuỳ ý)
@@ -132,10 +135,10 @@ class TOL_Library_Shortcode {
 		$inv     = self::fetch( $entry['file'] );
 		$changes = ! empty( $entry['changes']['file'] ) ? self::fetch( $entry['changes']['file'] ) : null;
 		$f = array(
-			'pkg'  => self::arg( 'lib_pkg', '/^[@a-z0-9._\/-]{1,120}$/' ),
-			'role' => self::arg( 'lib_role', '/^(UNKNOWN|' . implode( '|', self::ROLES ) . ')$/' ),
-			'q'    => self::arg( 'lib_q', '/^[^<>"]{1,80}$/u' ),
-			'page' => self::arg( 'lib_page', '/^[0-9]{1,4}$/' ),
+			'pkg'  => self::arg( 'lib_pkg', '/^[@a-z0-9._\/-]{1,120}$/D' ),
+			'role' => self::arg( 'lib_role', '/^(UNKNOWN|' . implode( '|', self::ROLES ) . ')$/D' ),
+			'q'    => self::arg( 'lib_q', '/^[^<>"]{1,80}$/uD' ),
+			'page' => self::arg( 'lib_page', '/^[0-9]{1,4}$/D' ),
 		);
 		return self::css() . self::render_release( $inv, $changes, $url, $f );
 	}
