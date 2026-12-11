@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.1] — 2026-12-11
+
+### Changed
+- The plugin is no longer network-only (`Network: true` removed). On multisite each site can activate it on its own; network activation still works. <!-- [2026-12-11 08:10 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 -->
+
 ## [0.5.0] — 2026-12-11
 
 LCL-C07: voluntary runtime counts and verified GitHub profile claims (bizcity-platform standard LIBRARY-ACTIVITY 0.4.0-draft, §3c and §3d). <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 -->
