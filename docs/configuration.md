@@ -18,6 +18,9 @@ All settings are PHP constants in `wp-config.php`. The admin screen has no field
 | `BOL_COMMENT_RATE` | `5` | Comments per account per 10 minutes. The limit per (hashed) IP is 4× this. Moderators are exempt. |
 | `BOL_REPORT_HOLD` | `3` | Distinct reporters needed to put an approved comment back on hold. |
 | `BOL_API_RATE` | `120` | Read-only REST requests per minute per client (hashed IP), minimum 10. Over the limit: `429` with `Retry-After`. <!-- [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 --> |
+| `BOL_WEBHOOK_FAIL_RATE` | `20` | Bad webhook signatures per minute per client (hashed IP, IPv6 per /64) before the webhook answers `429` without checking the HMAC. Minimum 5. <!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 --> |
+| `BOL_QUEUE_MAX` | `5000` | Unfinished queue rows (`queued` + `leased`) before new deliveries get `503 queue_full`. GitHub retries, and reconcile recovers what is lost. Minimum 100. |
+| `BOL_RECONCILE` | `true` | Hourly fetch of recent PRs from the public GitHub API to recover missed webhooks. Set `false` to turn it off. |
 | `BOL_UNINSTALL_DROP` | `false` | Only when `true`, uninstall drops the plugin's tables, options and posts on every site. |
 
 ## Trusted keys example
@@ -36,3 +39,12 @@ define( 'BOL_ALLOW_UNSIGNED', true );
 ```
 
 Pages show an "unsigned" badge, because a checksum without a signature shows that the data is intact but not where it came from.
+
+## Behind a proxy or CDN
+
+<!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 -->
+Rate limits use `REMOTE_ADDR` only; `X-Forwarded-For` is never trusted. Behind a proxy, configure the web server so that `REMOTE_ADDR` is the real client, for example with `mod_remoteip` or nginx `real_ip` limited to the proxy's addresses. Otherwise every client shares one bucket.
+
+## Memory
+
+A page view loads the replay-filtered live set: about 85 MB at 8,000 events. Keep `memory_limit` at 128 MB or more, and at 256 MB or more above about 10,000 events. See [security-review-c06.md](security-review-c06.md).

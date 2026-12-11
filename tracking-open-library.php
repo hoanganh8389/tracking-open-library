@@ -3,7 +3,7 @@
  * Plugin Name:       Tracking Open Library
  * Plugin URI:        https://github.com/hoanganh8389/tracking-open-library
  * Description:       Community tracking for the Bizcity Open Library: read-only GitHub webhook intake, verified sync from bizcity-platform, CPT projection at /tracking-open-library/ and the [bizcity_open_library] API browser for /developers/.
- * Version:           0.3.0
+ * Version:           0.4.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Johnny Chu (Chu Hoàng Anh)
@@ -16,14 +16,14 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'TOL_VERSION', '0.3.0' ); // [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — REST chỉ đọc + endpoint agent
+define( 'TOL_VERSION', '0.4.0' ); // [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — REST chỉ đọc + endpoint agent · [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — 0.4.0 red-team
 define( 'TOL_DIR', plugin_dir_path( __FILE__ ) );
 
 require_once TOL_DIR . 'includes/core/class-tol-json.php';
 require_once TOL_DIR . 'includes/core/class-tol-rules.php';
 require_once TOL_DIR . 'includes/core/class-tol-metrics.php'; // [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04
 require_once TOL_DIR . 'includes/core/class-tol-agent.php'; // [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05
-foreach ( array( 'config', 'store', 'webhook', 'worker', 'sync', 'projection', 'library-shortcode', 'catalog', 'community', 'moderation', 'rest', 'admin' ) as $tol_f ) require_once TOL_DIR . "includes/wp/class-tol-$tol_f.php";
+foreach ( array( 'config', 'store', 'webhook', 'worker', 'sync', 'projection', 'library-shortcode', 'catalog', 'community', 'moderation', 'rest', 'reconcile', 'backup', 'admin' ) as $tol_f ) require_once TOL_DIR . "includes/wp/class-tol-$tol_f.php";
 unset( $tol_f );
 
 /** Kích hoạt: một site, hoặc cả mạng (cài bảng cho các site hiện có; site khác tự cài lần đầu dùng qua maybe_install). */
@@ -42,10 +42,15 @@ function tol_activate_site() {
 }
 register_activation_hook( __FILE__, 'tol_activate' );
 
-register_deactivation_hook( __FILE__, function () {
+// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — tắt cả mạng ⇒ gỡ lịch cron trên MỌI site (trước chỉ site hiện tại). Không xoá dữ liệu.
+function tol_deactivate_site() {
 	wp_clear_scheduled_hook( 'tol_sync_cron' );
 	wp_clear_scheduled_hook( 'tol_worker' );
 	flush_rewrite_rules();
+}
+register_deactivation_hook( __FILE__, function ( $network_wide ) {
+	if ( is_multisite() && $network_wide ) { foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $id ) { switch_to_blog( $id ); tol_deactivate_site(); restore_current_blog(); } }
+	else tol_deactivate_site();
 } );
 
 // site mới trong mạng
@@ -70,11 +75,14 @@ add_action( 'tol_sync_cron', function () {
 	TOL_Store::maybe_install();
 	TOL_Sync::run();
 	TOL_Worker::run(); // dự phòng khi cron đơn lẻ sau webhook bị lỡ
+	TOL_Reconcile::run(); // [2026-12-11 06:56 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — lấy lại sự kiện PR bị mất webhook (BOL_RECONCILE)
 	if ( ! wp_next_scheduled( 'tol_sync_cron' ) ) wp_schedule_event( time() + 3600, 'hourly', 'tol_sync_cron' );
 } );
 add_action( 'admin_init', array( 'TOL_Store', 'maybe_install' ) );
 add_action( 'init', function () { // [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04 — nâng bảng (bol_moderation_log) + luật URL mới sau khi cập nhật plugin
 	if ( get_option( 'tol_db_version' ) !== TOL_Store::DB_VERSION ) { TOL_Store::install(); flush_rewrite_rules( false ); }
+	// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — site ngoài 500 site đầu lúc bật cả mạng (hoặc lịch bị mất) ⇒ tự hẹn lại cron ở lượt dùng đầu
+	if ( ! wp_next_scheduled( 'tol_sync_cron' ) ) wp_schedule_event( time() + 60, 'hourly', 'tol_sync_cron' );
 }, 30 );
 if ( is_admin() ) TOL_Admin::register();
 if ( defined( 'WP_CLI' ) && WP_CLI ) {

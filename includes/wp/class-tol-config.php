@@ -1,6 +1,7 @@
 <?php
 /**
  * [2026-12-11 05:19 PM Johnny Chu - Chu Hoàng Anh] LCL-C03 — cấu hình chỉ từ hằng trong wp-config.php (không lưu bí mật / khoá tin cậy trong CSDL,
+ * [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — mọi regex neo "$" thêm cờ D: PCRE cho "$" khớp trước "\n" cuối, RegExp của JS thì không ⇒ trước đây PHP nhận "abc\n" mà Node từ chối (lệch bộ kiểm, lọt giá trị có xuống dòng).
  * không có ô nhập trên màn quản trị: người có quyền sửa nội dung không đổi được gốc tin cậy). Bảng đầy đủ: docs/CONFIG.md.
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
@@ -11,7 +12,7 @@ class TOL_Config {
 	public static function secret() { return (string) self::c( 'BOL_WEBHOOK_SECRET', '' ); }
 	public static function max_body() { return max( 1024, (int) self::c( 'BOL_MAX_BODY', 1048576 ) ); }
 	public static function source_base() { return rtrim( (string) self::c( 'BOL_SOURCE_BASE', 'https://raw.githubusercontent.com/hoanganh8389/bizcity-platform' ), '/' ) . '/'; }
-	public static function source_ref() { $r = (string) self::c( 'BOL_SOURCE_REF', 'main' ); return preg_match( '~^[A-Za-z0-9._/-]{1,100}$~', $r ) ? $r : 'main'; }
+	public static function source_ref() { $r = (string) self::c( 'BOL_SOURCE_REF', 'main' ); return preg_match( '~^[A-Za-z0-9._/-]{1,100}$~D', $r ) ? $r : 'main'; }
 	public static function source_repo() { return (string) self::c( 'BOL_SOURCE_REPO', 'hoanganh8389/bizcity-platform' ); }
 	public static function allowed_hosts() { $h = self::c( 'BOL_ALLOWED_HOSTS', array( 'raw.githubusercontent.com' ) ); return is_array( $h ) ? $h : array_map( 'trim', explode( ',', (string) $h ) ); }
 	/** ADR-0004 quyết định 4: chỉ thế hệ VERIFIED được kích hoạt. BOL_ALLOW_UNSIGNED là lối thử cho staging khi chưa có khoá (Q-LCL-12): bị bỏ qua nếu môi trường là production (mặc định của WP). */
@@ -23,6 +24,10 @@ class TOL_Config {
 	public static function comment_rate() { return max( 1, (int) self::c( 'BOL_COMMENT_RATE', 5 ) ); }
 	/** [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — REST chỉ đọc: số yêu cầu / phút / IP (băm). */
 	public static function api_rate() { return max( 10, (int) self::c( 'BOL_API_RATE', 120 ) ); }
+	/** [2026-12-11 06:56 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — chống dội webhook, áp lực ngược, đối soát. */
+	public static function webhook_fail_rate() { return max( 5, (int) self::c( 'BOL_WEBHOOK_FAIL_RATE', 20 ) ); }
+	public static function queue_max() { return max( 100, (int) self::c( 'BOL_QUEUE_MAX', 5000 ) ); }
+	public static function reconcile() { return (bool) self::c( 'BOL_RECONCILE', true ); }
 	public static function max_sync_bytes() { return (int) self::c( 'BOL_MAX_SYNC_BYTES', 32 * 1048576 ); }
 
 	/** Khoá tin cậy bizcity_library_trusted_keys@1 (chuỗi JSON trong BOL_TRUSTED_KEYS). Sai khuôn ⇒ coi như không có khoá nào. */

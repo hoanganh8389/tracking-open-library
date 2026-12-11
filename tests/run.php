@@ -10,7 +10,9 @@
  *   T7 cổng webhook: thiếu bí mật, sai HMAC, quá cỡ, tiêu đề sai, đúng
  *   T8 [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04 — số đo / xếp hạng bol_rank@1: ranh giới ngày Asia/Ho_Chi_Minh, người merge ≠ tác giả,
  *      merge webhook + API = một PR đã xác minh, review lặp một PR tính một, trùng / xung đột / rút lại không thổi phồng, đang lên, ô UNKNOWN, tái lập khi đảo thứ tự
+ *   T10 [2026-12-11 06:56 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — đối kháng: đối soát REST, lùi dần, sao lưu / khôi phục, JSON sâu, tiêu đề webhook độc, đường manifest độc
  *   T9 [2026-12-11 06:42 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — góc nhìn agent + bol_search@1 cùng kết quả với Node (vector, idempotent, đánh giá)
+ *   T11 [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — sửa sau rà bảo mật: feed từ đệm = feed của compute, gộp IPv6 /64, biên nhận "a..b.json", trang người đóng góp chỉ cho người đáng tin, ẩn tiêu đề PR chưa merge
  * Chạy: php tests/run.php   (BIZCITY_PLATFORM_DIR mặc định ../bizcity-platform). Cần ext-sodium (hoặc sodium_compat) cho T2 / T4.
  */
 define( 'TOL_CLI', true );
@@ -22,6 +24,9 @@ require TOL_DIR . 'includes/core/class-tol-agent.php';
 define( 'ABSPATH', '/nonexistent/' ); // chỉ để nạp lớp WP có phần thuần (gate / judge); không gọi hàm WP
 require TOL_DIR . 'includes/wp/class-tol-webhook.php';
 require TOL_DIR . 'includes/wp/class-tol-sync.php';
+require TOL_DIR . 'includes/wp/class-tol-reconcile.php'; // [2026-12-11 06:56 PM Johnny Chu - Chu Hoàng Anh] LCL-C06
+require TOL_DIR . 'includes/wp/class-tol-backup.php';
+foreach ( array( 'rest', 'library-shortcode', 'projection', 'community' ) as $tol_f ) require TOL_DIR . "includes/wp/class-tol-$tol_f.php"; // [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — phần thuần cho T11
 
 $P = rtrim( getenv( 'BIZCITY_PLATFORM_DIR' ) ?: dirname( TOL_DIR ) . '/bizcity-platform', '/\\' ) . '/';
 if ( ! is_dir( $P . 'schema/library-activity' ) ) { fwrite( STDERR, "không thấy bizcity-platform ở $P (đặt BIZCITY_PLATFORM_DIR)\n" ); exit( 2 ); }
@@ -240,6 +245,7 @@ if ( 1 !== $c3['retracted'] ) $bad[] = 'rút lại không áp dụng (retracted 
 $p = TOL_Metrics::person( $live, 'gh:60112233' );
 if ( $p['author'] || 1 !== count( $p['merger'] ) ) $bad[] = 'người merge không được là tác giả';
 $out( 'T8 số đo / xếp hạng ' . TOL_Metrics::VERSION, $bad );
+$T8 = array( $live, $o );
 
 // T9 [2026-12-11 06:42 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — góc nhìn agent + bol_search@1: cùng vector với Node (SC-LAG-0), bộ tuần tự hoá idempotent
 //    trên góc nhìn thật, mọi tài sản đúng 11 trường, cùng báo cáo đánh giá (library/_agent/eval/report.json do Node sinh) — từng ca cùng hạng + 3 kết quả đầu.
@@ -286,5 +292,107 @@ foreach ( $rep['rows'] as $i => $r ) {
 	if ( $p['q'] !== $r['q'] || $p['top'] !== $r['top'] || ( 'positive' === $r['kind'] && $p['rank'] !== $r['rank'] ) || ( 'negative' === $r['kind'] && $p['ok'] !== $r['ok'] ) ) $bad[] = "ca \"{$r['q']}\": PHP " . json_encode( $p, JSON_UNESCAPED_UNICODE ) . ' ≠ Node ' . json_encode( $r, JSON_UNESCAPED_UNICODE );
 }
 $out( 'T9 góc nhìn agent + ' . TOL_Agent::SEARCH . " ($n_ok/" . count( $view['assets'] ) . ' tài sản idempotent, ' . count( $rep['rows'] ) . ' ca đánh giá, fold ' . ( class_exists( 'Normalizer' ) ? 'intl' : 'bảng' ) . ')', $bad );
+
+// T10 [2026-12-11 06:56 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — đối kháng (PHASE-005 · 32 §10), không cần WordPress:
+//    đối soát REST (danh sách /pulls không có `merged`), lùi dần, sao lưu / khôi phục, JSON quá sâu, cổng webhook với tiêu đề độc, manifest có đường độc.
+$bad = array();
+$pr0 = $fill( $merge( TOL_Json::copy( $G->bases->api ), new stdClass() ) );
+$item = TOL_Json::copy( $pr0 ); unset( $item->merged ); // khuôn của danh sách /pulls
+$n = TOL_Reconcile::normalize_item( $item, $G->repos, $G->received_at );
+$types = array_map( function ( $e ) { return $e->event_type . ' ' . $e->upstream_key . ' ' . $e->verification_state; }, $n['events'] );
+if ( $types !== array( 'pr.merged pr/7/merged/api verified', 'pr.opened pr/7/opened pending' ) ) $bad[] = 'đối soát PR đã merge (thiếu `merged`): ' . json_encode( $types, TOL_Json::FLAGS );
+$wh = TOL_Rules::from_github( $fill( $G->bases->pr ), 'pull_request', 'webhook', $G->repos, $G->received_at );
+$op = end( $n['events'] );
+if ( empty( $wh['event'] ) || $wh['event']->event_id !== $op->event_id || $wh['event']->payload_hash !== $op->payload_hash ) $bad[] = 'sự kiện "mở" từ đối soát phải TRÙNG webhook (cùng event_id + payload_hash) — không thổi phồng, không xung đột';
+$open = TOL_Json::copy( $item ); $open->state = 'open'; $open->merged_at = null; $open->closed_at = null;
+if ( 1 !== count( TOL_Reconcile::normalize_item( $open, $G->repos, $G->received_at )['events'] ) ) $bad[] = 'PR đang mở ⇒ một sự kiện';
+$cl = TOL_Json::copy( $item ); $cl->merged_at = null;
+$t2 = array_map( function ( $e ) { return $e->event_type; }, TOL_Reconcile::normalize_item( $cl, $G->repos, $G->received_at )['events'] );
+if ( $t2 !== array( 'pr.closed_unmerged', 'pr.opened' ) ) $bad[] = 'PR đóng không merge: ' . json_encode( $t2 );
+$fk = TOL_Json::copy( $item ); $fk->base->repo->full_name = 'evil/fork';
+if ( TOL_Reconcile::normalize_item( $fk, $G->repos, $G->received_at )['events'] ) $bad[] = 'repo ngoài danh sách phải bị từ chối';
+$ms = TOL_Json::copy( $item ); $ms->merge_commit_sha = 'javascript:alert(1)';
+if ( array_filter( TOL_Reconcile::normalize_item( $ms, $G->repos, $G->received_at )['events'], function ( $e ) { return 'pr.merged' === $e->event_type; } ) ) $bad[] = 'merge SHA độc phải bị từ chối';
+$xs = TOL_Json::copy( $item ); $xs->title = '<img src=x onerror=alert(1)> https://evil.example';
+foreach ( TOL_Reconcile::normalize_item( $xs, $G->repos, $G->received_at )['events'] as $e ) if ( isset( $e->summary ) ) $bad[] = 'tiêu đề độc phải bị bỏ (R-LA-6)';
+if ( TOL_Reconcile::normalize_item( 'x', $G->repos, $G->received_at )['events'] ) $bad[] = 'mục không phải object';
+foreach ( array( 1 => 60, 2 => 120, 3 => 240, 7 => 3600, 30 => 3600 ) as $k => $v ) if ( TOL_Reconcile::backoff( $k ) !== $v ) $bad[] = "lùi dần lần $k: " . TOL_Reconcile::backoff( $k );
+// sao lưu / khôi phục trên sổ thật
+$rows = array_map( function ( $e ) { return array( 'sync', $e ); }, $all );
+$bk = TOL_Backup::build( $rows, $pj->hash, 'test' );
+list( $h, $rr, $er ) = TOL_Backup::parse( $bk );
+if ( $er || count( $rr ) !== count( $all ) ) $bad[] = 'sao lưu khứ hồi: ' . implode( '; ', $er );
+elseif ( TOL_Rules::project( array_map( function ( $r ) { return $r[1]; }, $rr ) )['hash'] !== $pj->hash ) $bad[] = 'khôi phục phải ra cùng băm projection';
+list( , , $er ) = TOL_Backup::parse( str_replace( "\n", "\r\n", $bk ) ); if ( $er ) $bad[] = 'CRLF (chép qua Windows) phải đọc được';
+list( , , $er ) = TOL_Backup::parse( substr( $bk, 0, -40 ) ); if ( ! $er ) $bad[] = 'tệp bị cắt phải bị từ chối';
+$lines = explode( "\n", rtrim( $bk, "\n" ) );
+$ev = json_decode( $lines[1] ); $ev->event->summary = '<script>alert(1)</script>'; $lines[1] = json_encode( $ev, TOL_Json::FLAGS );
+$hd = json_decode( $lines[0] ); $hd->body_sha256 = hash( 'sha256', implode( "\n", array_slice( $lines, 1 ) ) ); $lines[0] = json_encode( $hd );
+list( , , $er ) = TOL_Backup::parse( implode( "\n", $lines ) . "\n" ); if ( ! $er ) $bad[] = 'sự kiện bị sửa (kẻ sửa tính lại băm thân) phải bị luật R-LA chặn';
+$ev = json_decode( $lines[1] ); $ev->event->summary = 'x'; $ev->origin = 'admin'; $lines[1] = json_encode( $ev, TOL_Json::FLAGS );
+$hd->body_sha256 = hash( 'sha256', implode( "\n", array_slice( $lines, 1 ) ) ); $lines[0] = json_encode( $hd );
+list( , , $er ) = TOL_Backup::parse( implode( "\n", $lines ) . "\n" ); if ( ! $er ) $bad[] = 'origin lạ phải bị từ chối';
+list( , , $er ) = TOL_Backup::parse( '{"schema_version":"other@1"}' . "\n" ); if ( ! $er ) $bad[] = 'khuôn lạ phải bị từ chối';
+list( , $rr, $er ) = TOL_Backup::parse( TOL_Backup::build( array(), 'sha256:x', 't' ) ); if ( $er || $rr ) $bad[] = 'sổ rỗng khứ hồi';
+// JSON quá sâu / quá lớn
+TOL_Json::decode( str_repeat( '[', 200 ) . str_repeat( ']', 200 ), $okd ); if ( $okd ) $bad[] = 'JSON sâu 200 tầng phải bị từ chối';
+TOL_Json::decode( str_repeat( '[', 50 ) . str_repeat( ']', 50 ), $okd ); if ( ! $okd ) $bad[] = 'JSON 50 tầng phải đọc được';
+// cổng webhook: tiêu đề độc
+$wcases = array( array( 401, array( $sig ) ), array( 401, strtoupper( $sig ) ), array( 401, 'sha1=' . hash_hmac( 'sha1', $body, $sec ) ), array( 401, $sig . "\n" ) );
+foreach ( $wcases as $i => $c ) { $g = TOL_Webhook::gate( $sec, $body, $c[1], 'pull_request', $dl, 2048 ); if ( ( $g ? $g[0] : null ) !== $c[0] ) $bad[] = "webhook chữ ký độc $i"; }
+foreach ( array( "pull_request\r\nX: 1", 'pull_request<script>', str_repeat( 'a', 41 ) ) as $i => $evh ) { $g = TOL_Webhook::gate( $sec, $body, $sig, $evh, $dl, 2048 ); if ( ( $g ? $g[0] : null ) !== 400 ) $bad[] = "webhook tiêu đề sự kiện độc $i"; }
+// manifest có đường / khuôn độc (R-LM-2, khuôn)
+if ( is_file( $lm ) ) {
+	$m = $read( $lm );
+	foreach ( array( '../wp-config.php', '/etc/passwd', 'library\\..\\x.json', 'library/a/../../b.json', 'library/%2e%2e/x.json', "library/x\x00.json", 'https://evil.example/x.json' ) as $p ) {
+		$mm = TOL_Json::copy( $m ); $mm->files[0]->path = $p; $mm->scope_hash = TOL_Rules::scope_hash( $mm->files );
+		list( $s ) = TOL_Sync::judge( $mm, null, true, 'hoanganh8389/bizcity-platform', 0, '' );
+		if ( 'QUARANTINED' !== $s ) $bad[] = "đường độc $p ⇒ $s";
+	}
+	foreach ( array( 'schema_version' => 'bizcity_library_manifest@2', 'generation' => '3', 'source_sha' => 'main' ) as $k => $v ) {
+		$mm = TOL_Json::copy( $m ); $mm->{$k} = $v;
+		list( $s ) = TOL_Sync::judge( $mm, null, true, 'hoanganh8389/bizcity-platform', 0, '' );
+		if ( 'QUARANTINED' !== $s ) $bad[] = "manifest $k = $v ⇒ $s";
+	}
+}
+$out( 'T10 đối kháng: đối soát / sao lưu / JSON / webhook / manifest', $bad );
+
+// T11 [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — sửa sau rà bảo mật (docs/security-review-c06.md)
+$bad = array();
+list( $live, $o ) = $T8; $nf = 0;
+foreach ( array_keys( TOL_Metrics::WINDOWS ) as $w ) foreach ( array( '', 'pr', 'asset', 'release', 'reuse' ) as $k ) foreach ( array( false, true ) as $vf ) foreach ( array( '', 'hoanganh8389/open-kiot', 'hoanganh8389/open-silk' ) as $rp ) {
+	$oo = array_merge( $o, array( 'window' => $w, 'kind' => $k, 'verified' => $vf, 'repo' => $rp ) );
+	$a = array_map( function ( $e ) { return $e->event_id . $e->payload_hash; }, TOL_Metrics::compute( $live, $oo )['feed'] );
+	$b = array_map( function ( $e ) { return $e->event_id . $e->payload_hash; }, TOL_Metrics::feed( $live, $oo ) );
+	if ( $a !== $b ) $bad[] = "feed lệch ở $w/$k/" . (int) $vf . "/$rp"; $nf += count( $a );
+}
+if ( ! $nf ) $bad[] = 'bộ so feed rỗng — không kiểm được gì';
+$cb = array( TOL_Rest::client_bucket( '2001:db8:1:2::1' ), TOL_Rest::client_bucket( '2001:db8:1:2:ffff:ffff:ffff:fffe' ), TOL_Rest::client_bucket( '2001:db8:1:3::1' ), TOL_Rest::client_bucket( '203.0.113.7' ), TOL_Rest::client_bucket( '203.0.113.8' ) );
+if ( $cb[0] !== $cb[1] ) $bad[] = 'IPv6 cùng /64 phải chung một xô';
+if ( $cb[0] === $cb[2] || $cb[3] === $cb[4] ) $bad[] = 'khác /64 hoặc khác IPv4 phải khác xô';
+foreach ( array( 'open-silk/changes/0.1.0..0.2.0.json' => true, 'open-silk/0.2.0.json' => true, 'index.json' => true, '../wp-config.json' => false, 'open-silk/changes/..x.json' => false,
+	'open-silk/changes/0.1.0../../x.json' => false, 'open-silk/changes/a..b/c.json' => false, 'open-silk/x/../../y.json' => false, "open-silk/changes/a..b.json\n" => false ) as $p => $want ) {
+	if ( TOL_Library_Shortcode::valid_rel( $p ) !== $want ) $bad[] = 'valid_rel ' . json_encode( $p ) . ' cần ' . json_encode( $want );
+}
+if ( false !== TOL_Library_Shortcode::valid_rel( array( 'a' ) ) ) $bad[] = 'valid_rel mảng phải false';
+$live[] = (object) array( 'event_type' => 'pr.opened', 'verification_state' => 'unverified', 'public_actor_ids' => array( (object) array( 'id' => 'gh:99999999', 'role' => 'opener' ) ) ); // người lạ chỉ mở PR
+$tp = TOL_Projection::trusted_people( $live ); $all = TOL_Metrics::people( $live );
+foreach ( $tp as $id ) if ( ! in_array( $id, $all, true ) ) $bad[] = "người lạ $id";
+foreach ( $live as $e ) foreach ( $e->public_actor_ids as $x ) {
+	$ok = 'verified' === $e->verification_state || ( 'pr.merged' === $e->event_type && 'author' === $x->role );
+	if ( $ok && ! in_array( $x->id, $tp, true ) ) $bad[] = "thiếu người đáng tin {$x->id}";
+}
+$only_open = array_diff( $all, $tp ); if ( ! $only_open ) $bad[] = 'ca kiểm phải có người chỉ mở PR / review (không có trang)';
+$se = function ( $t, $v ) { return (object) array( 'event_type' => $t, 'verification_state' => $v, 'summary' => 'Mua link tại spam.example' ); };
+if ( TOL_Community::show_summary( $se( 'pr.opened', 'unverified' ) ) || TOL_Community::show_summary( $se( 'pr.reviewed', 'unverified' ) ) || TOL_Community::show_summary( $se( 'pr.closed_unmerged', 'unverified' ) ) ) $bad[] = 'tiêu đề PR chưa merge không được hiện';
+if ( ! TOL_Community::show_summary( $se( 'pr.merged', 'pending' ) ) || ! TOL_Community::show_summary( $se( 'asset.fixed', 'verified' ) ) ) $bad[] = 'tiêu đề PR đã merge / sự kiện đã xác minh phải hiện';
+if ( TOL_Community::show_summary( (object) array( 'event_type' => 'pr.merged', 'verification_state' => 'verified' ) ) ) $bad[] = 'không có summary ⇒ không hiện';
+// cờ D: giá trị có "\n" cuối phải bị từ chối như ở Node
+$g = TOL_Webhook::gate( $sec, $body, $sig, "pull_request\n", $dl, 2048 ); if ( ( $g ? $g[0] : null ) !== 400 ) $bad[] = 'X-GitHub-Event có \\n cuối phải 400';
+$g = TOL_Webhook::gate( $sec, $body, $sig, 'pull_request', $dl . "\n", 2048 ); if ( ( $g ? $g[0] : null ) !== 400 ) $bad[] = 'X-GitHub-Delivery có \\n cuối phải 400';
+if ( preg_match( TOL_Json::re( '^[a-z]+$' ), "abc\n" ) ) $bad[] = 'mẫu khuôn (TOL_Json::re) không được nhận \\n cuối';
+$e1 = TOL_Json::copy( $T8[0][0] ); $e1->repo_slug .= "\n";
+if ( ! TOL_Rules::check_activity( $e1 ) ) $bad[] = 'repo_slug có \\n cuối phải bị R-LA từ chối';
+$out( 'T11 sửa sau rà bảo mật: feed đệm / IPv6 / biên nhận / người đáng tin / tiêu đề', $bad );
 
 exit( $fail ? 1 : 0 );

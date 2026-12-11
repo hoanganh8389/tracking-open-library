@@ -52,10 +52,20 @@ class TOL_Rest {
 	// ── khung chung ─────────────────────────────────────────────────────────────────────────────
 	private static function err( $code, $msg, $status, $extra = array() ) { return new WP_Error( $code, $msg, array_merge( array( 'status' => $status ), $extra ) ); }
 
+	/**
+	 * [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — khoá giới hạn tần suất: IPv4 nguyên địa chỉ; IPv6 gộp theo /64 (một máy thường giữ cả /64 — xoay địa chỉ không lách được).
+	 * Chỉ dùng REMOTE_ADDR (không tin X-Forwarded-For); sau proxy thì máy chủ phải đặt REMOTE_ADDR đúng (docs/configuration.md).
+	 */
+	public static function client_bucket( $ip ) {
+		$ip = (string) $ip;
+		if ( false !== strpos( $ip, ':' ) && false !== ( $bin = @inet_pton( $ip ) ) && 16 === strlen( $bin ) ) return 'v6:' . bin2hex( substr( $bin, 0, 8 ) );
+		return 'v4:' . $ip;
+	}
+
 	/** Giới hạn tần suất theo IP băm (không lưu IP thô). Trả số giây phải chờ, hoặc 0. */
 	public static function throttle() {
-		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '';
-		$key = 'tol_api_' . substr( hash_hmac( 'sha256', $ip, wp_salt( 'nonce' ) ), 0, 24 );
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] ) ? $_SERVER['REMOTE_ADDR'] : '';
+		$key = 'tol_api_' . substr( hash_hmac( 'sha256', self::client_bucket( $ip ), wp_salt( 'nonce' ) ), 0, 24 );
 		$win = (int) floor( time() / 60 );
 		$n = get_transient( $key );
 		$n = is_array( $n ) && $n[0] === $win ? $n : array( $win, 0 );
@@ -132,7 +142,7 @@ class TOL_Rest {
 		$b = TOL_Store::file( 'library/_agent/synonyms.json' );
 		$d = null === $b ? null : json_decode( $b, true );
 		if ( ! is_array( $d ) || ! isset( $d['groups'], $d['stopwords'] ) || ! is_array( $d['groups'] ) || ! is_array( $d['stopwords'] ) ) return array( 'groups' => array(), 'stopwords' => array() );
-		$ok = function ( $s ) { return is_string( $s ) && preg_match( '/^[a-z0-9 _.-]{1,40}$/', $s ); };
+		$ok = function ( $s ) { return is_string( $s ) && preg_match( '/^[a-z0-9 _.-]{1,40}$/D', $s ); };
 		$g = array(); foreach ( $d['groups'] as $x ) if ( is_array( $x ) ) { $x = array_values( array_filter( $x, $ok ) ); if ( $x ) $g[] = $x; }
 		return array( 'groups' => $g, 'stopwords' => array_values( array_filter( $d['stopwords'], $ok ) ) );
 	}
@@ -192,7 +202,7 @@ class TOL_Rest {
 			if ( null !== $i ) $id = $v['assets'][ $i ]['id'];
 			$ch = array();
 			// tên tệp biên nhận có ".." (from..to) ⇒ mẫu riêng; đọc theo đường trong tập tệp đã kiểm (tra CSDL, không chạm hệ tệp)
-			if ( null !== $i && ! empty( $y['changes']['file'] ) && preg_match( '~^' . preg_quote( $lib, '~' ) . '/changes/[0-9A-Za-z+-][0-9A-Za-z.+-]{0,39}\.\.[0-9A-Za-z+-][0-9A-Za-z.+-]{0,39}\.json$~', $y['changes']['file'] ) ) {
+			if ( null !== $i && ! empty( $y['changes']['file'] ) && preg_match( '~^' . preg_quote( $lib, '~' ) . '/changes/[0-9A-Za-z+-][0-9A-Za-z.+-]{0,39}\.\.[0-9A-Za-z+-][0-9A-Za-z.+-]{0,39}\.json$~D', $y['changes']['file'] ) ) {
 				$c = json_decode( (string) TOL_Store::file( 'library/' . $y['changes']['file'] ), true );
 				foreach ( isset( $c['changes'] ) && is_array( $c['changes'] ) ? $c['changes'] : array() as $x ) {
 					if ( isset( $x['id'] ) && $x['id'] === $id ) $ch[] = array( 'type' => (string) $x['type'], 'from' => (string) $y['changes']['from'], 'prs' => isset( $x['evidence']['prs'] ) ? array_values( array_filter( (array) $x['evidence']['prs'], 'is_int' ) ) : array() );
@@ -231,21 +241,31 @@ class TOL_Rest {
 	/** Dòng hoạt động công khai (cộng đồng — KHÔNG dành cho agent): trường đã chiếu, link nguồn dựng từ locator. */
 	public static function activity( WP_REST_Request $r ) {
 		if ( ! TOL_Store::active() ) return self::no_data();
-		$m = TOL_Metrics::compute( self::live(), array( 'now' => time(), 'tz' => TOL_Config::display_tz(), 'window' => $r['window'], 'repo' => (string) $r['repo'], 'kind' => (string) $r['kind'], 'verified' => (bool) $r['verified'], 'roles' => array(), 'limit' => 1 ) );
+		$bad = self::known_repo( $r ); if ( $bad ) return $bad;
+		// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — chỉ lọc dòng hoạt động trên tập live tính sẵn (không chạy compute / lọc replay mỗi lượt gọi)
+		$o = array( 'now' => time(), 'tz' => TOL_Config::display_tz(), 'window' => $r['window'], 'repo' => (string) $r['repo'], 'kind' => (string) $r['kind'], 'verified' => (bool) $r['verified'] );
+		list( $range ) = TOL_Metrics::range( $o['window'], $o['now'], $o['tz'] );
+		$m = array( 'feed' => TOL_Metrics::feed( TOL_Store::live_events(), $o ), 'window' => $o['window'], 'range' => $range, 'tz' => $o['tz'] );
 		list( $rows, $pg ) = self::paged( $m['feed'], $r );
 		return array( 'data' => array_map( function ( $e ) {
 			return array( 'event_id' => $e->event_id, 'event_type' => $e->event_type, 'occurred_at' => $e->occurred_at, 'repo_slug' => $e->repo_slug, 'asset_ids' => $e->asset_ids,
 				'pr_number' => $e->pr_number, 'release' => $e->release, 'public_actor_ids' => $e->public_actor_ids, 'provenance' => $e->provenance, 'verification_state' => $e->verification_state,
-				'summary' => isset( $e->summary ) ? $e->summary : null, 'source' => TOL_Community::source_url( $e ) );
+				'summary' => TOL_Community::show_summary( $e ) ? $e->summary : null, 'source' => TOL_Community::source_url( $e ) );
 		}, $rows ), 'meta' => array( 'window' => $m['window'], 'range' => $m['range'], 'tz' => $m['tz'], 'pagination' => $pg ) );
 	}
 
 	public static function metrics( WP_REST_Request $r ) {
 		if ( ! TOL_Store::active() ) return self::no_data();
+		$bad = self::known_repo( $r ); if ( $bad ) return $bad;
 		$m = TOL_Community::metrics( array( 'window' => $r['window'], 'repo' => (string) $r['repo'] ) );
 		unset( $m['feed'] );
 		return array( 'data' => $m );
 	}
 
-	private static function live() { list( $live ) = TOL_Rules::live( TOL_Store::events() ); return $live; }
+	/** [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — tham số repo phải là repo trong repos.json đã kiểm (rà bảo mật: repo tuỳ ý ⇒ khoá đệm vô hạn). */
+	private static function known_repo( WP_REST_Request $r ) {
+		$repo = (string) $r['repo'];
+		if ( '' === $repo || in_array( $repo, TOL_Catalog::repos(), true ) ) return null;
+		return self::err( 'tol_unknown_repo', 'Repo không thuộc danh sách theo dõi.', 404, array( 'repos' => array_values( TOL_Catalog::repos() ) ) );
+	}
 }

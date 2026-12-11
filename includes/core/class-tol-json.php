@@ -67,7 +67,7 @@ final class TOL_Json {
 		foreach ( explode( '/', substr( $ref, 2 ) ) as $k ) $node = $node->{$k};
 		return $node;
 	}
-	public static function re( $pattern ) { return '~' . str_replace( '~', '\~', $pattern ) . '~u'; }
+	public static function re( $pattern ) { return '~' . str_replace( '~', '\~', $pattern ) . '~uD'; } // [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — D: "$" không khớp trước \n cuối (giống RegExp của JS / bộ kiểm Node)
 
 	/** Trả mảng lỗi (rỗng = hợp lệ). $root là schema gốc (stdClass) để giải $ref. */
 	public static function validate( $root, $schema, $value, $path = '$', &$errs = array() ) {

@@ -5,6 +5,10 @@
  *   wp tol worker [--limit=N] xử lý hàng đợi webhook
  *   wp tol status             thế hệ đang dùng, hàng đợi, projection
  *   wp tol replay             dựng lại CPT từ sổ cục bộ (in băm projection)
+ * [2026-12-11 06:56 PM Johnny Chu - Chu Hoàng Anh] LCL-C06:
+ *   wp tol reconcile          đọc REST công khai GitHub, lấy lại sự kiện PR bị mất webhook (chỉ đọc, không token)
+ *   wp tol export <tệp> [--force]   sao lưu sổ (bizcity_library_backup@1)
+ *   wp tol import <tệp>       khôi phục CHỈ THÊM, kiểm băm + luật từng sự kiện, in băm projection trước / sau
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
@@ -26,6 +30,26 @@ class TOL_CLI {
 		WP_CLI::line( 'thế hệ: ' . ( $a ? "{$a->generation} @ {$a->source_sha} {$a->signature_state} (projection {$a->projection_hash})" : 'chưa có' ) );
 		WP_CLI::line( 'hàng đợi: ' . wp_json_encode( TOL_Store::queue_counts() ) );
 		WP_CLI::line( 'projection: ' . wp_json_encode( get_option( 'tol_projection' ) ) );
+	}
+
+	public function reconcile() {
+		$r = TOL_Reconcile::run();
+		in_array( $r['status'], array( 'done', 'off' ), true ) ? WP_CLI::success( wp_json_encode( $r ) ) : WP_CLI::warning( wp_json_encode( $r ) );
+	}
+
+	public function export( $args, $assoc ) {
+		if ( empty( $args[0] ) ) WP_CLI::error( 'cần đường tệp' );
+		if ( file_exists( $args[0] ) && empty( $assoc['force'] ) ) WP_CLI::error( 'tệp đã có — thêm --force để ghi đè' );
+		$t = TOL_Backup::export();
+		if ( false === file_put_contents( $args[0], $t ) ) WP_CLI::error( 'không ghi được tệp' );
+		$h = json_decode( strtok( $t, "\n" ), true );
+		WP_CLI::success( "{$h['events']} sự kiện, projection {$h['projection_hash']}" );
+	}
+
+	public function import( $args ) {
+		if ( empty( $args[0] ) || ! is_readable( $args[0] ) ) WP_CLI::error( 'không đọc được tệp' );
+		$r = TOL_Backup::import( file_get_contents( $args[0] ) );
+		'done' === $r['status'] ? WP_CLI::success( wp_json_encode( $r ) ) : WP_CLI::error( wp_json_encode( $r ) );
 	}
 
 	public function replay() {

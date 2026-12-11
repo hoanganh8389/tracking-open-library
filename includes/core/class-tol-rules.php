@@ -1,6 +1,7 @@
 <?php
 /**
  * [2026-12-11 05:19 PM Johnny Chu - Chu Hoàng Anh] LCL-C03 — luật hợp đồng bizcity_library_activity@1 / bizcity_library_manifest@1, port 1-1 từ
+ * [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — mọi regex neo "$" thêm cờ D: PCRE cho "$" khớp trước "\n" cuối, RegExp của JS thì không ⇒ trước đây PHP nhận "abc\n" mà Node từ chối (lệch bộ kiểm, lọt giá trị có xuống dòng).
  * bizcity-platform tools/library-activity.mjs (R-LA-2…13, R-LM-2…7). Chạy cùng vector của bizcity-platform (tests/run.php) để hai bên không lệch.
  * Không phụ thuộc WordPress.
  *
@@ -12,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'TOL_CLI' ) ) exit;
 final class TOL_Rules {
 	const MAX_EVENT_BYTES = 8192;
 	const SKEW_SECONDS    = 300;
-	const SHA_RE          = '/^[0-9a-f]{40}$/';
+	const SHA_RE          = '/^[0-9a-f]{40}$/D';
 
 	private static $schema = null;
 
@@ -134,7 +135,7 @@ final class TOL_Rules {
 	}
 
 	// ── manifest ───────────────────────────────────────────────────────────────────────────────
-	const SAFE_PATH = '~^library/(?!(.*/)?\.\.?(/|$))[A-Za-z0-9._@+-]+(/[A-Za-z0-9._@+-]+)*$~';
+	const SAFE_PATH = '~^library/(?!(.*/)?\.\.?(/|$))[A-Za-z0-9._@+-]+(/[A-Za-z0-9._@+-]+)*$~D';
 	public static function scope_hash( $files ) { return 'sha256:' . TOL_Json::sha256( TOL_Json::canon( $files ) ); }
 	public static function unsigned( $m ) { $c = clone $m; unset( $c->signature ); return $c; }
 	public static function signing_bytes( $m ) { return TOL_Json::canon( self::unsigned( $m ) ); }
@@ -263,7 +264,7 @@ final class TOL_Rules {
 	// ── replay (R-LA-13) ───────────────────────────────────────────────────────────────────────
 	public static function ver_cmp( $a, $b ) {
 		$split = function ( $v ) { $i = strpos( $v, '-' ); return false === $i ? array( $v, null ) : array( substr( $v, 0, $i ), substr( $v, $i + 1 ) ); };
-		$parts = function ( $x ) { return array_map( function ( $p ) { return preg_match( '/^\d+$/', $p ) ? (int) $p : $p; }, preg_split( '/[.+]/', $x ) ); };
+		$parts = function ( $x ) { return array_map( function ( $p ) { return preg_match( '/^\d+$/D', $p ) ? (int) $p : $p; }, preg_split( '/[.+]/', $x ) ); };
 		$cmp_parts = function ( $p, $q ) {
 			$n = max( count( $p ), count( $q ) );
 			for ( $i = 0; $i < $n; $i++ ) {

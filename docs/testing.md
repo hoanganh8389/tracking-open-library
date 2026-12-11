@@ -25,6 +25,17 @@ docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFO
 docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFORM_DIR=/bp php:7.4-cli php /p/tests/run.php
 ```
 
+T10 and T11 are the adversarial tests (LCL-C06): <!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 -->
+- reconcile on list-shaped items;
+- backoff;
+- backup round trip, truncation, tampering and foreign origin;
+- JSON depth;
+- malicious webhook headers;
+- malicious manifest paths;
+- the review fixes: cached feed equals computed feed, IPv6 /64, change-file names, trusted contributors, hidden titles, and the `D` modifier.
+
+The red-team smoke test on WordPress and its results are in [security-review-c06.md](security-review-c06.md).
+
 ## WordPress multisite smoke test (Docker)
 
 1. Start `mysql:8.0` and `wordpress:php8.2-apache` on one network, with this repo mounted read-only at `wp-content/plugins/tracking-open-library`.

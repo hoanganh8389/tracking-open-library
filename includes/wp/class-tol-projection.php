@@ -33,6 +33,21 @@ class TOL_Projection {
 		add_rewrite_rule( '^' . self::BASE . '/([a-z0-9-]+)/([a-z0-9-]+)/?$', 'index.php?bol_asset=$matches[1]-$matches[2]', 'top' );
 		add_filter( 'post_type_link', array( __CLASS__, 'link' ), 10, 2 );
 		add_filter( 'the_content', array( __CLASS__, 'content' ) );
+		// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — trang người đóng góp: noindex (rà bảo mật — chặn dùng trang làm mồi SEO bằng PR rác)
+		add_filter( 'wp_robots', function ( $r ) { if ( is_singular( 'bol_contributor' ) ) { $r['noindex'] = true; $r['nofollow'] = true; } return $r; } );
+	}
+
+	/**
+	 * [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — chỉ dựng trang cho người có ÍT NHẤT một sự kiện đã xác minh hoặc là tác giả của PR đã merge.
+	 * Người chỉ mở PR / review (ai trên GitHub cũng làm được) không có trang riêng — chặn spam tạo trang hàng loạt. Bảng xếp hạng không đổi (bol_rank@1).
+	 */
+	public static function trusted_people( $live ) {
+		$ok = array();
+		foreach ( $live as $e ) foreach ( $e->public_actor_ids as $a ) {
+			if ( 'verified' === $e->verification_state || ( 'pr.merged' === $e->event_type && 'author' === $a->role ) ) $ok[ $a->id ] = true;
+		}
+		$ok = array_keys( $ok ); sort( $ok, SORT_STRING );
+		return $ok;
 	}
 
 	/** Đoạn URL của một tài sản: chữ thường an toàn + 8 ký tự băm (định danh gói#tên không đổi ⇒ URL không đổi). */
@@ -48,18 +63,31 @@ class TOL_Projection {
 			$lib = (string) get_post_meta( $post->ID, '_tol_library', true );
 			if ( $lib && 0 === strpos( $post->post_name, $lib . '-' ) ) return home_url( '/' . self::BASE . '/' . $lib . '/' . substr( $post->post_name, strlen( $lib ) + 1 ) . '/' );
 		}
-		if ( 'bol_contributor' === $post->post_type && preg_match( '/^gh-([0-9]{1,12})$/', $post->post_name, $m ) ) return home_url( '/' . self::BASE . '/contributors/' . $m[1] . '/' );
+		if ( 'bol_contributor' === $post->post_type && preg_match( '/^gh-([0-9]{1,12})$/D', $post->post_name, $m ) ) return home_url( '/' . self::BASE . '/contributors/' . $m[1] . '/' );
 		return $url;
 	}
 
-	/** Replay toàn sổ cục bộ → upsert CPT. Trả kết quả project(). */
+	/**
+	 * Replay toàn sổ cục bộ → upsert CPT. Trả kết quả project().
+	 * [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — một lần lọc replay (không hai); đánh dấu tập live (TOL_Store::mark_live) cho trang / REST đọc rẻ;
+	 * khoá GET_LOCK tol_refresh (chờ tối đa 30 giây) để hai worker không ghi CPT chồng nhau.
+	 */
 	public static function refresh() {
-		$p = TOL_Rules::project( TOL_Store::events() );
-		$a = TOL_Store::active();
-		if ( $a ) TOL_Store::set_projection_hash( $a->id, $p['hash'] );
-		update_option( 'tol_projection', array( 'hash' => $p['hash'], 'counts' => $p['counts'], 'at' => time() ), false );
-		list( $live ) = TOL_Rules::live( TOL_Store::events() );
-		self::upsert( $p['state'], $live );
+		global $wpdb;
+		$got = '1' === (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 30)', $wpdb->prefix . 'tol_refresh' ) );
+		try {
+			$events = TOL_Store::events();
+			$p = TOL_Rules::project( $events );
+			list( $live ) = TOL_Rules::live( $events ); unset( $events );
+			$a = TOL_Store::active();
+			if ( $a ) TOL_Store::set_projection_hash( $a->id, $p['hash'] );
+			update_option( 'tol_projection', array( 'hash' => $p['hash'], 'counts' => $p['counts'], 'at' => time() ), false );
+			TOL_Store::mark_live( $live, $p['hash'] );
+			self::$live = null;
+			self::upsert( $p['state'], $live );
+		} finally {
+			if ( $got ) TOL_Store::unlock( 'tol_refresh' );
+		}
 		return $p;
 	}
 
@@ -73,14 +101,23 @@ class TOL_Projection {
 
 	private static function put( $type, $key, $name, $title, $meta, &$seen, $lib = '' ) {
 		$seen[ $type . ':' . $key ] = true;
-		$q = get_posts( array( 'post_type' => $type, 'post_status' => 'any', 'meta_key' => '_tol_key', 'meta_value' => $key, 'numberposts' => 1, 'fields' => 'ids', 'suppress_filters' => true ) );
+		// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — so khoá CHÍNH XÁC (MySQL so meta_value không phân biệt hoa thường ⇒ "#WebModuleParts" và "#webModuleParts" từng dùng chung một bài, đè nhau mỗi lần refresh)
+		$q = array_values( array_filter( get_posts( array( 'post_type' => $type, 'post_status' => 'any', 'meta_key' => '_tol_key', 'meta_value' => $key, 'numberposts' => 20, 'fields' => 'ids', 'suppress_filters' => true ) ),
+			function ( $pid ) use ( $key ) { return (string) get_post_meta( $pid, '_tol_key', true ) === $key; } ) );
 		$open = in_array( $type, array( 'bol_asset', 'bol_library' ), true ) ? 'open' : 'closed';
+		$json = json_encode( $meta, TOL_Json::FLAGS );
+		// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — không đổi gì ⇒ không ghi (rà bảo mật: mỗi webhook từng ghi lại mọi bài + 3 meta)
+		if ( $q ) {
+			$old = get_post( $q[0] );
+			if ( $old && 'publish' === $old->post_status && $old->post_title === $title && $old->post_name === $name && $old->comment_status === $open
+				&& (string) get_post_meta( $q[0], '_tol_data', true ) === $json && ( ! $lib || (string) get_post_meta( $q[0], '_tol_library', true ) === $lib ) ) return;
+		}
 		$data = array( 'post_type' => $type, 'post_status' => 'publish', 'post_title' => $title, 'post_name' => $name, 'post_content' => '', 'comment_status' => $open, 'ping_status' => 'closed' );
 		if ( $q ) { $data['ID'] = $q[0]; $id = wp_update_post( wp_slash( $data ), true ); } else { $id = wp_insert_post( wp_slash( $data ), true ); }
 		if ( is_wp_error( $id ) ) return;
 		update_post_meta( $id, '_tol_key', $key );
 		if ( $lib ) update_post_meta( $id, '_tol_library', $lib );
-		update_post_meta( $id, '_tol_data', wp_slash( json_encode( $meta, TOL_Json::FLAGS ) ) );
+		update_post_meta( $id, '_tol_data', wp_slash( $json ) );
 	}
 
 	public static function upsert( $state, $live = array() ) {
@@ -105,8 +142,8 @@ class TOL_Projection {
 			$lib = $sym['library'];
 			self::put( 'bol_asset', $slug_of[ $lib ] . "#$id", $lib . '-' . self::asset_slug( $id ), $id, array( 'library' => $lib, 'id' => $id, 'state' => null, 'reuse' => $reuse ), $seen, $lib );
 		}
-		foreach ( TOL_Metrics::people( $live ) as $pid ) {
-			if ( ! preg_match( '/^gh:([0-9]{1,12})$/', $pid, $m ) ) continue;
+		foreach ( self::trusted_people( $live ) as $pid ) {
+			if ( ! preg_match( '/^gh:([0-9]{1,12})$/D', $pid, $m ) ) continue;
 			self::put( 'bol_contributor', $pid, 'gh-' . $m[1], 'Người đóng góp #' . $m[1], array( 'id' => $pid ), $seen );
 		}
 		// vắng mặt ⇒ nháp (không xoá: projection có thể quay lại sau khi sổ được sửa)
@@ -123,7 +160,7 @@ class TOL_Projection {
 
 	private static $live = null;
 	public static function live_events() {
-		if ( null === self::$live ) list( self::$live ) = TOL_Rules::live( TOL_Store::events() );
+		if ( null === self::$live ) self::$live = TOL_Store::live_events(); // [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — tập tính sẵn
 		return self::$live;
 	}
 
@@ -207,7 +244,7 @@ class TOL_Projection {
 			$h .= '<table class="bol-table"><tbody>';
 			foreach ( $rows as $r ) {
 				$u = 'https://github.com/' . $r['repo'] . '/pull/' . (int) $r['pr'];
-				$h .= '<tr><td>' . esc_html( TOL_Community::when( $r['at'] ) ) . '</td><td><a href="' . esc_url( $u ) . '" rel="nofollow noopener">' . esc_html( $r['repo'] . '#' . $r['pr'] ) . '</a></td><td>' . ( $r['summary'] ? esc_html( $r['summary'] ) : '' )
+				$h .= '<tr><td>' . esc_html( TOL_Community::when( $r['at'] ) ) . '</td><td><a href="' . esc_url( $u ) . '" rel="nofollow noopener">' . esc_html( $r['repo'] . '#' . $r['pr'] ) . '</a></td><td>' . ( $r['summary'] && ( in_array( $k, array( 'author', 'merger' ), true ) || $r['verified'] ) ? esc_html( $r['summary'] ) : '' ) // [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — tiêu đề PR chưa merge / chưa xác minh không hiện
 					. '</td><td>' . ( 'author' === $k ? ( $r['verified'] ? '<span class="bol-ok">đã xác minh</span>' : '<span class="bol-unk">chờ xác minh</span>' ) : '' ) . '</td></tr>';
 			}
 			$h .= '</tbody></table>';

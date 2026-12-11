@@ -45,10 +45,9 @@ class TOL_Sync {
 
 	public static function run( $force = false ) {
 		TOL_Store::maybe_install();
-		$lock = 'tol_sync_lock';
-		if ( get_transient( $lock ) ) return array( 'status' => 'busy', 'message' => 'Một lần đồng bộ khác đang chạy.' );
-		set_transient( $lock, 1, 300 );
-		try { $r = self::run_locked( $force ); } finally { delete_transient( $lock ); }
+		// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — khoá nguyên tử GET_LOCK (rà bảo mật: transient get/set có khe chạy đua)
+		if ( ! TOL_Store::lock( 'tol_sync' ) ) return array( 'status' => 'busy', 'message' => 'Một lần đồng bộ khác đang chạy.' );
+		try { $r = self::run_locked( $force ); } finally { TOL_Store::unlock( 'tol_sync' ); }
 		update_option( 'tol_last_sync', array( 'at' => time(), 'status' => $r['status'], 'message' => $r['message'] ), false );
 		if ( in_array( $r['status'], array( 'active', 'unchanged' ), true ) ) update_option( 'tol_last_success', time(), false ); // [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04 — độ tươi công khai
 		return $r;
