@@ -1,0 +1,235 @@
+<?php
+/**
+ * [2026-12-11 05:19 PM Johnny Chu - Chu Hoàng Anh] LCL-C03 — kho dữ liệu riêng từng site (multisite: mỗi site một bộ bảng theo $wpdb->prefix).
+ *   bol_events       sổ sự kiện CHỈ THÊM (khoá duy nhất event_id + payload_hash: cùng khoá khác băm = hai dòng ⇒ replay quarantine cả hai, R-LA-10)
+ *   bol_sync_queue   hàng đợi nạp webhook bền (khoá duy nhất delivery_id), thuê (lease) + thử lại + quarantine
+ *   bol_generations  mỗi lần đồng bộ một dòng: manifest, trạng thái chữ ký, active / stale / quarantined / superseded
+ *   bol_files        tệp đã kiểm sha256 của từng thế hệ (shortcode và CPT chỉ đọc từ đây — không đọc mạng khi hiển thị)
+ * Gỡ plugin KHÔNG xoá bảng trừ khi đặt BOL_UNINSTALL_DROP (uninstall.php).
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+class TOL_Store {
+	const DB_VERSION = '1';
+	const KEEP_GENERATIONS = 3;
+
+	public static function t( $name ) { global $wpdb; return $wpdb->prefix . 'bol_' . $name; }
+
+	public static function install() {
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		$c = $wpdb->get_charset_collate();
+		dbDelta( 'CREATE TABLE ' . self::t( 'events' ) . " (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  event_id char(36) NOT NULL,
+  payload_hash char(71) NOT NULL,
+  repo_slug varchar(140) NOT NULL,
+  event_type varchar(40) NOT NULL,
+  occurred_at varchar(25) NOT NULL,
+  origin varchar(12) NOT NULL,
+  body mediumtext NOT NULL,
+  created_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY event_payload (event_id,payload_hash),
+  KEY repo_slug (repo_slug)
+) $c;" );
+		dbDelta( 'CREATE TABLE ' . self::t( 'sync_queue' ) . " (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  delivery_id varchar(80) NOT NULL,
+  gh_event varchar(40) NOT NULL,
+  body_sha char(64) NOT NULL,
+  body longtext NOT NULL,
+  status varchar(12) NOT NULL DEFAULT 'queued',
+  attempts int(11) NOT NULL DEFAULT 0,
+  lease_until datetime NULL,
+  last_error varchar(255) NOT NULL DEFAULT '',
+  event_id char(36) NOT NULL DEFAULT '',
+  received_at datetime NOT NULL,
+  updated_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY delivery_id (delivery_id),
+  KEY status (status)
+) $c;" );
+		dbDelta( 'CREATE TABLE ' . self::t( 'generations' ) . " (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  generation int(11) NOT NULL DEFAULT 0,
+  source_sha char(40) NOT NULL DEFAULT '',
+  scope_hash char(71) NOT NULL DEFAULT '',
+  signature_state varchar(20) NOT NULL DEFAULT '',
+  status varchar(12) NOT NULL,
+  projection_hash char(71) NOT NULL DEFAULT '',
+  manifest longtext NULL,
+  errors text NULL,
+  created_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY status (status)
+) $c;" );
+		dbDelta( 'CREATE TABLE ' . self::t( 'files' ) . " (
+  generation_id bigint(20) unsigned NOT NULL,
+  path varchar(191) NOT NULL,
+  sha256 char(64) NOT NULL,
+  body longtext NOT NULL,
+  PRIMARY KEY  (generation_id,path)
+) $c;" );
+		update_option( 'tol_db_version', self::DB_VERSION, false );
+	}
+
+	/** Gọi rẻ ở mọi yêu cầu cần bảng (site mới trong multisite, nâng cấp). */
+	public static function maybe_install() {
+		if ( get_option( 'tol_db_version' ) !== self::DB_VERSION ) self::install();
+	}
+
+	public static function tables() { return array( self::t( 'events' ), self::t( 'sync_queue' ), self::t( 'generations' ), self::t( 'files' ) ); }
+
+	public static function now() { return gmdate( 'Y-m-d H:i:s' ); }
+
+	// ── sự kiện ──────────────────────────────────────────────────────────────────────
+	/** Ghi một sự kiện đã qua luật. Trả 'added' | 'duplicate' | 'conflict' (đã ghi thêm, sẽ quarantine khi replay). */
+	public static function add_event( $e, $origin ) {
+		global $wpdb;
+		$n = $wpdb->query( $wpdb->prepare(
+			'INSERT IGNORE INTO ' . self::t( 'events' ) . ' (event_id,payload_hash,repo_slug,event_type,occurred_at,origin,body,created_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)',
+			$e->event_id, $e->payload_hash, $e->repo_slug, $e->event_type, $e->occurred_at, $origin, json_encode( $e, TOL_Json::FLAGS ), self::now()
+		) );
+		if ( ! $n ) return 'duplicate';
+		$k = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . self::t( 'events' ) . ' WHERE event_id = %s', $e->event_id ) );
+		return $k > 1 ? 'conflict' : 'added';
+	}
+
+	/** Mọi sự kiện (giải mã). Sổ nhỏ (hàng nghìn); đọc theo trang để không giữ cả hai bản chuỗi + đối tượng quá lâu. */
+	public static function events() {
+		global $wpdb;
+		$out = array(); $last = 0;
+		do {
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, body FROM ' . self::t( 'events' ) . ' WHERE id > %d ORDER BY id LIMIT 1000', $last ) );
+			foreach ( $rows as $r ) { $last = (int) $r->id; $out[] = TOL_Json::decode( $r->body ); }
+		} while ( count( $rows ) === 1000 );
+		return $out;
+	}
+
+	// ── hàng đợi ─────────────────────────────────────────────────────────────────────
+	/** Nạp bền. Trả 'queued' | 'duplicate' | 'quarantined' (cùng delivery khác thân). */
+	public static function enqueue( $delivery, $event, $body ) {
+		global $wpdb;
+		$sha = hash( 'sha256', $body ); $now = self::now();
+		$n = $wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO ' . self::t( 'sync_queue' ) . ' (delivery_id,gh_event,body_sha,body,status,received_at,updated_at) VALUES (%s,%s,%s,%s,%s,%s,%s)', $delivery, $event, $sha, $body, 'queued', $now, $now ) );
+		if ( $n ) return 'queued';
+		$old = $wpdb->get_var( $wpdb->prepare( 'SELECT body_sha FROM ' . self::t( 'sync_queue' ) . ' WHERE delivery_id = %s', $delivery ) );
+		if ( $old === $sha ) return 'duplicate';
+		// không ghi đè bản đầu: lưu bản lạ thành dòng riêng ở trạng thái quarantined để người trực xem
+		$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO ' . self::t( 'sync_queue' ) . ' (delivery_id,gh_event,body_sha,body,status,last_error,received_at,updated_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)',
+			substr( $delivery, 0, 60 ) . '#' . substr( $sha, 0, 16 ), $event, $sha, $body, 'quarantined', 'R-LA-10: cùng X-GitHub-Delivery, khác thân', $now, $now ) );
+		return 'quarantined';
+	}
+
+	/** Thuê một dòng (nguyên tử theo điều kiện UPDATE). Trả dòng hoặc null. */
+	public static function lease( $seconds = 120 ) {
+		global $wpdb;
+		$q = self::t( 'sync_queue' ); $now = self::now();
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $q WHERE status = 'queued' OR (status = 'leased' AND lease_until < %s) ORDER BY id LIMIT 10", $now ) );
+		foreach ( $ids as $id ) {
+			$until = gmdate( 'Y-m-d H:i:s', time() + $seconds );
+			$got = $wpdb->query( $wpdb->prepare( "UPDATE $q SET status = 'leased', lease_until = %s, attempts = attempts + 1, updated_at = %s WHERE id = %d AND (status = 'queued' OR (status = 'leased' AND lease_until < %s))", $until, $now, $id, $now ) );
+			if ( $got ) return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $q WHERE id = %d", $id ) );
+		}
+		return null;
+	}
+
+	public static function finish( $id, $status, $error = '', $event_id = '' ) {
+		global $wpdb;
+		$wpdb->update( self::t( 'sync_queue' ), array( 'status' => $status, 'last_error' => substr( (string) $error, 0, 255 ), 'event_id' => (string) $event_id, 'lease_until' => null, 'updated_at' => self::now() ), array( 'id' => (int) $id ) );
+	}
+
+	public static function queue_counts() {
+		global $wpdb;
+		$out = array();
+		foreach ( (array) $wpdb->get_results( 'SELECT status, COUNT(*) n FROM ' . self::t( 'sync_queue' ) . ' GROUP BY status' ) as $r ) $out[ $r->status ] = (int) $r->n;
+		return $out;
+	}
+
+	// ── thế hệ ───────────────────────────────────────────────────────────────────────
+	public static function active() {
+		global $wpdb;
+		$g = wp_cache_get( 'active', 'tol' );
+		if ( false !== $g ) return $g ?: null;
+		$g = $wpdb->get_row( 'SELECT id, generation, source_sha, scope_hash, signature_state, status, projection_hash, created_at FROM ' . self::t( 'generations' ) . " WHERE status = 'active' ORDER BY id DESC LIMIT 1" );
+		wp_cache_set( 'active', $g ?: 0, 'tol' );
+		return $g ?: null;
+	}
+
+	/** Ghi lại lần đồng bộ hỏng / bị cách ly — không đụng thế hệ đang dùng. */
+	public static function record_failure( $status, $errors, $manifest = null, $sig = '' ) {
+		global $wpdb;
+		$wpdb->insert( self::t( 'generations' ), array(
+			'generation' => $manifest && isset( $manifest->generation ) && is_int( $manifest->generation ) ? $manifest->generation : 0,
+			'source_sha' => $manifest && isset( $manifest->source_sha ) && is_string( $manifest->source_sha ) ? substr( $manifest->source_sha, 0, 40 ) : '',
+			'signature_state' => $sig, 'status' => $status,
+			'manifest' => $manifest ? json_encode( $manifest, TOL_Json::FLAGS ) : null,
+			'errors' => implode( "\n", array_slice( (array) $errors, 0, 50 ) ), 'created_at' => self::now(),
+		) );
+		self::prune();
+	}
+
+	/** Ghi thế hệ mới + tệp trong một giao dịch rồi mới bật active (nguyên tử: lỗi giữa chừng ⇒ thế hệ cũ vẫn dùng). */
+	public static function activate( $m, $sig, $files ) {
+		global $wpdb;
+		$wpdb->query( 'START TRANSACTION' );
+		$ok = $wpdb->insert( self::t( 'generations' ), array( 'generation' => $m->generation, 'source_sha' => $m->source_sha, 'scope_hash' => $m->scope_hash, 'signature_state' => $sig, 'status' => 'staged', 'manifest' => json_encode( $m, TOL_Json::FLAGS ), 'errors' => '', 'created_at' => self::now() ) );
+		$gid = (int) $wpdb->insert_id;
+		foreach ( $files as $path => $f ) {
+			if ( ! $ok ) break;
+			$ok = $wpdb->insert( self::t( 'files' ), array( 'generation_id' => $gid, 'path' => $path, 'sha256' => $f['sha256'], 'body' => $f['body'] ) );
+		}
+		if ( $ok ) {
+			$wpdb->query( 'UPDATE ' . self::t( 'generations' ) . " SET status = 'superseded' WHERE status = 'active'" );
+			$ok = false !== $wpdb->update( self::t( 'generations' ), array( 'status' => 'active' ), array( 'id' => $gid ) );
+		}
+		$wpdb->query( $ok ? 'COMMIT' : 'ROLLBACK' );
+		wp_cache_delete( 'active', 'tol' );
+		if ( ! $ok ) return new WP_Error( 'tol_db', 'Không ghi được thế hệ mới: ' . $wpdb->last_error );
+		self::prune();
+		return $gid;
+	}
+
+	public static function set_projection_hash( $gid, $hash ) {
+		global $wpdb;
+		$wpdb->update( self::t( 'generations' ), array( 'projection_hash' => $hash ), array( 'id' => (int) $gid ) );
+		wp_cache_delete( 'active', 'tol' );
+	}
+
+	/** Giữ KEEP_GENERATIONS thế hệ có tệp gần nhất (bản sao của dữ liệu công khai, không phải sổ) và 200 dòng nhật ký. */
+	public static function prune() {
+		global $wpdb;
+		$g = self::t( 'generations' );
+		$keep = $wpdb->get_col( "SELECT id FROM $g WHERE status IN ('active','superseded') ORDER BY id DESC LIMIT " . (int) self::KEEP_GENERATIONS );
+		if ( $keep ) $wpdb->query( 'DELETE FROM ' . self::t( 'files' ) . ' WHERE generation_id NOT IN (' . implode( ',', array_map( 'intval', $keep ) ) . ')' );
+		$floor = (int) $wpdb->get_var( "SELECT id FROM $g ORDER BY id DESC LIMIT 1 OFFSET 199" );
+		if ( $floor ) $wpdb->query( $wpdb->prepare( "DELETE FROM $g WHERE id <= %d AND status <> 'active'", $floor ) );
+	}
+
+	public static function file( $path, $gid = null ) {
+		global $wpdb;
+		if ( null === $gid ) { $a = self::active(); if ( ! $a ) return null; $gid = $a->id; }
+		$key = $gid . ':' . $path;
+		$hit = wp_cache_get( $key, 'tol_files' );
+		if ( false !== $hit ) return $hit;
+		$b = $wpdb->get_var( $wpdb->prepare( 'SELECT body FROM ' . self::t( 'files' ) . ' WHERE generation_id = %d AND path = %s', $gid, $path ) );
+		if ( null !== $b ) wp_cache_set( $key, $b, 'tol_files' );
+		return $b;
+	}
+
+	public static function file_paths( $gid ) {
+		global $wpdb;
+		return $wpdb->get_col( $wpdb->prepare( 'SELECT path FROM ' . self::t( 'files' ) . ' WHERE generation_id = %d ORDER BY path', $gid ) );
+	}
+
+	public static function recent_generations( $n = 10 ) {
+		global $wpdb;
+		return $wpdb->get_results( $wpdb->prepare( 'SELECT id, generation, source_sha, signature_state, status, projection_hash, errors, created_at FROM ' . self::t( 'generations' ) . ' ORDER BY id DESC LIMIT %d', $n ) );
+	}
+
+	public static function recent_queue( $n = 10 ) {
+		global $wpdb;
+		return $wpdb->get_results( $wpdb->prepare( 'SELECT id, delivery_id, gh_event, status, attempts, last_error, event_id, received_at FROM ' . self::t( 'sync_queue' ) . ' ORDER BY id DESC LIMIT %d', $n ) );
+	}
+}

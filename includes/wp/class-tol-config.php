@@ -1,0 +1,30 @@
+<?php
+/**
+ * [2026-12-11 05:19 PM Johnny Chu - Chu Hoàng Anh] LCL-C03 — cấu hình chỉ từ hằng trong wp-config.php (không lưu bí mật / khoá tin cậy trong CSDL,
+ * không có ô nhập trên màn quản trị: người có quyền sửa nội dung không đổi được gốc tin cậy). Bảng đầy đủ: docs/CONFIG.md.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+class TOL_Config {
+	private static function c( $name, $default ) { return defined( $name ) ? constant( $name ) : $default; }
+
+	public static function secret() { return (string) self::c( 'BOL_WEBHOOK_SECRET', '' ); }
+	public static function max_body() { return max( 1024, (int) self::c( 'BOL_MAX_BODY', 1048576 ) ); }
+	public static function source_base() { return rtrim( (string) self::c( 'BOL_SOURCE_BASE', 'https://raw.githubusercontent.com/hoanganh8389/bizcity-platform' ), '/' ) . '/'; }
+	public static function source_ref() { $r = (string) self::c( 'BOL_SOURCE_REF', 'main' ); return preg_match( '~^[A-Za-z0-9._/-]{1,100}$~', $r ) ? $r : 'main'; }
+	public static function source_repo() { return (string) self::c( 'BOL_SOURCE_REPO', 'hoanganh8389/bizcity-platform' ); }
+	public static function allowed_hosts() { $h = self::c( 'BOL_ALLOWED_HOSTS', array( 'raw.githubusercontent.com' ) ); return is_array( $h ) ? $h : array_map( 'trim', explode( ',', (string) $h ) ); }
+	/** ADR-0004 quyết định 4: chỉ thế hệ VERIFIED được kích hoạt. BOL_ALLOW_UNSIGNED là lối thử cho staging khi chưa có khoá (Q-LCL-12): bị bỏ qua nếu môi trường là production (mặc định của WP). */
+	public static function allow_unsigned() { return (bool) self::c( 'BOL_ALLOW_UNSIGNED', false ) && 'production' !== wp_get_environment_type(); }
+	public static function max_sync_bytes() { return (int) self::c( 'BOL_MAX_SYNC_BYTES', 32 * 1048576 ); }
+
+	/** Khoá tin cậy bizcity_library_trusted_keys@1 (chuỗi JSON trong BOL_TRUSTED_KEYS). Sai khuôn ⇒ coi như không có khoá nào. */
+	public static function trusted_keys() {
+		$raw = self::c( 'BOL_TRUSTED_KEYS', '' );
+		if ( ! is_string( $raw ) || '' === $raw ) return null;
+		$k = TOL_Json::decode( $raw, $ok );
+		if ( ! $ok ) return null;
+		$s = TOL_Rules::schema();
+		return TOL_Json::validate( $s, $s->{'$defs'}->trustedKeys, $k ) ? null : $k;
+	}
+}

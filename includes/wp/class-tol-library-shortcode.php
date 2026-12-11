@@ -1,0 +1,142 @@
+<?php
+/**
+ * [2026-12-11 05:19 PM Johnny Chu - Chu Hoàng Anh] LCL-C03 — chuyển shortcode [bizcity_open_library] từ bizcity-web (include/open-library, LCQ-07) vào plugin.
+ * Khác bản cũ: đọc tệp của THẾ HỆ ĐÃ KIỂM (bol_files, sha256 khớp manifest) thay vì tải thẳng mạng mỗi lần xem; mỗi tài sản có
+ * trang chuẩn /tracking-open-library/<library>/<asset>/ (Q-LCL-10: /developers/ = tra API, /tracking-open-library/ = cộng đồng, chung đường tài sản).
+ * Đăng ký ở init ưu tiên 20 ⇒ thay bản của bizcity-web nếu cả hai cùng bật.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+class TOL_Library_Shortcode {
+	const ROLES = array( 'FND', 'CTR', 'GRD', 'RNT', 'DAT', 'DOC', 'DOM', 'POL', 'FIN', 'INT', 'EVT', 'UIX', 'TRS', 'DEV', 'TST', 'ADP' );
+	const PER_PAGE = 50;
+
+	public static function register() {
+		remove_shortcode( 'bizcity_open_library' );
+		add_shortcode( 'bizcity_open_library', array( __CLASS__, 'shortcode' ) );
+	}
+
+	/** Đường tương đối hợp lệ trong library/ (chặn ../, đường tuyệt đối, ký tự lạ). */
+	public static function valid_rel( $rel ) {
+		return is_string( $rel ) && preg_match( '#^(index|[a-z][a-z0-9-]{1,49}/(changes/)?[A-Za-z0-9._+-]{1,130})\.json$#', $rel ) && false === strpos( $rel, '..' );
+	}
+
+	public static function fetch( $rel ) {
+		if ( ! self::valid_rel( $rel ) ) return null;
+		$b = TOL_Store::file( 'library/' . $rel );
+		$d = null === $b ? null : json_decode( $b, true );
+		return is_array( $d ) ? $d : null;
+	}
+
+	public static function arg( $k, $pattern ) {
+		$v = isset( $_GET[ $k ] ) ? wp_unslash( (string) $_GET[ $k ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- chỉ đọc, lọc theo mẫu
+		return preg_match( $pattern, $v ) ? $v : '';
+	}
+
+	public static function pct( $n, $total ) { return $total ? round( 100 * $n / $total ) . ' %' : '—'; }
+
+	/** Trang tài sản chuẩn có tồn tại không (chỉ tài sản đã có sự kiện trong sổ). _tol_key của bol_asset = "<repo_slug>#<gói>#<tên>". */
+	private static function asset_link( $library, $id ) {
+		static $have = null;
+		if ( null === $have ) {
+			$have = array();
+			foreach ( get_posts( array( 'post_type' => 'bol_asset', 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids', 'suppress_filters' => true ) ) as $pid ) {
+				$k = (string) get_post_meta( $pid, '_tol_key', true );
+				$have[ get_post_meta( $pid, '_tol_library', true ) . "\n" . substr( $k, strpos( $k, '#' ) + 1 ) ] = true;
+			}
+		}
+		return isset( $have[ $library . "\n" . $id ] ) ? TOL_Projection::asset_url( $library, $id ) : null;
+	}
+
+	public static function render_index( $index, $url ) {
+		if ( ! is_array( $index ) || empty( $index['repos'] ) ) return '<p class="bol-empty">Chưa có dữ liệu thư viện đã kiểm (chưa đồng bộ). Thử lại sau.</p>';
+		$h = '<div class="bol"><p class="bol-lead">Tài sản mã công khai của hệ sinh thái Bizcity Open: hàm, kiểu, hằng mà ứng dụng của bạn dùng được — theo từng bản phát hành. Tra ở đây trước khi viết lại.</p>';
+		$h .= '<table class="bol-table"><thead><tr><th>Repo</th><th>Bản mới nhất</th><th>Symbol công khai</th><th>Có mô tả</th><th>Có vai trò</th><th>Các bản</th></tr></thead><tbody>';
+		foreach ( $index['repos'] as $repo => $r ) {
+			$rels = isset( $r['releases'] ) && is_array( $r['releases'] ) ? $r['releases'] : array();
+			$last = end( $rels );
+			$c    = $last && isset( $last['counts'] ) ? $last['counts'] : array( 'symbols' => 0, 'with_summary' => 0, 'with_role' => 0 );
+			$links = array();
+			foreach ( array_reverse( $rels ) as $x ) $links[] = '<a href="' . esc_url( add_query_arg( array( 'lib_repo' => $repo, 'lib_release' => $x['release'] ), $url ) ) . '">' . esc_html( $x['release'] ) . '</a>';
+			$community = home_url( '/' . TOL_Projection::BASE . '/' . $repo . '/' );
+			$h .= '<tr><td><strong>' . esc_html( $repo ) . '</strong> <a class="bol-meta" href="' . esc_url( $community ) . '">cộng đồng</a></td><td>' . esc_html( isset( $r['latest'] ) ? (string) $r['latest'] : '—' ) . '</td><td>' . (int) $c['symbols'] . '</td><td>'
+				. esc_html( self::pct( (int) $c['with_summary'], (int) $c['symbols'] ) ) . '</td><td>' . esc_html( self::pct( (int) $c['with_role'], (int) $c['symbols'] ) ) . '</td><td>' . implode( ' · ', $links ) . '</td></tr>';
+		}
+		return $h . '</tbody></table></div>';
+	}
+
+	public static function render_release( $inv, $changes, $url, $f ) {
+		if ( ! is_array( $inv ) || ! isset( $inv['symbols'] ) ) return '<p class="bol-empty">Chưa có bản này trong dữ liệu đã kiểm.</p>';
+		$back = remove_query_arg( array( 'lib_repo', 'lib_release', 'lib_pkg', 'lib_q', 'lib_role', 'lib_page' ), $url );
+		$h  = '<div class="bol"><p><a href="' . esc_url( $back ) . '">← Mọi repo</a></p>';
+		$h .= '<h2>' . esc_html( $inv['repo'] . ' ' . $inv['release'] ) . '</h2>';
+		$h .= '<p class="bol-meta">Commit <code>' . esc_html( substr( (string) $inv['head_sha'], 0, 8 ) ) . '</code> · ' . (int) $inv['counts']['symbols'] . ' symbol công khai · có mô tả '
+			. esc_html( self::pct( (int) $inv['counts']['with_summary'], (int) $inv['counts']['symbols'] ) ) . ' · có vai trò ' . esc_html( self::pct( (int) $inv['counts']['with_role'], (int) $inv['counts']['symbols'] ) ) . '</p>';
+		if ( is_array( $changes ) && isset( $changes['counts'] ) ) {
+			$parts = array();
+			foreach ( $changes['counts'] as $k => $n ) $parts[] = esc_html( $k ) . ' ' . (int) $n;
+			$h .= '<p class="bol-meta">So với ' . esc_html( (string) $changes['from']['release'] ) . ': ' . ( $parts ? implode( ' · ', $parts ) : 'API công khai không đổi' ) . '</p>';
+		}
+		$pkgs = array();
+		foreach ( $inv['symbols'] as $s ) if ( ! empty( $s['package'] ) ) $pkgs[ $s['package'] ] = true;
+		ksort( $pkgs );
+		$h .= '<form class="bol-filter" method="get">';
+		foreach ( array( 'lib_repo' => $inv['repo'], 'lib_release' => $inv['release'] ) as $k => $v ) $h .= '<input type="hidden" name="' . esc_attr( $k ) . '" value="' . esc_attr( $v ) . '">';
+		$h .= '<select name="lib_pkg"><option value="">Mọi gói</option>';
+		foreach ( array_keys( $pkgs ) as $p ) $h .= '<option' . selected( $f['pkg'], $p, false ) . ' value="' . esc_attr( $p ) . '">' . esc_html( $p ) . '</option>';
+		$h .= '</select> <select name="lib_role"><option value="">Mọi vai trò</option><option value="UNKNOWN"' . selected( $f['role'], 'UNKNOWN', false ) . '>Chưa khai</option>';
+		foreach ( self::ROLES as $r ) $h .= '<option' . selected( $f['role'], $r, false ) . ' value="' . esc_attr( $r ) . '">' . esc_html( $r ) . '</option>';
+		$h .= '</select> <input type="search" name="lib_q" value="' . esc_attr( $f['q'] ) . '" placeholder="Tìm tên, mô tả"> <button type="submit">Lọc</button></form>';
+		$rows = array();
+		foreach ( $inv['symbols'] as $s ) {
+			if ( $f['pkg'] && ( ! isset( $s['package'] ) || $s['package'] !== $f['pkg'] ) ) continue;
+			if ( $f['role'] && $s['role']['value'] !== $f['role'] ) continue;
+			if ( $f['q'] && false === stripos( $s['name'] . ' ' . $s['summary']['value'], $f['q'] ) ) continue;
+			$rows[] = $s;
+		}
+		$pages = max( 1, (int) ceil( count( $rows ) / self::PER_PAGE ) );
+		$page  = min( $pages, max( 1, (int) $f['page'] ) );
+		$h .= '<p class="bol-meta">' . count( $rows ) . ' kết quả</p><table class="bol-table"><thead><tr><th>Mã</th><th>Loại</th><th>Chữ ký</th><th>Mô tả</th><th>Vai trò</th></tr></thead><tbody>';
+		foreach ( array_slice( $rows, ( $page - 1 ) * self::PER_PAGE, self::PER_PAGE ) as $s ) {
+			$sum  = 'unknown' === $s['summary']['source'] ? '<em class="bol-unk">chưa có mô tả</em>' : esc_html( $s['summary']['value'] );
+			$role = 'unknown' === $s['role']['source'] ? '<em class="bol-unk">chưa khai</em>' : esc_html( $s['role']['value'] . ( empty( $s['role']['secondary'] ) ? '' : ' +' . implode( ' ', $s['role']['secondary'] ) ) );
+			$link = self::asset_link( $inv['repo'], $s['id'] );
+			$idh  = '<code>' . esc_html( $s['id'] ) . '</code>';
+			$h .= '<tr><td>' . ( $link ? '<a href="' . esc_url( $link ) . '">' . $idh . '</a>' : $idh ) . '</td><td>' . esc_html( $s['kind'] ) . '</td><td><code class="bol-sig">' . esc_html( $s['signature']['value'] ) . '</code></td><td>' . $sum . '</td><td>' . $role . '</td></tr>';
+		}
+		$h .= '</tbody></table>';
+		if ( $pages > 1 ) {
+			$h .= '<p class="bol-pages">';
+			for ( $i = 1; $i <= $pages; $i++ ) $h .= $i === $page ? '<strong>' . $i . '</strong> ' : '<a href="' . esc_url( add_query_arg( 'lib_page', $i, $url ) ) . '">' . $i . '</a> ';
+			$h .= '</p>';
+		}
+		return $h . '<p class="bol-meta">Dữ liệu: bizcity-platform <code>library/</code> (khuôn bizcity_symbol_inventory@1). "Chưa khai" = tác giả chưa ghi thẻ <code>@bizcity-role</code> — không đoán.</p></div>';
+	}
+
+	public static function css() {
+		return '<style>.bol-table{width:100%;border-collapse:collapse;font-size:14px}.bol-table th,.bol-table td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left;vertical-align:top}'
+			. '.bol-table th{text-transform:none;letter-spacing:0}.bol-sig{font-size:12px;word-break:break-word}.bol-unk{color:#6b7280}.bol-meta{color:#4b5563;font-size:14px}'
+			. '.bol-badge{display:inline-block;padding:1px 6px;border-radius:4px;background:#f3f4f6;font-size:12px}'
+			. '.bol-filter{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.bol-filter select,.bol-filter input{width:auto;margin:0}.bol-filter button{text-transform:none;letter-spacing:0;margin:0}</style>';
+	}
+
+	public static function shortcode() {
+		$url     = get_permalink() ?: home_url( '/developers/' );
+		$repo    = self::arg( 'lib_repo', '/^[a-z][a-z0-9-]{1,49}$/' );
+		$release = self::arg( 'lib_release', '/^[A-Za-z0-9._+-]{1,60}$/' );
+		$index   = self::fetch( 'index.json' );
+		if ( ! $repo || ! $release ) return self::css() . self::render_index( $index, $url );
+		$entry = null; // chỉ mở bản có trong mục lục (không dựng đường tuỳ ý)
+		if ( isset( $index['repos'][ $repo ]['releases'] ) ) foreach ( $index['repos'][ $repo ]['releases'] as $x ) if ( $x['release'] === $release ) $entry = $x;
+		if ( ! $entry ) return self::css() . '<p class="bol-empty">Không có bản ' . esc_html( $repo . ' ' . $release ) . ' trong thư viện.</p>' . self::render_index( $index, $url );
+		$inv     = self::fetch( $entry['file'] );
+		$changes = ! empty( $entry['changes']['file'] ) ? self::fetch( $entry['changes']['file'] ) : null;
+		$f = array(
+			'pkg'  => self::arg( 'lib_pkg', '/^[@a-z0-9._\/-]{1,120}$/' ),
+			'role' => self::arg( 'lib_role', '/^(UNKNOWN|' . implode( '|', self::ROLES ) . ')$/' ),
+			'q'    => self::arg( 'lib_q', '/^[^<>"]{1,80}$/u' ),
+			'page' => self::arg( 'lib_page', '/^[0-9]{1,4}$/' ),
+		);
+		return self::css() . self::render_release( $inv, $changes, $url, $f );
+	}
+}

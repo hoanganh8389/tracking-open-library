@@ -1,0 +1,15 @@
+name: test
+on: { push: { branches: [main] }, pull_request: {}, workflow_dispatch: {} }
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { php: ['7.4', '8.2'] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: hoanganh8389/bizcity-platform, path: bizcity-platform, fetch-depth: 1 }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '${{ matrix.php }}', extensions: sodium, mbstring }
+      - run: find . -name '*.php' -not -path './bizcity-platform/*' -print0 | xargs -0 -n1 php -l
+      - run: BIZCITY_PLATFORM_DIR=bizcity-platform php tests/run.php

@@ -1,0 +1,38 @@
+# AGENTS.md: rules for AI agents and contributors
+
+This repository is the WordPress side of the Bizcity Open Library community tracking (bizcity-platform PHASE-005 · 32, slice LCL-C03). Read [docs/security-model.md](docs/security-model.md) before changing anything.
+
+## Non-negotiable
+
+1. **GitHub is the source of truth; WordPress is a projection.** The CPT posts (`bol_library`, `bol_asset`, `bol_release`) must be rebuildable with `wp tol replay`. Never store a fact only in a post or in `postmeta` (ADR-0004).
+2. **The ledger is append-only.** No `UPDATE` or `DELETE` on `bol_events`. Correct a mistake by adding an event that `supersedes` the wrong one.
+3. **Read-only toward GitHub.** No API token, and no writes, comments or labels.
+4. **Same rules, same vectors, same hash.** `includes/core/` is a port of bizcity-platform `tools/library-activity.mjs`. A rule change starts in bizcity-platform (contract, vectors, Node), then is ported here. `tests/run.php` must pass on PHP 7.4 and 8.2. Never edit a vector here to make a test pass.
+5. **The schema is a copy.** `schema/library-activity.schema.json` must stay identical to bizcity-platform's file (test T1). Do not edit it locally.
+6. **The trust root lives only in `wp-config.php`.** Do not add admin fields, options or REST routes that change keys, the secret or the source.
+7. **No unsigned data on production** (ADR-0004 decision 4). Do not weaken the check in `TOL_Config::allow_unsigned()`.
+8. **Uninstall keeps data** unless `BOL_UNINSTALL_DROP` is set.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `includes/core/` | Pure PHP: `canon`, JSON Schema subset, R-LA / R-LM rules, GitHub normalizer, replay. No WordPress calls. |
+| `includes/wp/` | WordPress layer: store, webhook, worker, sync, projection, shortcode, admin page, CLI. |
+| `tests/run.php` | Parity tests against bizcity-platform (`BIZCITY_PLATFORM_DIR`). |
+| `docs/` | Configuration, security model, operations, testing. |
+
+## Before you push
+
+```bash
+BIZCITY_PLATFORM_DIR=../bizcity-platform php tests/run.php     # all ĐẠT (pass), including signature cases (needs sodium; use Docker)
+find . -name '*.php' -print0 | xargs -0 -n1 php -l             # PHP 7.4 syntax
+```
+
+Changes to the webhook, sync, worker or projection: run the Docker multisite smoke test in [docs/testing.md](docs/testing.md) and report the results.
+
+## Conventions
+
+- Identifiers are in English. Comments and user messages are in Vietnamese with diacritics; public docs are in English with a Vietnamese README.
+- Change stamps: `[YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <CODE> — <what changed>`. Take the time from the clock and never name an agent or model.
+- Commits and PRs carry no AI attribution lines.

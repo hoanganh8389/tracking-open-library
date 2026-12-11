@@ -1,0 +1,38 @@
+# Security model
+
+## Trust boundaries
+
+| Input | Trusted for | Checked by |
+|---|---|---|
+| GitHub webhook body | Nothing until the HMAC matches. After that, only the typed fields (ids, numbers, SHAs, timestamps) | `TOL_Webhook::gate` (size, HMAC over the raw body with `hash_equals`, headers), then `TOL_Rules::from_github` (R-LA-12) and `check_activity` (R-LA-1…11) |
+| `library/manifest.json` | File list, sizes, hashes. The source is proven only when the signature is `VERIFIED` | `TOL_Sync::judge`: schema, R-LM-2…6, publisher repo, no generation rollback, ed25519 signature against `BOL_TRUSTED_KEYS` |
+| Library files | Their bytes, once size and sha256 match the manifest | `TOL_Rules::check_file` (R-LM-5); files are read at `source_sha`, never at a moving branch |
+| `wp-config.php` constants | Trust root (keys, secret, source) | Not editable from the admin screen |
+
+## What the plugin never does
+
+- Write to GitHub, or call the GitHub API with a token.
+- Read PR bodies, comments, URLs or user handles. A person appears only as `gh:<numeric id>` with a role.
+- Keep a title that contains markup, a URL, an email address, a secret pattern, control characters or bidi characters. Such titles are dropped, not "cleaned" (R-LA-6).
+- Activate an `UNSIGNED` generation on production.
+- Use `postmeta` as the event store or for de-duplication (ADR-0004).
+- Expose the CPTs through the REST API (`show_in_rest` is false) or allow them to be edited by hand.
+
+## Threats and responses
+
+| Threat | Response |
+|---|---|
+| Forged webhook | `401` before any JSON is parsed. |
+| Replayed delivery | The same body is a `duplicate`. A different body under the same delivery ID gets `409` and is stored separately as `quarantined`; the original row is not overwritten. |
+| Same event key with different facts | Both versions go to the ledger, and replay quarantines **every** version of that key (R-LA-10, R-LA-13). |
+| Old event arriving late | Replay folds by `(occurred_at, event_id)`, takes the latest release by semver, and a merged PR never goes back to open. |
+| Tampered or partial sync, CDN lag | The sha256 does not match, the generation is quarantined and the last good generation stays active. |
+| Rollback to an older snapshot | A generation lower than the active one is quarantined. The same generation with a different scope is also quarantined. |
+| Fork or wrong publisher | The manifest's `repo_slug` and `publisher.repo_slug` must equal `BOL_SOURCE_REPO`. The signature must also come from a key whose `publisher_repo_slug` matches. |
+| SSRF through the source URL | Only `https://` on `BOL_ALLOWED_HOSTS`, through `wp_safe_remote_get`, with redirects off and a size cap. |
+| Oversized input | 8192 bytes per event (R-LA-8), `BOL_MAX_BODY` per webhook, `BOL_MAX_SYNC_BYTES` per generation. |
+| Admin CSRF | Both admin actions require `manage_options` and a nonce. |
+
+## Parity
+
+The PHP rules are a port of the Node reference in bizcity-platform `tools/library-activity.mjs`. `tests/run.php` runs the platform's own vectors and compares projection hashes. If the two implementations disagree on any case, the tests fail.

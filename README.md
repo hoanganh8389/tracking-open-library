@@ -1,0 +1,136 @@
+# Tracking Open Library
+
+**English** · [Tiếng Việt](README.vi.md)
+
+WordPress plugin that adds community tracking to the [Bizcity Open Library](https://bizcity.vn/developers/). It receives GitHub webhooks, never writes back, verifies every snapshot it syncs and shows the result as rebuildable pages.
+
+- `/developers/` lists the public API (functions, types, constants) per release. It uses the `[bizcity_open_library]` shortcode, moved here from bizcity-web.
+- `/tracking-open-library/` shows community activity per library: pull requests, releases, assets and reuse.
+- `/tracking-open-library/<library>/<asset>/` is the one canonical page per asset. Both of the pages above link to it.
+
+GitHub is the source of truth and [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) publishes the data. WordPress holds only a **projection**: the plugin can delete and rebuild it from the event ledger at any time ([ADR-0004](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/adr/ADR-0004-cpt-la-projection-so-su-kien-rieng.md)).
+
+## How it works
+
+```text
+GitHub webhook ──HMAC──▶ /wp-json/bizcity-library/v1/github ──▶ bol_sync_queue (durable, 202)
+                                                                   │ worker (lease, retry)
+                                                                   ▼
+bizcity-platform library/manifest.json ──verify──▶ bol_generations ─▶ bol_events (append-only) ──replay──▶ CPT pages
+   files pinned to source_sha, sha256 checked        last good kept                same hash as Node
+```
+
+- **Contracts.** The plugin implements [`bizcity_library_activity@1` and `bizcity_library_manifest@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-LIBRARY-ACTIVITY-v1.md) (rules R-LA-1…13 and R-LM-1…7) in plain PHP. It runs the **same test vectors** as the Node reference and must produce the **same projection hash**.
+- **Webhook intake is read-only.** The plugin checks the HMAC over the raw body before it parses any JSON and accepts only `pull_request` and `pull_request_review`. A replayed delivery ID that arrives with a different body goes to quarantine. The plugin never calls the GitHub API with a token and never writes to GitHub.
+- **Verified sync.** The trusted signing keys live in `wp-config.php` and never come from the downloaded data. Files are pinned to the manifest's commit and checked for size and sha256. A generation cannot go backwards. If any step fails, the plugin keeps the last good generation and records the failure as stale or quarantined.
+- **Multisite.** Each site gets its own tables. A new site gets its tables when it is created.
+
+## Install
+
+Requires WordPress 6.0+ and PHP 7.4+ (sodium is bundled with WordPress).
+
+1. Copy the plugin into `wp-content/plugins/tracking-open-library/` and activate it. On multisite, network-activate it.
+2. Add the configuration to `wp-config.php` ([docs/configuration.md](docs/configuration.md)):
+
+   ```php
+   define( 'BOL_WEBHOOK_SECRET', '…at least 20 random characters…' );
+   define( 'BOL_TRUSTED_KEYS', '{"schema_version":"bizcity_library_trusted_keys@1","keys":[…]}' );
+   ```
+
+3. Run `wp tol sync` (or use **Tools → Tracking Open Library → Sync now**).
+4. Create a page at `/developers/` with the content `[bizcity_open_library]`.
+5. In GitHub, point a webhook (content type `application/json`, the same secret, events *Pull requests* and *Pull request reviews*) at `https://<site>/wp-json/bizcity-library/v1/github`.
+
+> **Signing status.** bizcity-platform does not sign `library/manifest.json` yet (open question Q-LCL-12). Under ADR-0004 a **production** site activates only `VERIFIED` generations. A staging site can accept unsigned data by setting `BOL_ALLOW_UNSIGNED` together with `WP_ENVIRONMENT_TYPE` set to `staging`; its pages then show an "unsigned" badge.
+
+## Commands
+
+```bash
+wp tol sync [--force]      # fetch and verify a new generation
+wp tol worker [--limit=N]  # process queued webhooks
+wp tol status              # active generation, queue, projection hash
+wp tol replay              # rebuild the CPT pages from the local ledger
+```
+
+## Tests
+
+```bash
+php tests/run.php          # needs bizcity-platform next to this repo, or BIZCITY_PLATFORM_DIR
+docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFORM_DIR=/bp php:8.2-cli php /p/tests/run.php
+```
+
+`tests/run.php` checks seven things against bizcity-platform:
+
+1. The schema is identical to the platform's copy.
+2. All 64 contract vectors pass.
+3. All 23 GitHub normalizer cases pass.
+4. The signed fixture verifies, and four replay orders give the Node hash.
+5. Replaying the real ledger gives the Node hash.
+6. The real `library/manifest.json` gets the expected verdicts.
+7. The webhook gate handles every case correctly.
+
+See [docs/testing.md](docs/testing.md) for the WordPress multisite smoke test.
+
+## Documentation
+
+- [Configuration](docs/configuration.md): every `BOL_*` constant and its default.
+- [Security model](docs/security-model.md): trust boundaries, what is verified, threats and responses.
+- [Operations](docs/operations.md): endpoints, data, retention, uninstall, incident runbook.
+- [Testing](docs/testing.md): parity tests and the Docker multisite smoke test.
+- [AGENTS.md](AGENTS.md): rules for AI agents and contributors.
+
+<!-- opensilk:scoreboard:start -->
+## Vision and scoreboard for AI-built business applications
+
+**Vision:** Anyone can build and own trustworthy software with AI.
+
+**Mission:** Democratize ownership of technology, data and business operations, so people and AI can build, use, replace and upgrade applications independently as one continuous, trusted, self-owned system.
+
+**North Star:** Time and cost to turn a business intent into a correct, safe, verifiable and maintainable result, not lines of code generated.
+
+| North Star metric | D90 target | D365 target |
+| --- | ---: | ---: |
+| PE03 · Cost per accepted app reduction | ≥ 40 % | ≥ 60 % |
+| PE04 · Time to trusted app reduction | ≥ 50 % | ≥ 70 % |
+| AD11 · Organic agent selection rate | ≥ 15 % | ≥ 35 % |
+| BR03 · Business reuse rate | ≥ 40 % | ≥ 65 % |
+| FW01 · Verified learning conversion | ≥ 75 % | ≥ 95 % |
+| FW03 · Known error recurrence | ≤ 15 / 1000 runs | ≤ 4 / 1000 runs |
+| TR08 · Context continuity task success | ≥ 90 % | ≥ 98 % |
+| AP01 · Repeat adoption | ≥ 35 % | ≥ 60 % |
+| AP03 · Verified cross-app agent task rate | ≥ 90 % | ≥ 98 % |
+
+<sub>D90 and D365 targets. Live status, evidence and all 59 metrics: [OpenSilk Agent Adoption Scoreboard](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.md) · strategy: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
+<!-- opensilk:scoreboard:end -->
+
+## License
+
+GPL-2.0-or-later. See [LICENSE](LICENSE).
+
+<!-- opensilk:footer:start -->
+---
+
+## [Clone Everything](https://github.com/hoanganh8389/clone-everything)
+
+**Start with 90% done.**
+
+One Business Document. One App. 10 Minutes.
+
+- 90% of the foundation is ready.
+- Focus on your unique business logic.
+- Build with trust.
+- Connect applications by design.
+- Own your code. Own your data.
+
+**[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
+
+⭐ [Star OpenSilk on GitHub](https://github.com/hoanganh8389/open-silk) · [Report an issue](https://github.com/hoanganh8389/tracking-open-library/issues) — Built in the open by the OpenSilk maintainers.
+
+<sub>90% is our design target for the reusable foundation.</sub>
+<!-- opensilk:footer:end -->
+
+<!-- opensilk:contact:start -->
+**Contact:** Johnny Chu (Chu Hoàng Anh)
+
+📞 0931576886 · ✉️ [hoanganh.itm@gmail.com](mailto:hoanganh.itm@gmail.com) · [x.com/hlvchu](https://x.com/hlvchu) · [x.com/johnnychubiz](https://x.com/johnnychubiz) · [bizcity.vn](https://bizcity.vn)
+<!-- opensilk:contact:end -->

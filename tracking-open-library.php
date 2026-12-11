@@ -1,0 +1,75 @@
+<?php
+/**
+ * Plugin Name:       Tracking Open Library
+ * Plugin URI:        https://github.com/hoanganh8389/tracking-open-library
+ * Description:       Community tracking for the Bizcity Open Library: read-only GitHub webhook intake, verified sync from bizcity-platform, CPT projection at /tracking-open-library/ and the [bizcity_open_library] API browser for /developers/.
+ * Version:           0.1.0
+ * Requires at least: 6.0
+ * Requires PHP:      7.4
+ * Author:            Johnny Chu (Chu Hoàng Anh)
+ * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Network:           true
+ * Text Domain:       tracking-open-library
+ *
+ * [2026-12-11 05:19 PM Johnny Chu - Chu Hoàng Anh] LCL-C03 — tệp chính: nạp lớp, móc vòng đời (multisite: bảng theo từng site), cron, REST, CLI.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+define( 'TOL_VERSION', '0.1.0' );
+define( 'TOL_DIR', plugin_dir_path( __FILE__ ) );
+
+require_once TOL_DIR . 'includes/core/class-tol-json.php';
+require_once TOL_DIR . 'includes/core/class-tol-rules.php';
+foreach ( array( 'config', 'store', 'webhook', 'worker', 'sync', 'projection', 'library-shortcode', 'admin' ) as $tol_f ) require_once TOL_DIR . "includes/wp/class-tol-$tol_f.php";
+unset( $tol_f );
+
+/** Kích hoạt: một site, hoặc cả mạng (cài bảng cho các site hiện có; site khác tự cài lần đầu dùng qua maybe_install). */
+function tol_activate( $network_wide ) {
+	if ( is_multisite() && $network_wide ) {
+		foreach ( get_sites( array( 'fields' => 'ids', 'number' => 500 ) ) as $id ) { switch_to_blog( $id ); tol_activate_site(); restore_current_blog(); }
+	} else {
+		tol_activate_site();
+	}
+}
+function tol_activate_site() {
+	TOL_Store::install();
+	TOL_Projection::register();
+	flush_rewrite_rules();
+	if ( ! wp_next_scheduled( 'tol_sync_cron' ) ) wp_schedule_event( time() + 60, 'hourly', 'tol_sync_cron' );
+}
+register_activation_hook( __FILE__, 'tol_activate' );
+
+register_deactivation_hook( __FILE__, function () {
+	wp_clear_scheduled_hook( 'tol_sync_cron' );
+	wp_clear_scheduled_hook( 'tol_worker' );
+	flush_rewrite_rules();
+} );
+
+// site mới trong mạng
+add_action( 'wp_initialize_site', function ( $site ) {
+	if ( ! function_exists( 'is_plugin_active_for_network' ) ) require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	if ( ! is_plugin_active_for_network( plugin_basename( __FILE__ ) ) ) return;
+	switch_to_blog( $site->blog_id ); tol_activate_site(); restore_current_blog();
+}, 20 );
+// xoá hẳn một site (thao tác có chủ ý của quản trị mạng) ⇒ xoá luôn bảng của site đó
+add_filter( 'wpmu_drop_tables', function ( $tables ) { return array_merge( $tables, TOL_Store::tables() ); } );
+
+add_action( 'init', function () {
+	TOL_Projection::register();
+	TOL_Library_Shortcode::register();
+}, 20 );
+add_action( 'rest_api_init', array( 'TOL_Webhook', 'register' ) );
+add_action( 'tol_worker', function () { TOL_Worker::run(); } );
+add_action( 'tol_sync_cron', function () {
+	TOL_Store::maybe_install();
+	TOL_Sync::run();
+	TOL_Worker::run(); // dự phòng khi cron đơn lẻ sau webhook bị lỡ
+	if ( ! wp_next_scheduled( 'tol_sync_cron' ) ) wp_schedule_event( time() + 3600, 'hourly', 'tol_sync_cron' );
+} );
+add_action( 'admin_init', array( 'TOL_Store', 'maybe_install' ) );
+if ( is_admin() ) TOL_Admin::register();
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	require_once TOL_DIR . 'includes/wp/class-tol-cli.php';
+	WP_CLI::add_command( 'tol', 'TOL_CLI' );
+}

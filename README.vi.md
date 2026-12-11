@@ -1,0 +1,125 @@
+# Tracking Open Library
+
+[English](README.md) · **Tiếng Việt**
+
+Plugin WordPress thêm phần theo dõi cộng đồng cho [Bizcity Open Library](https://bizcity.vn/developers/). Plugin nhận webhook GitHub và không bao giờ ghi ngược lại, kiểm mọi bản dữ liệu trước khi đồng bộ, rồi hiện kết quả thành các trang dựng lại được.
+
+- `/developers/` liệt kê API công khai (hàm, kiểu, hằng) theo từng bản phát hành. Trang dùng shortcode `[bizcity_open_library]`, chuyển từ bizcity-web sang.
+- `/tracking-open-library/` hiện hoạt động cộng đồng theo từng thư viện: pull request, bản phát hành, tài sản, chỗ dùng lại.
+- `/tracking-open-library/<library>/<asset>/` là trang chuẩn duy nhất của mỗi tài sản. Hai trang trên đều trỏ về đây.
+
+GitHub là nguồn sự thật, còn [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) xuất bản dữ liệu. WordPress chỉ giữ **projection**: plugin xoá đi và dựng lại từ sổ sự kiện được bất cứ lúc nào ([ADR-0004](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/adr/ADR-0004-cpt-la-projection-so-su-kien-rieng.md)).
+
+## Cách chạy
+
+```text
+Webhook GitHub ──HMAC──▶ /wp-json/bizcity-library/v1/github ──▶ bol_sync_queue (bền, trả 202)
+                                                                   │ worker (thuê dòng, thử lại)
+                                                                   ▼
+library/manifest.json của bizcity-platform ──kiểm──▶ bol_generations ─▶ bol_events (chỉ thêm) ──replay──▶ trang CPT
+   tệp ghim theo source_sha, so sha256             giữ thế hệ tốt gần nhất       cùng băm với Node
+```
+
+- **Hợp đồng.** Plugin hiện thực [`bizcity_library_activity@1` và `bizcity_library_manifest@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-LIBRARY-ACTIVITY-v1.md) (luật R-LA-1…13 và R-LM-1…7) bằng PHP thuần. Plugin chạy **cùng bộ vector** với bản Node tham chiếu và phải ra **cùng băm projection**.
+- **Nhận webhook chỉ đọc.** Plugin kiểm HMAC trên thân thô trước khi giải mã JSON, chỉ nhận `pull_request` và `pull_request_review`. Một delivery giao lại mà thân khác bản đầu bị đưa vào quarantine. Plugin không gọi API GitHub bằng token và không bao giờ ghi lên GitHub.
+- **Đồng bộ có kiểm.** Khoá ký tin cậy nằm trong `wp-config.php`, không bao giờ lấy từ dữ liệu tải về. Tệp được ghim theo commit của manifest và kiểm cỡ cùng sha256. Thế hệ không được lùi. Hỏng bất cứ bước nào thì plugin giữ thế hệ tốt gần nhất và ghi lần hỏng là stale hoặc quarantined.
+- **Multisite.** Mỗi site có bộ bảng riêng. Site mới có bảng ngay khi được tạo.
+
+## Cài đặt
+
+Cần WordPress 6.0+ và PHP 7.4+ (WordPress có sẵn sodium).
+
+1. Chép plugin vào `wp-content/plugins/tracking-open-library/` rồi kích hoạt. Trên multisite thì kích hoạt cho cả mạng.
+2. Thêm cấu hình vào `wp-config.php` ([docs/configuration.md](docs/configuration.md)):
+
+   ```php
+   define( 'BOL_WEBHOOK_SECRET', '…ít nhất 20 ký tự ngẫu nhiên…' );
+   define( 'BOL_TRUSTED_KEYS', '{"schema_version":"bizcity_library_trusted_keys@1","keys":[…]}' );
+   ```
+
+3. Chạy `wp tol sync` (hoặc vào **Công cụ → Tracking Open Library → Đồng bộ ngay**).
+4. Tạo trang `/developers/` với nội dung `[bizcity_open_library]`.
+5. Trên GitHub, tạo webhook (content type `application/json`, cùng bí mật, chọn sự kiện *Pull requests* và *Pull request reviews*) trỏ về `https://<site>/wp-json/bizcity-library/v1/github`.
+
+> **Tình trạng ký.** bizcity-platform chưa ký `library/manifest.json` (câu hỏi mở Q-LCL-12). Theo ADR-0004, site **production** chỉ kích hoạt thế hệ `VERIFIED`. Site staging nhận được dữ liệu chưa ký khi đặt `BOL_ALLOW_UNSIGNED` kèm `WP_ENVIRONMENT_TYPE` là `staging`; khi đó các trang hiện huy hiệu "chưa ký".
+
+## Lệnh
+
+```bash
+wp tol sync [--force]      # tải và kiểm một thế hệ mới
+wp tol worker [--limit=N]  # xử lý webhook đang chờ
+wp tol status              # thế hệ đang dùng, hàng đợi, băm projection
+wp tol replay              # dựng lại trang CPT từ sổ cục bộ
+```
+
+## Kiểm thử
+
+```bash
+php tests/run.php          # cần bizcity-platform nằm cạnh repo này, hoặc đặt BIZCITY_PLATFORM_DIR
+```
+
+`tests/run.php` kiểm bảy điều so với bizcity-platform:
+
+1. Khuôn trùng với bản của platform.
+2. Đạt cả 64 vector hợp đồng.
+3. Đạt cả 23 ca chuẩn hoá GitHub.
+4. Fixture đã ký qua kiểm, và replay theo 4 thứ tự đều ra băm của Node.
+5. Replay sổ thật ra băm của Node.
+6. `library/manifest.json` thật nhận đúng phán quyết.
+7. Cổng webhook xử lý đúng mọi ca.
+
+Thử trên WordPress multisite bằng Docker: [docs/testing.md](docs/testing.md).
+
+<!-- opensilk:scoreboard:start -->
+## Tầm nhìn và bảng chỉ số cho ứng dụng doanh nghiệp do AI xây dựng
+
+**Tầm nhìn:** Bất kỳ ai cũng có thể dùng AI để tự xây dựng và sở hữu phần mềm tin cậy.
+
+**Sứ mệnh:** Dân chủ hoá quyền làm chủ công nghệ, dữ liệu và nghiệp vụ, để con người và AI xây, dùng, thay thế và nâng cấp ứng dụng độc lập như một hệ thống xuyên suốt, tin cậy, tự chủ.
+
+**North Star:** Thời gian và chi phí để biến một ý định nghiệp vụ thành kết quả đúng, an toàn, kiểm chứng được và duy trì được, không phải số dòng code sinh ra.
+
+| Chỉ số North Star | Mục tiêu D90 | Mục tiêu D365 |
+| --- | ---: | ---: |
+| PE03 · Cost per accepted app reduction | ≥ 40 % | ≥ 60 % |
+| PE04 · Time to trusted app reduction | ≥ 50 % | ≥ 70 % |
+| AD11 · Organic agent selection rate | ≥ 15 % | ≥ 35 % |
+| BR03 · Business reuse rate | ≥ 40 % | ≥ 65 % |
+| FW01 · Verified learning conversion | ≥ 75 % | ≥ 95 % |
+| FW03 · Known error recurrence | ≤ 15 / 1000 runs | ≤ 4 / 1000 runs |
+| TR08 · Context continuity task success | ≥ 90 % | ≥ 98 % |
+| AP01 · Repeat adoption | ≥ 35 % | ≥ 60 % |
+| AP03 · Verified cross-app agent task rate | ≥ 90 % | ≥ 98 % |
+
+<sub>Mục tiêu D90 và D365. Trạng thái sống, bằng chứng và cả 59 chỉ số: [Bảng chỉ số áp dụng OpenSilk](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.vi.md) · chiến lược: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
+<!-- opensilk:scoreboard:end -->
+
+## Giấy phép
+
+GPL-2.0-or-later. Xem [LICENSE](LICENSE).
+
+<!-- opensilk:footer:start -->
+---
+
+## [Clone Everything](https://github.com/hoanganh8389/clone-everything)
+
+**Bắt đầu với 90% đã hoàn tất.**
+
+Một tài liệu nghiệp vụ. Một ứng dụng. 10 phút.
+
+Không cần xây dựng mọi thứ từ đầu. Chỉ cần tập trung vào nghiệp vụ đặc thù của bạn.
+
+Phát triển nhanh. Tin cậy. Kết nối xuyên suốt.
+
+**[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
+
+⭐ [Star OpenSilk trên GitHub](https://github.com/hoanganh8389/open-silk) · [Báo lỗi](https://github.com/hoanganh8389/tracking-open-library/issues) — Được xây dựng công khai bởi nhóm OpenSilk.
+
+<sub>90% là mục tiêu thiết kế cho phần nền móng dùng lại được.</sub>
+<!-- opensilk:footer:end -->
+
+<!-- opensilk:contact:start -->
+**Liên hệ:** Johnny Chu (Chu Hoàng Anh)
+
+📞 0931576886 · ✉️ [hoanganh.itm@gmail.com](mailto:hoanganh.itm@gmail.com) · [x.com/hlvchu](https://x.com/hlvchu) · [x.com/johnnychubiz](https://x.com/johnnychubiz) · [bizcity.vn](https://bizcity.vn)
+<!-- opensilk:contact:end -->

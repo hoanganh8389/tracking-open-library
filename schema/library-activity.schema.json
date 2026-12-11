@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bizcity.vn/schema/library-activity/library-activity.schema.json",
+  "title": "bizcity_library_activity@1 + bizcity_library_manifest@1 — sự kiện cộng đồng và manifest xuất bản của Bizcity Open Library (máy đọc)",
+  "$comment": "[2026-12-11 01:08 PM Johnny Chu - Chu Hoàng Anh] LCL-C01 — hợp đồng của PHASE-005 · 32 §2–§3, §6 (đặc tả V4, chủ duyệt về nguyên tắc 2026-12-11) và ADR-0004. Sự kiện: chỉ thêm, khoá (source, repo_id, upstream_key), event_id suy từ khoá, không URL / email / token / đường dẫn máy; tự khai không bao giờ là verified. Manifest: băm + cỡ từng tệp, phạm vi, chữ ký ed25519 kiểm bằng khoá tin cậy lưu NGOÀI dữ liệu tải về; checksum đơn thuần không chứng minh nguồn (UNSIGNED ≠ VERIFIED). Luật ngoài khuôn R-LA-* / R-LM-* ở tools/library-activity.mjs. Chỉ dùng từ khoá mà tools/lib/json-schema.mjs hỗ trợ.",
+  "$ref": "#/$defs/activity",
+  "$defs": {
+    "sha1": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "time": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,3})?Z$" },
+    "repoSlug": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$" },
+    "repoId": { "type": "integer", "minimum": 1, "maximum": 99999999999 },
+    "release": { "type": "string", "pattern": "^v?[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$" },
+    "assetId": { "type": "string", "pattern": "^[^\\s#]{1,200}#[^\\s#]{1,120}$" },
+    "eventId": { "type": "string", "pattern": "^act_[0-9a-f]{32}$" },
+    "locator": { "type": "string", "pattern": "^[A-Za-z0-9._:/#@+-]{1,200}$" },
+    "eventType": {
+      "enum": [
+        "pr.opened", "pr.updated", "pr.reviewed", "pr.merged", "pr.closed_unmerged",
+        "asset.created", "asset.changed", "asset.fixed", "asset.optimized", "asset.deprecated", "asset.removed", "asset.reused", "asset.verified", "asset.verification_failed",
+        "release.published",
+        "discussion.created", "discussion.updated", "discussion.removed",
+        "sync.failed", "sync.recovered"
+      ]
+    },
+    "actor": {
+      "type": "object", "additionalProperties": false, "required": ["id", "role"],
+      "$comment": "Mã số bất biến (GitHub numeric user ID hoặc WP user ID), không handle / email. Người mở PR, tác giả, người duyệt, người merge, người góp nghiệp vụ là các vai khác nhau.",
+      "properties": {
+        "id": { "type": "string", "pattern": "^(gh|wp):[1-9][0-9]{0,11}$" },
+        "role": { "enum": ["opener", "author", "reviewer", "merger", "releaser", "domain_contributor", "commenter", "moderator"] }
+      }
+    },
+    "ref": {
+      "type": "object", "additionalProperties": false, "required": ["type", "value"],
+      "$comment": "Locator bất biến có kiểu; URL dựng từ cấu hình phía đọc, không bao giờ nằm trong sự kiện.",
+      "properties": {
+        "type": { "enum": ["pr", "commit", "release", "review", "discussion", "wp_comment", "verification_run", "failure", "sync"] },
+        "value": { "$ref": "#/$defs/locator" }
+      }
+    },
+    "activity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "event_id", "source", "upstream_key", "repo_id", "repo_slug", "event_type", "occurred_at", "received_at", "asset_ids", "source_sha", "pr_number", "release", "source_ref", "public_actor_ids", "provenance", "verification_state", "visibility", "payload_hash"],
+      "properties": {
+        "schema_version": { "const": "bizcity_library_activity@1" },
+        "event_id": { "$ref": "#/$defs/eventId" },
+        "source": { "enum": ["github", "platform", "wordpress", "opt_in_runtime"] },
+        "upstream_key": { "type": "string", "pattern": "^[A-Za-z0-9._:/#@+-]{1,200}$" },
+        "repo_id": { "$ref": "#/$defs/repoId" },
+        "repo_slug": { "$ref": "#/$defs/repoSlug" },
+        "event_type": { "$ref": "#/$defs/eventType" },
+        "occurred_at": { "$ref": "#/$defs/time" },
+        "received_at": { "$ref": "#/$defs/time" },
+        "published_at": { "$ref": "#/$defs/time" },
+        "asset_ids": { "type": "array", "maxItems": 50, "uniqueItems": true, "items": { "$ref": "#/$defs/assetId" } },
+        "source_sha": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+        "source_sha_reason": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "pr_number": { "type": ["integer", "null"], "minimum": 1 },
+        "release": { "type": ["string", "null"], "pattern": "^v?[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$" },
+        "source_ref": { "$ref": "#/$defs/ref" },
+        "evidence_ref": { "$ref": "#/$defs/ref" },
+        "supersedes": { "$ref": "#/$defs/eventId" },
+        "public_actor_ids": { "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "$ref": "#/$defs/actor" } },
+        "provenance": { "enum": ["observed", "declared", "verified", "unknown"] },
+        "verification_state": { "enum": ["unverified", "pending", "verified", "failed", "not_applicable"] },
+        "visibility": { "enum": ["public", "internal", "redacted"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 280 },
+        "payload_hash": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "manifestFile": {
+      "type": "object", "additionalProperties": false, "required": ["path", "size", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "size": { "type": "integer", "minimum": 0, "maximum": 33554432 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "manifest": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "template_versions", "repo_id", "repo_slug", "snapshot", "release", "source_sha", "publisher", "generation", "scope_hash", "files", "evidence_refs", "generated_at"],
+      "properties": {
+        "schema_version": { "const": "bizcity_library_manifest@1" },
+        "template_versions": { "type": "array", "minItems": 1, "maxItems": 10, "uniqueItems": true, "items": { "type": "string", "pattern": "^bizcity_[a-z_]+@[0-9]+$" } },
+        "repo_id": { "$ref": "#/$defs/repoId" },
+        "repo_slug": { "$ref": "#/$defs/repoSlug" },
+        "snapshot": { "enum": ["merged", "release"] },
+        "release": { "type": ["string", "null"], "pattern": "^v?[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$" },
+        "source_sha": { "$ref": "#/$defs/sha1" },
+        "publisher": {
+          "type": "object", "additionalProperties": false, "required": ["repo_slug", "sha", "tool", "tool_version"],
+          "properties": {
+            "repo_slug": { "$ref": "#/$defs/repoSlug" },
+            "sha": { "$ref": "#/$defs/sha1" },
+            "tool": { "type": "string", "pattern": "^[A-Za-z0-9._/-]{1,100}$" },
+            "tool_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" }
+          }
+        },
+        "generation": { "type": "integer", "minimum": 1 },
+        "scope_hash": { "$ref": "#/$defs/hash" },
+        "files": { "type": "array", "minItems": 1, "maxItems": 5000, "items": { "$ref": "#/$defs/manifestFile" } },
+        "evidence_refs": { "type": "array", "maxItems": 50, "uniqueItems": true, "items": { "$ref": "#/$defs/ref" } },
+        "generated_at": { "$ref": "#/$defs/time" },
+        "signature": {
+          "type": "object", "additionalProperties": false, "required": ["alg", "key_id", "value"],
+          "properties": {
+            "alg": { "const": "ed25519" },
+            "key_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$" },
+            "value": { "type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$" }
+          }
+        }
+      }
+    },
+    "repos": {
+      "$comment": "[2026-12-11 01:20 PM Johnny Chu - Chu Hoàng Anh] LCL-C02 — library/repos.json: tên ngắn ⇒ định danh GitHub bất biến (repo_id số) + nhánh mặc định. Bộ chuẩn hoá chỉ nhận sự kiện của repo có ở đây (so cả id lẫn slug). Không phải danh sách cho phép xuất bản API (đó là library/allowlist.json).",
+      "type": "object", "additionalProperties": false, "required": ["schema_version", "repos"],
+      "properties": {
+        "schema_version": { "const": "bizcity_library_repos@1" },
+        "repos": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["repo_id", "repo_slug", "default_branch"],
+          "properties": { "repo_id": { "$ref": "#/$defs/repoId" }, "repo_slug": { "$ref": "#/$defs/repoSlug" }, "default_branch": { "type": "string", "pattern": "^[A-Za-z0-9._/-]{1,100}$" } } } }
+      }
+    },
+    "trustedKeys": {
+      "type": "object", "additionalProperties": false, "required": ["schema_version", "keys"],
+      "$comment": "Lưu NGOÀI dữ liệu tải về (cấu hình phía đọc / wp-config / kho riêng), không bao giờ lấy từ manifest. Khoá thu hồi ⇒ chữ ký bằng khoá đó không còn được tin.",
+      "properties": {
+        "schema_version": { "const": "bizcity_library_trusted_keys@1" },
+        "keys": {
+          "type": "array", "minItems": 1, "maxItems": 20,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key_id", "alg", "public_key", "status", "publisher_repo_slug"],
+            "properties": {
+              "key_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$" },
+              "alg": { "const": "ed25519" },
+              "public_key": { "type": "string", "pattern": "^[A-Za-z0-9+/]{43}=$" },
+              "status": { "enum": ["active", "revoked"] },
+              "publisher_repo_slug": { "$ref": "#/$defs/repoSlug" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
