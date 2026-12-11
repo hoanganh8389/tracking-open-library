@@ -81,4 +81,11 @@ The red-team smoke test on WordPress and its results are in [security-review-c06
     - A site that has never synced returns `503 tol_no_data` with the static fallback.
     - With `BOL_API_RATE` at 10, the eleventh request in a minute gets `429` with `Retry-After`.
 
-The last run on 2026-12-11 passed every step (1–13) on WordPress 7.2 with PHP 8.2 and MySQL 8.0.
+14. Reference (0.6.0), production mode with the real signed generation: <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
+    - `200` for the landing page, a library, a kind, `?lib_az=A`, `?lib_pkg=`, a symbol page and `?lib_release=<older>` (which carries `noindex`); `404` for an unknown name, kind or library.
+    - The symbol page has the right title and canonical, the import line from the public entry point for a re-export, and a source link pinned to the release SHA.
+    - An old `/tracking-open-library/<library>/<asset>/` URL redirects `301` to the symbol page.
+    - `/wp-sitemap.xml` lists `bolref` and no `bol_asset`; `<script>` in `lib_q` is escaped.
+    - Renaming the API page moves the reference URLs and the redirects without a manual flush.
+
+The last run on 2026-12-11 passed every step (1–14) on WordPress 7.2 with PHP 8.2 and MySQL 8.0.

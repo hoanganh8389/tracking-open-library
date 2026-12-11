@@ -23,14 +23,21 @@ class TOL_Library_Shortcode {
 	 */
 	public static function page_url() {
 		if ( defined( 'BOL_LIBRARY_PATH' ) && is_string( BOL_LIBRARY_PATH ) && preg_match( '~^/[a-z0-9/_-]{0,100}$~D', BOL_LIBRARY_PATH ) ) return home_url( BOL_LIBRARY_PATH );
+		$id = self::page_id();
+		$u = $id ? get_permalink( (int) $id ) : '';
+		return $u ? $u : home_url( '/open-library/' );
+	}
+
+	/** [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — mã trang gốc tra cứu (0 = chưa có). BOL_LIBRARY_PATH ⇒ trang ở đường đó. */
+	public static function page_id() {
+		if ( defined( 'BOL_LIBRARY_PATH' ) && is_string( BOL_LIBRARY_PATH ) && preg_match( '~^/[a-z0-9/_-]{1,100}$~D', BOL_LIBRARY_PATH ) ) { $p = get_page_by_path( trim( BOL_LIBRARY_PATH, '/' ) ); return $p && 'publish' === $p->post_status ? (int) $p->ID : 0; }
 		$id = get_transient( 'tol_libpage' );
 		if ( false === $id ) {
 			global $wpdb;
 			$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status = 'publish' AND post_content LIKE %s ORDER BY ID ASC LIMIT 1", '%' . $wpdb->esc_like( '[bizcity_open_library' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			set_transient( 'tol_libpage', $id, HOUR_IN_SECONDS );
 		}
-		$u = $id ? get_permalink( (int) $id ) : '';
-		return $u ? $u : home_url( '/open-library/' );
+		return (int) $id;
 	}
 
 	/** Đường tương đối hợp lệ trong library/ (chặn ../, đường tuyệt đối, ký tự lạ). */
@@ -120,7 +127,7 @@ class TOL_Library_Shortcode {
 		foreach ( array_slice( $rows, ( $page - 1 ) * self::PER_PAGE, self::PER_PAGE ) as $s ) {
 			$sum  = 'unknown' === $s['summary']['source'] ? '<em class="bol-unk">chưa có mô tả</em>' : esc_html( $s['summary']['value'] );
 			$role = 'unknown' === $s['role']['source'] ? '<em class="bol-unk">chưa khai</em>' : esc_html( $s['role']['value'] . ( empty( $s['role']['secondary'] ) ? '' : ' +' . implode( ' ', $s['role']['secondary'] ) ) );
-			$link = self::asset_link( $inv['repo'], $s['id'] );
+			$link = TOL_Reference::valid_kind( $s['kind'] ) && TOL_Reference::valid_name( $s['name'] ) ? TOL_Reference_Pages::url_symbol( $inv['repo'], $s['kind'], $s['name'], $inv['release'], isset( $s['package'] ) ? (string) $s['package'] : '' ) : self::asset_link( $inv['repo'], $s['id'] ); // [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — mỗi dòng về trang symbol
 			$idh  = '<code>' . esc_html( $s['id'] ) . '</code>';
 			$h .= '<tr><td>' . ( $link ? '<a href="' . esc_url( $link ) . '">' . $idh . '</a>' : $idh ) . '</td><td>' . esc_html( $s['kind'] ) . '</td><td><code class="bol-sig">' . esc_html( $s['signature']['value'] ) . '</code></td><td>' . $sum . '</td><td>' . $role . '</td></tr>';
 		}
@@ -137,15 +144,20 @@ class TOL_Library_Shortcode {
 		return '<style>.bol-table{width:100%;border-collapse:collapse;font-size:14px}.bol-table th,.bol-table td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left;vertical-align:top}'
 			. '.bol-table th{text-transform:none;letter-spacing:0}.bol-sig{font-size:12px;word-break:break-word}.bol-unk{color:#6b7280}.bol-meta{color:#4b5563;font-size:14px}'
 			. '.bol-badge{display:inline-block;padding:1px 6px;border-radius:4px;background:#f3f4f6;font-size:12px}'
-			. '.bol-filter{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.bol-filter select,.bol-filter input{width:auto;margin:0}.bol-filter button{text-transform:none;letter-spacing:0;margin:0}</style>';
+			. '.bol-filter{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.bol-filter select,.bol-filter input{width:auto;margin:0}.bol-filter button{text-transform:none;letter-spacing:0;margin:0}'
+			// [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — trang Reference
+			. '.bol-crumbs{font-size:14px;margin:0 0 8px}.bol-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:12px 0}.bol-card{border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px}.bol-card ul{margin:8px 0 0 18px}'
+			. '.bol-n2{color:#6b7280;font-size:12px}.bol-tabs a,.bol-tabs strong,.bol-tabs span{margin-right:12px}.bol-az a,.bol-az strong,.bol-az span{display:inline-block;min-width:1.4em;text-align:center}'
+			. '.bol-code{background:#f6f8fa;border:1px solid #e5e7eb;border-radius:6px;padding:10px 12px;overflow:auto;white-space:pre-wrap;font-size:13px}.bol-inline{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px}.bol-desc p{white-space:normal}</style>';
 	}
 
 	public static function shortcode() {
+		if ( TOL_Reference_Pages::current() ) return self::css() . TOL_Reference_Pages::render(); // [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF
 		$url     = get_permalink() ?: self::page_url();
 		$repo    = self::arg( 'lib_repo', '/^[a-z][a-z0-9-]{1,49}$/D' );
 		$release = self::arg( 'lib_release', '/^[A-Za-z0-9._+-]{1,60}$/D' );
 		$index   = self::fetch( 'index.json' );
-		if ( ! $repo || ! $release ) return self::css() . self::render_index( $index, $url );
+		if ( ! $repo || ! $release ) return self::css() . ( TOL_Reference_Pages::libs() ? TOL_Reference_Pages::render_landing( self::render_index( $index, $url ) ) : self::render_index( $index, $url ) );
 		$entry = null; // chỉ mở bản có trong mục lục (không dựng đường tuỳ ý)
 		if ( isset( $index['repos'][ $repo ]['releases'] ) ) foreach ( $index['repos'][ $repo ]['releases'] as $x ) if ( $x['release'] === $release ) $entry = $x;
 		if ( ! $entry ) return self::css() . '<p class="bol-empty">Không có bản ' . esc_html( $repo . ' ' . $release ) . ' trong thư viện.</p>' . self::render_index( $index, $url );

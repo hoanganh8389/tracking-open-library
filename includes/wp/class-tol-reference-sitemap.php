@@ -1,0 +1,33 @@
+<?php
+/**
+ * [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — sitemap WordPress "bolref": trang thư viện, trang loại, trang từng symbol của BẢN MỚI NHẤT
+ * (bản cũ có noindex). Nạp khi WP có WP_Sitemaps_Provider (WP ≥ 5.5).
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+class TOL_Reference_Sitemap extends WP_Sitemaps_Provider {
+	const MAX = 2000;
+
+	public function __construct() { $this->name = 'bolref'; $this->object_type = 'bolref'; }
+
+	private function urls() {
+		$out = array();
+		if ( ! TOL_Reference_Pages::page_id() ) return $out;
+		foreach ( TOL_Reference_Pages::libs() as $lib ) {
+			$rows = TOL_Reference_Pages::rows( $lib );
+			$out[] = TOL_Reference_Pages::url_lib( $lib );
+			foreach ( TOL_Reference::counts( $rows ) as $k => $n ) if ( $n ) $out[] = TOL_Reference_Pages::url_kind( $lib, $k );
+			foreach ( $rows as $r ) {
+				$dup = count( TOL_Reference::find( $rows, $r['kind'], $r['name'] ) ) > 1;
+				$out[] = TOL_Reference_Pages::url_symbol( $lib, $r['kind'], $r['name'], '', $dup ? $r['package'] : '' );
+			}
+		}
+		return $out;
+	}
+
+	public function get_url_list( $page_num, $object_subtype = '' ) {
+		return array_map( function ( $u ) { return array( 'loc' => $u ); }, array_slice( $this->urls(), ( max( 1, (int) $page_num ) - 1 ) * self::MAX, self::MAX ) );
+	}
+
+	public function get_max_num_pages( $object_subtype = '' ) { return max( 1, (int) ceil( count( $this->urls() ) / self::MAX ) ); }
+}

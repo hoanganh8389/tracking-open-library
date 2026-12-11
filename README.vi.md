@@ -5,9 +5,10 @@
 Plugin WordPress thêm phần theo dõi cộng đồng cho [Bizcity Open Library](https://bizcity.vn/open-library/). Plugin nhận webhook GitHub và không bao giờ ghi ngược lại, kiểm mọi bản dữ liệu trước khi đồng bộ, rồi hiện kết quả thành các trang dựng lại được.
 
 - `/open-library/` liệt kê API công khai (hàm, kiểu, hằng) theo từng bản phát hành. Trang dùng shortcode `[bizcity_open_library]`, chuyển từ bizcity-web sang.
+- `/open-library/<library>/<kind>/<name>/` là trang tra cứu của từng symbol, theo kiểu developer.wordpress.org/reference: chữ ký, dòng import, link mã nguồn, lịch sử theo bản và bình luận. `/open-library/<library>/<kind>/` liệt kê một loại theo A–Z. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
 - `/tracking-open-library/` là trang cộng đồng (`[tracking_open_library]`): độ tươi dữ liệu, tab Hôm nay / 7 ngày / 30 ngày / Tất cả, bộ lọc, bộ đếm, dòng hoạt động có link nguồn, xếp hạng theo hạng mục và không có điểm tổng hợp ([docs/ranking.md](docs/ranking.md)).
 - `/tracking-open-library/<library>/`: pull request, bản phát hành, độ phủ API và hoạt động gần đây của một thư viện.
-- `/tracking-open-library/<library>/<asset>/` là trang chuẩn duy nhất của mỗi tài sản (chữ ký, mô tả, vai, dòng import, nơi dùng, dòng thời gian). Cả `/open-library/` lẫn trang cộng đồng đều trỏ về đây.
+- `/tracking-open-library/<library>/<asset>/` nay chuyển hướng (`301`) sang trang symbol dưới `/open-library/`. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
 - `/tracking-open-library/contributors/<mã-github>/` liệt kê việc của một người theo vai: tác giả, review, mở PR, bấm merge. Người merge không bao giờ được tính là tác giả.
 - **REST chỉ đọc** ở `/wp-json/bizcity-library/v1/` ([docs/api.md](docs/api.md)): thư viện, tài sản, phiên bản, tra cứu, hoạt động, số đo, cùng `agent/search` và `agent/assets/{id}` cho agent viết mã. Phản hồi cho agent chỉ có mười một trường trong danh sách cho phép (dòng import chính xác, chữ ký, mô tả, vai, vị trí mã nguồn, nơi đang dùng), không bao giờ có bình luận hay tiêu đề. Mọi phản hồi ghi thế hệ, trạng thái chữ ký, độ tươi và hỗ trợ `ETag`. Cùng bản ghi cho agent có sẵn dạng tệp tĩnh ở bizcity-platform, nên agent không phụ thuộc website này.
 - **Nhận trang của mình** (tuỳ chọn): người đóng góp đăng nhập GitHub một lần; trang hiện ảnh đại diện và @handle kèm huy hiệu. Không giữ token hay email, thứ hạng không đổi.
@@ -70,7 +71,7 @@ wp tol claims remove <mã>  # gỡ liên kết gh:<mã> (quản trị)
 php tests/run.php          # cần bizcity-platform nằm cạnh repo này, hoặc đặt BIZCITY_PLATFORM_DIR
 ```
 
-`tests/run.php` kiểm mười ba điều so với bizcity-platform:
+`tests/run.php` kiểm mười bốn điều so với bizcity-platform:
 
 1. Khuôn trùng với bản của platform.
 2. Đạt cả 64 vector hợp đồng.
@@ -96,6 +97,7 @@ php tests/run.php          # cần bizcity-platform nằm cạnh repo này, ho�
     - không khớp dấu xuống dòng cuối.
 12. Số runtime (`bol_runtime@1`) đọc chặt và xếp hạng đúng tài liệu; phần nhận trang (PKCE so với giá trị Node, khuôn state / code, lọc hồ sơ, quyết định nhận / gỡ, địa chỉ ảnh) đứng vững.
 13. Khoá công khai nhúng sẵn kiểm được `library/manifest.json` thật đã ký, bắt được sửa trộm và khoá bị thu hồi.
+14. Dòng tra cứu từ dữ liệu thật: mọi symbol thành một dòng, sắp A–Z, tìm phân biệt hoa thường, symbol xuất lại import từ lối vào công khai, interface / kiểu dùng `import type`, link nguồn ghim SHA đủ 40 ký tự, bỏ đường dẫn và lối vào độc, lọc gói và chữ cái, lịch sử theo bản. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
 
 Biên bản rà bảo mật, kết quả red-team, hiệu năng: [docs/security-review-c06.md](docs/security-review-c06.md).
 
