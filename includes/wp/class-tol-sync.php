@@ -3,7 +3,7 @@
  * [2026-12-11 05:19 PM Johnny Chu - Chu Hoàng Anh] LCL-C03 — đồng bộ CHỈ ĐỌC từ bizcity-platform (R-LM-1…7):
  *   1. tải library/manifest.json ở nhánh BOL_SOURCE_REF (máy chủ trong danh sách cho phép, https)
  *   2. kiểm khuôn + luật (TOL_Rules::check_manifest), đúng repo phát, thế hệ không lùi
- *   3. chữ ký bằng khoá tin cậy lấy từ wp-config (BOL_TRUSTED_KEYS) — KHÔNG từ manifest. UNSIGNED chỉ nhận khi BOL_ALLOW_UNSIGNED và môi trường KHÔNG phải production (ADR-0004 qđ 4; huy hiệu "chưa ký")
+ *   3. chữ ký bằng khoá tin cậy lấy từ wp-config (BOL_TRUSTED_KEYS) hoặc khoá nhúng trong plugin (TOL_Config::BUILTIN_TRUSTED_KEYS, [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12) — KHÔNG từ manifest. UNSIGNED chỉ nhận khi BOL_ALLOW_UNSIGNED và môi trường KHÔNG phải production (ADR-0004 qđ 4; huy hiệu "chưa ký")
  *   4. tải từng tệp GHIM theo source_sha (bất biến, không lệch CDN), kiểm cỡ + sha256 (R-LM-5)
  *   5. ghi thế hệ + tệp trong một giao dịch rồi mới bật active; hỏng bất cứ bước nào ⇒ giữ thế hệ cũ, ghi STALE / QUARANTINED
  *   6. nạp sự kiện library/_activity/*.jsonl vào sổ cục bộ (chỉ thêm) → replay → upsert CPT

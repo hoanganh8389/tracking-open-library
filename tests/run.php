@@ -13,6 +13,7 @@
  *   T10 [2026-12-11 06:56 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — đối kháng: đối soát REST, lùi dần, sao lưu / khôi phục, JSON sâu, tiêu đề webhook độc, đường manifest độc
  *   T9 [2026-12-11 06:42 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — góc nhìn agent + bol_search@1 cùng kết quả với Node (vector, idempotent, đánh giá)
  *   T11 [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — sửa sau rà bảo mật: feed từ đệm = feed của compute, gộp IPv6 /64, biên nhận "a..b.json", trang người đóng góp chỉ cho người đáng tin, ẩn tiêu đề PR chưa merge
+ *   T13 [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 — khoá công khai nhúng sẵn: đúng khuôn, kiểm được manifest thật đã ký của bizcity-platform
  *   T12 [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — số đếm runtime tự khai (bol_runtime@1) + nhận hồ sơ OAuth (PKCE RFC 7636, khuôn, quyết định)
  * Chạy: php tests/run.php   (BIZCITY_PLATFORM_DIR mặc định ../bizcity-platform). Cần ext-sodium (hoặc sodium_compat) cho T2 / T4.
  */
@@ -26,6 +27,7 @@ require TOL_DIR . 'includes/core/class-tol-runtime.php'; // [2026-12-11 07:32 PM
 define( 'ABSPATH', '/nonexistent/' ); // chỉ để nạp lớp WP có phần thuần (gate / judge); không gọi hàm WP
 require TOL_DIR . 'includes/wp/class-tol-webhook.php';
 require TOL_DIR . 'includes/wp/class-tol-sync.php';
+require TOL_DIR . 'includes/wp/class-tol-config.php'; // [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12
 require TOL_DIR . 'includes/wp/class-tol-reconcile.php'; // [2026-12-11 06:56 PM Johnny Chu - Chu Hoàng Anh] LCL-C06
 require TOL_DIR . 'includes/wp/class-tol-backup.php';
 foreach ( array( 'rest', 'library-shortcode', 'projection', 'community', 'oauth' ) as $tol_f ) require TOL_DIR . "includes/wp/class-tol-$tol_f.php"; // [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — phần thuần cho T11
@@ -459,5 +461,19 @@ if ( 'unlinked' !== $r3 || isset( $c3['gh:9'] ) || ! isset( $c3['gh:7'] ) ) $bad
 list( $r4 ) = TOL_OAuth::decide( 'unlink', array( 'id' => 'gh:5', 'login' => 'x' ), array(), $cl, 1 ); if ( 'nothing' !== $r4 ) $bad[] = 'gỡ khi chưa nhận';
 if ( 'https://avatars.githubusercontent.com/u/424242?s=96&v=4' !== TOL_OAuth::avatar( 'gh:424242' ) || '' !== TOL_OAuth::avatar( 'gh:1/../x' ) ) $bad[] = 'ảnh dựng từ mã số';
 $out( 'T12 runtime tự khai bol_runtime@1 + nhận hồ sơ OAuth (PKCE, khuôn, quyết định)', $bad );
+
+// T13 [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 — khoá nhúng sẵn
+$bad = array();
+$bk = TOL_Config::trusted_keys();
+if ( ! $bk || 'bizcity-library-2026' !== $bk->keys[0]->key_id ) $bad[] = 'khoá nhúng sẵn sai khuôn hoặc không được dùng khi thiếu BOL_TRUSTED_KEYS';
+$lm = TOL_Json::decode( file_get_contents( $P . 'library/manifest.json' ) );
+if ( isset( $lm->signature ) ) {
+	if ( 'VERIFIED' !== TOL_Rules::signature_state( $lm, $bk ) ) $bad[] = 'manifest thật đã ký mà khoá nhúng không kiểm ra VERIFIED: ' . TOL_Rules::signature_state( $lm, $bk );
+	$tm = clone $lm; $tm->generation = (int) $tm->generation + 1;
+	if ( 'BAD_SIGNATURE' !== TOL_Rules::signature_state( $tm, $bk ) ) $bad[] = 'sửa manifest sau khi ký mà vẫn qua';
+	$rk = json_decode( TOL_Config::BUILTIN_TRUSTED_KEYS ); $rk->keys[0]->status = 'revoked';
+	if ( 'REVOKED_KEY' !== TOL_Rules::signature_state( $lm, $rk ) ) $bad[] = 'khoá thu hồi phải ra REVOKED_KEY';
+} else echo "  · library/manifest.json chưa ký — bỏ ca kiểm chữ ký thật\n";
+$out( 'T13 khoá công khai nhúng sẵn bizcity-library-2026', $bad );
 
 exit( $fail ? 1 : 0 );

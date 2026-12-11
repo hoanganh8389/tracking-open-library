@@ -9,7 +9,7 @@ This repository is the WordPress side of the Bizcity Open Library community trac
 3. **Read-only toward GitHub.** No API token, and no writes, comments or labels.
 4. **Same rules, same vectors, same hash.** `includes/core/` is a port of bizcity-platform `tools/library-activity.mjs`. A rule change starts in bizcity-platform (contract, vectors, Node), then is ported here. `tests/run.php` must pass on PHP 7.4 and 8.2. Never edit a vector here to make a test pass.
 5. **The schema is a copy.** `schema/library-activity.schema.json` must stay identical to bizcity-platform's file (test T1). Do not edit it locally.
-6. **The trust root lives only in `wp-config.php`.** Do not add admin fields, options or REST routes that change keys, the secret or the source.
+6. **The trust root lives in code and `wp-config.php`, never in the database.** The public key `bizcity-library-2026` ships in `TOL_Config::BUILTIN_TRUSTED_KEYS`; `BOL_TRUSTED_KEYS` replaces it. Do not add admin fields, options or REST routes that change keys, the secret or the source. A key change is a new plugin release. Never put a private key in this repo. <!-- [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 -->
 7. **No unsigned data on production** (ADR-0004 decision 4). Do not weaken the check in `TOL_Config::allow_unsigned()`.
 8. **Uninstall keeps data** unless `BOL_UNINSTALL_DROP` is set.
 9. **Comments are opinion, not data.** Never use WordPress comments in metrics, evidence or anything an agent reads.
