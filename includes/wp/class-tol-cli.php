@@ -10,6 +10,10 @@
  *   wp tol export <tệp> [--force]   sao lưu sổ (bizcity_library_backup@1)
  *   wp tol import <tệp>       khôi phục CHỈ THÊM, kiểm băm + luật từng sự kiện, in băm projection trước / sau
  */
+/* [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07:
+ *   wp tol claims list        hồ sơ đã nhận (mã số, handle, ngày)
+ *   wp tol claims remove <N>  gỡ hồ sơ gh:N (quản trị, ví dụ theo yêu cầu người đó) — ghi nhật ký
+ */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 class TOL_CLI {
@@ -50,6 +54,18 @@ class TOL_CLI {
 		if ( empty( $args[0] ) || ! is_readable( $args[0] ) ) WP_CLI::error( 'không đọc được tệp' );
 		$r = TOL_Backup::import( file_get_contents( $args[0] ) );
 		'done' === $r['status'] ? WP_CLI::success( wp_json_encode( $r ) ) : WP_CLI::error( wp_json_encode( $r ) );
+	}
+
+	public function claims( $args ) {
+		$sub = isset( $args[0] ) ? $args[0] : 'list';
+		if ( 'list' === $sub ) { foreach ( TOL_OAuth::claims() as $id => $c ) WP_CLI::line( $id . "\t@" . $c['login'] . "\t" . gmdate( 'Y-m-d', (int) $c['at'] ) ); return; }
+		if ( 'remove' === $sub && isset( $args[1] ) && preg_match( '/^[0-9]{1,12}$/D', $args[1] ) ) {
+			$c = TOL_OAuth::claims(); $id = 'gh:' . $args[1];
+			if ( ! isset( $c[ $id ] ) ) WP_CLI::error( "$id chưa nhận hồ sơ" );
+			unset( $c[ $id ] ); update_option( TOL_OAuth::OPTION, $c, false ); TOL_Store::log_moderation( 0, 0, 'unlinked-admin:' . $id );
+			WP_CLI::success( "đã gỡ $id" ); return;
+		}
+		WP_CLI::error( 'dùng: wp tol claims list | wp tol claims remove <mã số>' );
 	}
 
 	public function replay() {

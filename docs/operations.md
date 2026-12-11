@@ -40,6 +40,7 @@ CPT posts (`bol_library`, `bol_asset`, `bol_release`) are a projection. A post t
 | `/tracking-open-library/<library>/` | Library (`bol_library`) |
 | `/tracking-open-library/<library>/<asset>/` | Asset (`bol_asset`). Pages exist for assets that changed and for assets reused by another repo. |
 | `/tracking-open-library/contributors/<id>/` | Contributor (`bol_contributor`, numeric GitHub id) |
+| `/tracking-open-library/claim/?intent=claim\|unlink` | Starts a GitHub sign-in to claim or unlink a contributor page; the callback is `/tracking-open-library/claim/callback/`. <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 --> |
 | `/developers/` (a page with `[bizcity_open_library]`) | Public API per release |
 
 After updating the plugin, the rewrite rules and tables upgrade on the next request. If a URL returns 404, run `wp rewrite flush`.
@@ -67,6 +68,14 @@ After updating the plugin, the rewrite rules and tables upgrade on the next requ
   - It ends with a refresh and prints `same: true` when the projection hash equals the backup's.
   - After restoring to a new site, run `wp tol sync` to fetch the current generation.
 - **Queue retention**: `done` and `ignored` rows lose their body at once and are deleted after 30 days. Quarantined, rejected and failed rows are kept.
+
+## Claims and runtime counts
+
+<!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 -->
+- `wp tol claims list` prints claimed pages (`gh:<id>`, @handle, date). `wp tol claims remove <id>` unlinks one, for example when the person asks by email; both the claim and the removal go to the moderation log.
+- A claim only changes display (avatar, @handle, badge). Evidence and rankings still use the numeric id.
+- To turn claiming off, remove `BOL_GITHUB_CLIENT_ID` from `wp-config.php`. Existing claims stay until removed.
+- Runtime counts come only from `library/_runtime/summary.json` in the verified generation. Apps send their monthly files by PR to bizcity-platform; this site never accepts counts directly. A malformed summary is ignored as a whole and pages show "not measured".
 
 ## Incident runbook
 

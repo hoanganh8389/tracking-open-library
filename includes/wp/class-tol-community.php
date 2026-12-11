@@ -42,10 +42,26 @@ class TOL_Community {
 		return preg_match( '/^gh:([0-9]{1,12})$/D', $id, $m ) ? home_url( '/' . TOL_Projection::BASE . '/contributors/' . $m[1] . '/' ) : '';
 	}
 
+	/** [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — người đã nhận hồ sơ (R-LA-23): hiện @handle + huy hiệu; KHÔNG đổi thứ hạng (R-LA-24). */
 	public static function person_link( $id ) {
 		$u = self::person_url( $id );
-		$t = '#' . substr( $id, 3 );
-		return $u ? '<a href="' . esc_url( $u ) . '">' . esc_html( $t ) . '</a>' : esc_html( $id );
+		$cl = class_exists( 'TOL_OAuth' ) ? TOL_OAuth::claim( $id ) : null;
+		$t = $cl ? '@' . $cl['login'] : '#' . substr( $id, 3 );
+		$badge = $cl ? ' <span class="bol-ok" title="đã nhận hồ sơ qua GitHub — không ảnh hưởng thứ hạng">✓</span>' : '';
+		return ( $u ? '<a href="' . esc_url( $u ) . '">' . esc_html( $t ) . '</a>' : esc_html( $id ) ) . $badge;
+	}
+
+	/** [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — số đếm runtime tự nguyện (library/_runtime/summary.json, bol_runtime@1). null = chưa có / sai khuôn. */
+	public static function runtime() {
+		static $s = false;
+		if ( false === $s ) $s = TOL_Runtime::parse( TOL_Store::file( 'library/_runtime/summary.json' ) );
+		return $s;
+	}
+
+	/** [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — thông báo kết quả nhận hồ sơ: chỉ chữ cố định theo mã, không phản chiếu đầu vào. */
+	public static function claim_notice() {
+		$k = isset( $_GET['tol_claim'] ) && is_string( $_GET['tol_claim'] ) ? $_GET['tol_claim'] : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		return isset( TOL_OAuth::RESULTS[ $k ] ) ? '<p class="bol-fresh">' . esc_html( TOL_OAuth::RESULTS[ $k ] ) . '</p>' : '';
 	}
 
 	public static function asset_link( $id ) {
@@ -140,7 +156,7 @@ class TOL_Community {
 		$repo = $lib && isset( $names[ $lib ] ) ? $names[ $lib ] : '';
 		$m = self::metrics( array( 'window' => $win, 'repo' => $repo, 'kind' => $kind, 'verified' => $ver ) );
 		$url = get_permalink() ?: home_url( '/' . TOL_Projection::BASE . '/' );
-		$h = TOL_Library_Shortcode::css() . self::css() . '<div class="bol">' . self::freshness();
+		$h = TOL_Library_Shortcode::css() . self::css() . '<div class="bol">' . self::claim_notice() . self::freshness();
 		// tab cửa sổ
 		$tabs = array( 'today' => 'Hôm nay', '7d' => '7 ngày', '30d' => '30 ngày', 'all' => 'Tất cả' ); $t = array();
 		foreach ( $tabs as $k => $label ) $t[] = $k === $win ? '<strong>' . esc_html( $label ) . '</strong>' : '<a href="' . esc_url( add_query_arg( array( 'tol_window' => $k, 'tol_page' => false ), $url ) ) . '">' . esc_html( $label ) . '</a>';
@@ -155,7 +171,10 @@ class TOL_Community {
 		// bộ đếm
 		$h .= '<div class="bol-counters">';
 		foreach ( self::COUNTERS as $k => $label ) $h .= '<div><span class="bol-n">' . (int) $m['counters'][ $k ] . '</span><span class="bol-l">' . esc_html( $label ) . '</span></div>';
-		$nm = array(); foreach ( $m['not_measured'] as $k ) $nm[] = isset( self::NOT_MEASURED_LABELS[ $k ] ) ? self::NOT_MEASURED_LABELS[ $k ] : $k;
+		// [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — lượt gọi runtime: có tệp tự khai ⇒ hiện số (kèm nhãn tự khai), không ⇒ vẫn "chưa đo"
+		$rt = TOL_Runtime::board( self::runtime(), array( 'now' => time(), 'tz' => $m['tz'], 'window' => $win, 'repo' => $repo, 'limit' => 10 ) );
+		if ( $rt['measured'] ) $h .= '<div><span class="bol-n">' . (int) $rt['calls'] . '</span><span class="bol-l">' . esc_html( 'Lượt gọi runtime (tự khai, ' . (int) $rt['consumers'] . ' repo báo)' ) . '</span></div>';
+		$nm = array(); foreach ( $m['not_measured'] as $k ) { if ( 'runtime_calls' === $k && $rt['measured'] ) continue; $nm[] = isset( self::NOT_MEASURED_LABELS[ $k ] ) ? self::NOT_MEASURED_LABELS[ $k ] : $k; }
 		$h .= '</div><p class="bol-meta">Chưa đo (không phải 0): ' . esc_html( implode( ', ', $nm ) ) . '.</p>';
 		// xếp hạng theo hạng mục
 		$rows = array(); foreach ( $m['reused'] as $r ) $rows[] = array( self::asset_link( $r['id'] ), (int) $r['repos'], (int) $r['events'], esc_html( implode( ', ', array_map( function ( $s ) use ( $names ) { $k = array_search( $s, $names, true ); return $k ? $k : $s; }, $r['consumers'] ) ) ) );
@@ -167,6 +186,13 @@ class TOL_Community {
 		foreach ( array( 'fixed' => 'Sửa lỗi nhiều nhất', 'optimized' => 'Tối ưu nhiều nhất' ) as $k => $title ) {
 			$rows = array(); foreach ( $m['improved'][ $k ] as $r ) $rows[] = array( self::asset_link( $r['id'] ), (int) $r['count'] );
 			$h .= self::board( $title, array( 'Tài sản', 'Lần (đã xác minh)' ), $rows, 'Chưa có sự kiện đã xác minh (chỉ gắn khi có regression / benchmark được kiểm).' );
+		}
+		if ( $rt['measured'] ) { // [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — bảng riêng bol_runtime@1, không trộn với bol_rank@1
+			$rows = array(); foreach ( $rt['top'] as $r ) $rows[] = array( self::asset_link( $r['id'] ), (int) $r['calls'], (int) $r['consumers'] );
+			$h .= self::board( 'Gọi nhiều nhất (runtime tự khai)', array( 'Tài sản', 'Lượt gọi', 'Repo báo' ), $rows, 'Không có lượt gọi production trong khoảng này.' );
+			$cv = array(); foreach ( $rt['coverage'] as $c ) $cv[] = $c['consumer'] . ': ' . $c['reporting'] . ( null === $c['total'] ? '' : '/' . $c['total'] ) . ' bản cài' . ( 'sampled' === $c['method'] ? ', lấy mẫu ' . round( 100 * $c['rate'] ) . ' % (không nhân lên)' : '' );
+			$oe = array(); foreach ( $rt['other_env'] as $env => $n ) $oe[] = $env . ' ' . (int) $n;
+			$h .= '<p class="bol-meta">' . esc_html( 'Runtime: số app tự khai, không xác minh, không ước toàn cục. Độ phủ — ' . ( $cv ? implode( '; ', $cv ) : 'không có' ) . '.' . ( $oe ? ' Môi trường khác (không xếp hạng): ' . implode( ', ', $oe ) . '.' : '' ) ) . '</p>';
 		}
 		$rows = array(); foreach ( $m['contributors']['author'] as $r ) $rows[] = array( self::person_link( $r['id'] ), (int) $r['verified'], (int) $r['pending'] );
 		$h .= self::board( 'Tác giả PR đã merge', array( 'Người', 'PR xác minh', 'PR chờ xác minh' ), $rows, 'Chưa có PR merge có tác giả trong khoảng này.' );

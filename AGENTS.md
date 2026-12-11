@@ -24,6 +24,11 @@ This repository is the WordPress side of the Bizcity Open Library community trac
     - Display text written by strangers (unmerged PR titles) is never shown.
     - Record new findings in `docs/security-review-c06.md`, or in a newer review file.
 
+14. **Claims change display, never evidence.** <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 -->
+    - A claim stores only `{login, at}` under `gh:<id>`. Never store the OAuth token, email, name or the avatar URL from GitHub.
+    - Never let a claim change a metric, a rank or an agent response.
+    - Runtime counts are declared data: show coverage and "declared", never scale sampled counts, never mix them into `bol_rank@1`.
+
 ## Layout
 
 | Path | Content |

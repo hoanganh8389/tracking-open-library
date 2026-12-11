@@ -7,12 +7,14 @@
 | GitHub webhook body | Nothing until the HMAC matches. After that, only the typed fields (ids, numbers, SHAs, timestamps) | `TOL_Webhook::gate` (size, HMAC over the raw body with `hash_equals`, headers), then `TOL_Rules::from_github` (R-LA-12) and `check_activity` (R-LA-1…11) |
 | `library/manifest.json` | File list, sizes, hashes. The source is proven only when the signature is `VERIFIED` | `TOL_Sync::judge`: schema, R-LM-2…6, publisher repo, no generation rollback, ed25519 signature against `BOL_TRUSTED_KEYS` |
 | Library files | Their bytes, once size and sha256 match the manifest | `TOL_Rules::check_file` (R-LM-5); files are read at `source_sha`, never at a moving branch |
+| GitHub OAuth callback <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 --> | Only the numeric id and login of the signed-in account, after state, cookie and PKCE checks | `TOL_OAuth::callback`: one-time state bound to an HttpOnly cookie, PKCE S256, token used once for `GET /user` then revoked, `profile()` keeps only `id` and `login` |
+| `library/_runtime/summary.json` | Declared counts only (`provenance: declared`), never evidence | `TOL_Runtime::parse`: closed shape, one bad row rejects the file; the platform's `library-runtime.mjs check` runs before publishing |
 | `wp-config.php` constants | Trust root (keys, secret, source) | Not editable from the admin screen |
 
 ## What the plugin never does
 
-- Write to GitHub, or call the GitHub API with a token.
-- Read PR bodies, comments, URLs or user handles. A person appears only as `gh:<numeric id>` with a role.
+- Write to GitHub, or call the GitHub API with a token, except the single `GET /user` and the token revocation of a claim the visitor started. <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 -->
+- Read PR bodies, comments or URLs. A person appears as `gh:<numeric id>` with a role; a handle and avatar appear only after that person claims the page.
 - Keep a title that contains markup, a URL, an email address, a secret pattern, control characters or bidi characters. Such titles are dropped, not "cleaned" (R-LA-6).
 - Activate an `UNSIGNED` generation on production.
 - Use `postmeta` as the event store or for de-duplication (ADR-0004).
@@ -36,6 +38,13 @@
 | Comment XSS, spam or prompt injection | Login required; HTML stripped on save and text escaped on display; no auto-links and no author URL; pingbacks refused; 2000-character and UTF-8 checks; rate limit per account and per hashed IP; every comment held for review; reports with a per-user nonce; audit log. Comments are never evidence, metrics or agent input. |
 | Prompt injection or RAG poisoning through the agent API <!-- [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 --> | Agent routes use a separate serializer (`TOL_Agent::asset`): eleven allowlisted fields rebuilt from the verified view, text cleaned again, suspected embedded instructions `withheld`, a `notice` that the content is data. Comments never reach these routes (smoke test step 13). The API is read-only and grants nothing. |
 | API abuse | Schema-validated parameters (patterns, enums, bounds) before any read; pagination caps; `BOL_API_RATE` per hashed IP; `ETag` / `304`; data cached per generation. |
+| Login CSRF / sending a victim a callback link <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 --> | State is 32 random bytes, stored hashed for 10 minutes, deleted on first use, and must match the hash of an HttpOnly `SameSite=Lax` cookie set by the same browser at start. Any mismatch answers "expired" and changes nothing. |
+| Stolen authorization code | PKCE S256: the verifier never leaves the server. The redirect URI is fixed. |
+| Token leak | Empty scope; the token lives in one local variable, is revoked with `DELETE /applications/{client_id}/token` right after `GET /user`, and is never logged or stored. |
+| Claiming someone else's page | The account claims only its own numeric id; only ids that already have a page (trusted people) can be claimed. A claim never changes rankings. |
+| Profile data injection (name, avatar URL, email) | Only `id` (integer) and `login` (`^[A-Za-z0-9-]{1,39}$`) are read; the avatar URL is built from the id. |
+| Claim endpoint abuse | 10 requests per minute per client (hashed IP); GitHub base URLs cannot be overridden on production. |
+| Inflated or malicious runtime counts | Counts are labelled declared and unverified, production only, never extrapolated; one bad row rejects the whole file; the file reaches the site only through a reviewed PR and a verified generation. |
 | Webhook flood, queue flooding <!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 --> | `429` after `BOL_WEBHOOK_FAIL_RATE` bad signatures per minute per client (IPv6 per /64), checked before the HMAC; `503` above `BOL_QUEUE_MAX` unfinished rows; finished rows drop their body and are pruned. |
 | Lost webhooks | Hourly reconcile from the GitHub API, with the same event keys, so nothing is double-counted. |
 | CPU or storage DoS through pages and REST | The live set is precomputed at refresh; the metrics cache has a bounded key space (projection hash + day + known parameters) and holds no feed; an unknown `repo` gets `404`. |

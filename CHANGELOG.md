@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.5.0] — 2026-12-11
+
+LCL-C07: voluntary runtime counts and verified GitHub profile claims (bizcity-platform standard LIBRARY-ACTIVITY 0.4.0-draft, §3c and §3d). <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 -->
+
+### Added
+- `TOL_Runtime` (`bol_runtime@1`) reads `library/_runtime/summary.json` from the verified generation.
+  - The parser is strict: one malformed row or source and the whole file is ignored, so pages show "not measured".
+  - Community page: a runtime counter and a "Most called (declared)" table. Only `production` counts; ranked by calls ↓, reporting repos ↓, asset id ↑. Coverage and sampling are shown, and sampled counts are never scaled up. Other environments are listed apart and not ranked.
+  - Asset page: declared production calls in the last 30 days and all time.
+  - REST `metrics` gains a `runtime` block; `runtime_calls` leaves `not_measured` once a summary exists.
+- `TOL_OAuth`: a contributor who already has a page can claim it with GitHub OAuth at `/tracking-open-library/claim/`.
+  - One-time state (64 hex) bound to an HttpOnly cookie, PKCE S256, empty scope, `allow_signup=false`.
+  - The token is used for one `GET /user`, then revoked and dropped. Only `{login, at}` is stored, in the option `tol_claims`.
+  - The page shows the avatar (built from the numeric id), the @handle and a badge. Rankings do not change (`bol_rank@1`).
+  - Unlink by signing in again with `intent=unlink`, or with `wp tol claims remove <id>`.
+  - At most 10 claim requests per minute per client.
+- `wp tol claims list` and `wp tol claims remove <id>`.
+- Test T12.
+
+### Changed
+- Rewrite rules are flushed once after a plugin update (option `tol_rules_version`).
+- With `BOL_UNINSTALL_DROP`, uninstall also removes `tol_claims`, `tol_rules_version` and the claim transients.
+
+### Fixed (found in the smoke test)
+- Cancelling on GitHub showed a generic error. WordPress removes `$_GET['error']` during request parsing, so the callback now reads the query string.
+- A refused or empty unlink no longer redirects to a contributor page that does not exist.
+
 ## [0.4.0] — 2026-12-11
 
 LCL-C06: adversarial tests, reconcile, backup / restore, and the fixes from the security review. Full record: [docs/security-review-c06.md](docs/security-review-c06.md). <!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 -->

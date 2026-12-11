@@ -259,6 +259,9 @@ class TOL_Rest {
 		$bad = self::known_repo( $r ); if ( $bad ) return $bad;
 		$m = TOL_Community::metrics( array( 'window' => $r['window'], 'repo' => (string) $r['repo'] ) );
 		unset( $m['feed'] );
+		// [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — runtime tự khai (bol_runtime@1), khối riêng; measured false ⇒ "chưa đo"
+		$m['runtime'] = TOL_Runtime::board( TOL_Community::runtime(), array( 'now' => time(), 'tz' => TOL_Config::display_tz(), 'window' => $r['window'], 'repo' => (string) $r['repo'], 'limit' => 10 ) );
+		if ( $m['runtime']['measured'] ) $m['not_measured'] = array_values( array_diff( $m['not_measured'], array( 'runtime_calls' ) ) );
 		return array( 'data' => $m );
 	}
 

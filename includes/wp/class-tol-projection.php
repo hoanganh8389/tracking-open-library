@@ -28,11 +28,14 @@ class TOL_Projection {
 		register_post_type( 'bol_asset', array_merge( $common, array( 'label' => 'Tài sản thư viện', 'public' => true, 'publicly_queryable' => true, 'query_var' => 'bol_asset', 'supports' => array( 'title', 'comments' ) ) ) );
 		register_post_type( 'bol_release', array_merge( $common, array( 'label' => 'Bản phát hành thư viện' ) ) );
 		register_post_type( 'bol_contributor', array_merge( $common, array( 'label' => 'Người đóng góp thư viện', 'public' => true, 'publicly_queryable' => true, 'query_var' => 'bol_contributor' ) ) );
+		TOL_OAuth::register(); // [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — luật /claim/ phải đứng trước luật tài sản <library>/<asset>
 		add_rewrite_rule( '^' . self::BASE . '/contributors/([0-9]{1,12})/?$', 'index.php?bol_contributor=gh-$matches[1]', 'top' ); // trước luật tài sản
 		// /tracking-open-library/<library>/<asset>/ — bài bol_asset có post_name "<library>-<asset>" (WP gộp "--" nên dùng một gạch; thư viện lấy từ meta _tol_library)
 		add_rewrite_rule( '^' . self::BASE . '/([a-z0-9-]+)/([a-z0-9-]+)/?$', 'index.php?bol_asset=$matches[1]-$matches[2]', 'top' );
 		add_filter( 'post_type_link', array( __CLASS__, 'link' ), 10, 2 );
 		add_filter( 'the_content', array( __CLASS__, 'content' ) );
+		// [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — tiêu đề trang người đóng góp đã nhận hồ sơ: @handle
+		add_filter( 'the_title', function ( $t, $id = 0 ) { $p = $id ? get_post( $id ) : null; if ( $p && 'bol_contributor' === $p->post_type && preg_match( '/^gh-([0-9]{1,12})$/D', $p->post_name, $m ) ) { $c = TOL_OAuth::claim( 'gh:' . $m[1] ); if ( $c ) return '@' . $c['login']; } return $t; }, 10, 2 );
 		// [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — trang người đóng góp: noindex (rà bảo mật — chặn dùng trang làm mồi SEO bằng PR rác)
 		add_filter( 'wp_robots', function ( $r ) { if ( is_singular( 'bol_contributor' ) ) { $r['noindex'] = true; $r['nofollow'] = true; } return $r; } );
 	}
@@ -227,6 +230,14 @@ class TOL_Projection {
 			foreach ( $d->reuse->consumers as $slug ) { $k = array_search( $slug, $names, true ); $c[] = $k ? '<a href="' . esc_url( home_url( '/' . self::BASE . '/' . $k . '/' ) ) . '">' . esc_html( $k ) . '</a>' : esc_html( $slug ); }
 			$h .= '<p class="bol-meta">Được dùng lại ở: ' . implode( ', ', $c ) . ( $d->reuse->verified ? ' (dùng lại tĩnh đã phân giải)' : ' (chỉ quan sát, chưa xác minh)' ) . '</p>';
 		}
+		// [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — lượt gọi runtime tự khai của tài sản này (production, 30 ngày / toàn bộ); không có tệp ⇒ "chưa đo"
+		$rs = TOL_Community::runtime(); $tz = TOL_Config::display_tz();
+		if ( TOL_Runtime::measured( $rs ) ) {
+			$a30 = TOL_Runtime::board( $rs, array( 'now' => time(), 'tz' => $tz, 'window' => '30d', 'asset' => $d->id ) ); $all = TOL_Runtime::board( $rs, array( 'now' => time(), 'tz' => $tz, 'window' => 'all', 'asset' => $d->id ) );
+			$h .= '<p class="bol-meta">Lượt gọi runtime (tự khai, production): ' . (int) $a30['calls'] . ' trong 30 ngày · ' . (int) $all['calls'] . ' từ trước tới nay · ' . (int) $all['consumers'] . ' repo báo. Không xác minh, không ước toàn cục.</p>';
+		} else {
+			$h .= '<p class="bol-meta">Lượt gọi runtime: <em class="bol-unk">chưa đo</em> (chưa app nào gửi số tự nguyện).</p>';
+		}
 		$h .= '<p class="bol-meta">Người đóng góp theo tài sản: <em class="bol-unk">chưa đo</em> (sự kiện tài sản chưa gắn người; xem tác giả PR ở dòng thời gian).</p>';
 		$h .= '<h3>Dòng thời gian</h3>' . self::events_table( TOL_Metrics::timeline( self::live_events(), $d->id ) );
 		return $h . '<p class="bol-meta">Bình luận bên dưới là ý kiến cộng đồng, được duyệt trước khi hiện; không phải bằng chứng và không bao giờ vào dữ liệu cho agent.</p></div>';
@@ -234,8 +245,15 @@ class TOL_Projection {
 
 	public static function render_contributor( $d ) {
 		$p = TOL_Metrics::person( self::live_events(), $d->id );
-		$h = '<div class="bol"><p class="bol-meta">Mã GitHub số <code>' . esc_html( substr( $d->id, 3 ) ) . '</code> · hoạt động ' . esc_html( $p['first'] ? TOL_Community::when( $p['first'] ) . ' → ' . TOL_Community::when( $p['last'] ) : '—' )
-			. '. Hồ sơ có tên / ảnh cần người đóng góp tự liên kết (chưa mở).</p>';
+		// [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — hồ sơ đã nhận (R-LA-23): ảnh dựng từ mã số, @handle, huy hiệu; nút nhận / gỡ khi đã cấu hình OAuth
+		$cl = TOL_OAuth::claim( $d->id ); $h = '<div class="bol">' . TOL_Community::claim_notice();
+		if ( $cl ) {
+			$h .= '<p class="bol-meta"><img src="' . esc_url( TOL_OAuth::avatar( $d->id ) ) . '" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer" style="vertical-align:middle;border-radius:50%"> <a href="' . esc_url( 'https://github.com/' . $cl['login'] ) . '" rel="nofollow noopener">@' . esc_html( $cl['login'] ) . '</a>'
+				. ' <span class="bol-ok">đã nhận hồ sơ qua GitHub ' . esc_html( wp_date( 'Y-m-d', $cl['at'], new DateTimeZone( TOL_Config::display_tz() ) ) ) . '</span> · không ảnh hưởng thứ hạng'
+				. ( TOL_OAuth::enabled() ? ' · <a href="' . esc_url( TOL_OAuth::start_url( 'unlink' ) ) . '" rel="nofollow">gỡ liên kết</a>' : '' ) . '</p>';
+		}
+		$h .= '<p class="bol-meta">Mã GitHub số <code>' . esc_html( substr( $d->id, 3 ) ) . '</code> · hoạt động ' . esc_html( $p['first'] ? TOL_Community::when( $p['first'] ) . ' → ' . TOL_Community::when( $p['last'] ) : '—' ) . '.'
+			. ( ! $cl && TOL_OAuth::enabled() ? ' Đây là bạn? <a href="' . esc_url( TOL_OAuth::start_url( 'claim' ) ) . '" rel="nofollow">Nhận hồ sơ bằng GitHub</a> (chỉ đọc hồ sơ công khai, không lấy email, không cần tài khoản website).' : '' ) . '</p>';
 		$sec = array( 'author' => 'Tác giả PR đã merge', 'reviewer' => 'PR đã review', 'opener' => 'PR đã mở', 'merger' => 'PR đã bấm merge (không tính là tác giả)' );
 		foreach ( $sec as $k => $title ) {
 			$rows = $p[ $k ];

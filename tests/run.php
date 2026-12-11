@@ -13,6 +13,7 @@
  *   T10 [2026-12-11 06:56 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — đối kháng: đối soát REST, lùi dần, sao lưu / khôi phục, JSON sâu, tiêu đề webhook độc, đường manifest độc
  *   T9 [2026-12-11 06:42 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — góc nhìn agent + bol_search@1 cùng kết quả với Node (vector, idempotent, đánh giá)
  *   T11 [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — sửa sau rà bảo mật: feed từ đệm = feed của compute, gộp IPv6 /64, biên nhận "a..b.json", trang người đóng góp chỉ cho người đáng tin, ẩn tiêu đề PR chưa merge
+ *   T12 [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — số đếm runtime tự khai (bol_runtime@1) + nhận hồ sơ OAuth (PKCE RFC 7636, khuôn, quyết định)
  * Chạy: php tests/run.php   (BIZCITY_PLATFORM_DIR mặc định ../bizcity-platform). Cần ext-sodium (hoặc sodium_compat) cho T2 / T4.
  */
 define( 'TOL_CLI', true );
@@ -21,12 +22,13 @@ require TOL_DIR . 'includes/core/class-tol-json.php';
 require TOL_DIR . 'includes/core/class-tol-rules.php';
 require TOL_DIR . 'includes/core/class-tol-metrics.php';
 require TOL_DIR . 'includes/core/class-tol-agent.php';
+require TOL_DIR . 'includes/core/class-tol-runtime.php'; // [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07
 define( 'ABSPATH', '/nonexistent/' ); // chỉ để nạp lớp WP có phần thuần (gate / judge); không gọi hàm WP
 require TOL_DIR . 'includes/wp/class-tol-webhook.php';
 require TOL_DIR . 'includes/wp/class-tol-sync.php';
 require TOL_DIR . 'includes/wp/class-tol-reconcile.php'; // [2026-12-11 06:56 PM Johnny Chu - Chu Hoàng Anh] LCL-C06
 require TOL_DIR . 'includes/wp/class-tol-backup.php';
-foreach ( array( 'rest', 'library-shortcode', 'projection', 'community' ) as $tol_f ) require TOL_DIR . "includes/wp/class-tol-$tol_f.php"; // [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — phần thuần cho T11
+foreach ( array( 'rest', 'library-shortcode', 'projection', 'community', 'oauth' ) as $tol_f ) require TOL_DIR . "includes/wp/class-tol-$tol_f.php"; // [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — phần thuần cho T11
 
 $P = rtrim( getenv( 'BIZCITY_PLATFORM_DIR' ) ?: dirname( TOL_DIR ) . '/bizcity-platform', '/\\' ) . '/';
 if ( ! is_dir( $P . 'schema/library-activity' ) ) { fwrite( STDERR, "không thấy bizcity-platform ở $P (đặt BIZCITY_PLATFORM_DIR)\n" ); exit( 2 ); }
@@ -394,5 +396,68 @@ if ( preg_match( TOL_Json::re( '^[a-z]+$' ), "abc\n" ) ) $bad[] = 'mẫu khuôn 
 $e1 = TOL_Json::copy( $T8[0][0] ); $e1->repo_slug .= "\n";
 if ( ! TOL_Rules::check_activity( $e1 ) ) $bad[] = 'repo_slug có \\n cuối phải bị R-LA từ chối';
 $out( 'T11 sửa sau rà bảo mật: feed đệm / IPv6 / biên nhận / người đáng tin / tiêu đề', $bad );
+
+// T12 [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — runtime tự khai + nhận hồ sơ (không cần WordPress)
+$bad = array();
+$real = $P . 'library/_runtime/summary.json';
+if ( is_file( $real ) ) { $rs = TOL_Runtime::parse( file_get_contents( $real ) ); if ( ! is_array( $rs ) ) $bad[] = 'summary.json thật của platform phải đọc được'; }
+$sum = array( 'schema_version' => TOL_Runtime::SUMMARY, 'algorithm' => TOL_Runtime::ALGO, 'provenance' => 'declared', 'retention' => 'forever', 'note' => 'x', 'columns' => TOL_Runtime::COLUMNS,
+	'sources' => array(
+		array( 'path' => 'library/_runtime/open-ketoan/2026-12.json', 'sha256' => 'sha256:a', 'consumer' => 'hoanganh8389/open-ketoan', 'period' => '2026-12', 'tz' => 'Asia/Ho_Chi_Minh', 'environment' => 'production', 'sampling' => array( 'method' => 'full', 'rate' => 1 ), 'coverage' => array( 'instances_reporting' => 2, 'instances_total' => 3, 'note' => '' ), 'collector' => array( 'name' => 'c', 'version' => '1' ) ),
+		array( 'path' => 'library/_runtime/open-kiot/2026-12.json', 'sha256' => 'sha256:b', 'consumer' => 'hoanganh8389/open-kiot', 'period' => '2026-12', 'tz' => 'Asia/Ho_Chi_Minh', 'environment' => 'production', 'sampling' => array( 'method' => 'sampled', 'rate' => 0.1 ), 'coverage' => array( 'instances_reporting' => 1, 'instances_total' => null, 'note' => '' ), 'collector' => array( 'name' => 'c', 'version' => '1' ) ),
+		array( 'path' => 'library/_runtime/open-cake/2026-12.json', 'sha256' => 'sha256:c', 'consumer' => 'hoanganh8389/open-cake', 'period' => '2026-12', 'tz' => 'Asia/Ho_Chi_Minh', 'environment' => 'test', 'sampling' => array( 'method' => 'full', 'rate' => 1 ), 'coverage' => array( 'instances_reporting' => 1, 'instances_total' => 1, 'note' => '' ), 'collector' => array( 'name' => 'c', 'version' => '1' ) ) ),
+	'rows' => array(
+		array( '2026-12-01', '@x/p#A', '1.0.0', 'hoanganh8389/open-ketoan', 'production', 100 ),
+		array( '2026-12-10', '@x/p#A', '1.0.0', 'hoanganh8389/open-kiot', 'production', 5 ),
+		array( '2026-12-11', '@x/p#B', '1.0.0', 'hoanganh8389/open-ketoan', 'production', 50 ),
+		array( '2026-12-11', '@x/p#C', '1.0.0', 'hoanganh8389/open-kiot', 'production', 50 ),
+		array( '2026-12-11', '@x/p#A', '1.0.0', 'hoanganh8389/open-cake', 'test', 999999 ) ) );
+$s = TOL_Runtime::parse( json_encode( $sum ) );
+if ( ! $s ) $bad[] = 'summary mẫu phải đọc được';
+else {
+	$o = array( 'now' => strtotime( '2026-12-11T10:00:00Z' ), 'tz' => 'Asia/Ho_Chi_Minh', 'window' => 'today' );
+	$b = TOL_Runtime::board( $s, $o );
+	if ( 100 !== $b['calls'] || 2 !== $b['consumers'] ) $bad[] = 'hôm nay: ' . json_encode( array( $b['calls'], $b['consumers'] ) );
+	if ( array( '@x/p#B', '@x/p#C' ) !== array_column( $b['top'], 'id' ) ) $bad[] = 'hoà lượt gọi ⇒ số repo ↓ rồi mã ↑ (B, C cùng 50, cùng 1 repo ⇒ B trước): ' . json_encode( $b['top'] );
+	$ba = TOL_Runtime::board( $s, array_merge( $o, array( 'window' => 'all' ) ) );
+	if ( 205 !== $ba['calls'] || '@x/p#A' !== $ba['top'][0]['id'] || 2 !== $ba['top'][0]['consumers'] ) $bad[] = 'toàn bộ: ' . json_encode( $ba['top'] );
+	if ( array( 'test' => 999999 ) !== $ba['other_env'] ) $bad[] = 'môi trường test phải tách riêng, không vào bảng';
+	$bk = TOL_Runtime::board( $s, array_merge( $o, array( 'window' => 'all', 'repo' => 'hoanganh8389/open-kiot' ) ) );
+	if ( 55 !== $bk['calls'] || 'sampled' !== $bk['coverage'][0]['method'] ) $bad[] = 'lấy mẫu: giữ đúng số báo (55), không nhân lên: ' . json_encode( $bk );
+	if ( 105 !== TOL_Runtime::board( $s, array_merge( $o, array( 'window' => 'all', 'asset' => '@x/p#A' ) ) )['calls'] ) $bad[] = 'lọc theo tài sản (A production = 100 + 5; test không tính)';
+	if ( TOL_Runtime::board( null, $o )['measured'] ) $bad[] = 'không có tệp ⇒ chưa đo (không phải 0)';
+	$e = TOL_Runtime::parse( json_encode( array_merge( $sum, array( 'sources' => array(), 'rows' => array() ) ) ) ); if ( ! $e || TOL_Runtime::measured( $e ) ) $bad[] = 'summary rỗng ⇒ đọc được, chưa đo';
+}
+// khuôn độc ⇒ bỏ cả tệp
+$evil = array(
+	'cột khác' => array( 'columns' => array( 'date', 'asset_id', 'release', 'consumer', 'environment', 'calls', 'x' ) ),
+	'âm' => array( 'rows' => array( array( '2026-12-01', '@x/p#A', '1.0.0', 'hoanganh8389/open-ketoan', 'production', -1 ) ) ),
+	'số thập phân' => array( 'rows' => array( array( '2026-12-01', '@x/p#A', '1.0.0', 'hoanganh8389/open-ketoan', 'production', 1.5 ) ) ),
+	'mã có HTML' => array( 'rows' => array( array( '2026-12-01', '<img src=x>#A', '1.0.0', 'hoanganh8389/open-ketoan', 'production', 1 ) ) ),
+	'ngày có xuống dòng' => array( 'rows' => array( array( "2026-12-01\n", '@x/p#A', '1.0.0', 'hoanganh8389/open-ketoan', 'production', 1 ) ) ),
+	'môi trường lạ' => array( 'rows' => array( array( '2026-12-01', '@x/p#A', '1.0.0', 'hoanganh8389/open-ketoan', 'prod', 1 ) ) ),
+	'dòng có khoá chữ' => array( 'rows' => array( array( 'date' => '2026-12-01', 1 => '@x/p#A', 2 => '1.0.0', 3 => 'hoanganh8389/open-ketoan', 4 => 'production', 5 => 1 ) ) ),
+	'thuật toán khác' => array( 'algorithm' => 'bol_runtime@2' ),
+);
+foreach ( $evil as $n => $p ) if ( null !== TOL_Runtime::parse( json_encode( array_merge( $sum, $p ) ) ) ) $bad[] = "summary độc ($n) phải bị bỏ";
+// OAuth thuần
+// giá trị mong đợi tính độc lập bằng Node: crypto.createHash('sha256').update(v).digest('base64url')
+if ( 'axYqnQXIzHj8vxj_gYTblDrKpSABXC0r2e7AKIbDsME' !== TOL_OAuth::challenge( 'dBjftJeZ4CVP-mJ92IGYwJy6XHoIYM8TZSFnKXmw9-cM' ) ) $bad[] = 'PKCE S256 = base64url(SHA-256) không đệm, khớp Node';
+if ( preg_match( '/[+\/=]/', TOL_OAuth::b64url( random_bytes( 64 ) ) ) ) $bad[] = 'base64url không có + / =';
+if ( ! TOL_OAuth::valid_state( str_repeat( 'a', 64 ) ) || TOL_OAuth::valid_state( str_repeat( 'a', 64 ) . "\n" ) || TOL_OAuth::valid_state( array( 'x' ) ) || TOL_OAuth::valid_state( str_repeat( 'A', 64 ) ) ) $bad[] = 'khuôn state';
+if ( TOL_OAuth::valid_code( 'a"b' ) || TOL_OAuth::valid_code( '' ) || ! TOL_OAuth::valid_code( 'abc_DEF-123' ) ) $bad[] = 'khuôn code';
+$pf = TOL_OAuth::profile( array( 'id' => 424242, 'login' => 'octo-cat', 'email' => 'x@y.z', 'avatar_url' => 'javascript:alert(1)' ) );
+if ( array( 'id' => 'gh:424242', 'login' => 'octo-cat' ) !== $pf ) $bad[] = 'hồ sơ chỉ lấy id + login: ' . json_encode( $pf );
+foreach ( array( array( 'id' => '424242', 'login' => 'a' ), array( 'id' => 1, 'login' => '<b>x</b>' ), array( 'id' => 1, 'login' => '-lead' ), array( 'id' => 1, 'login' => str_repeat( 'a', 40 ) ), array( 'id' => 0, 'login' => 'a' ), array( 'id' => 1, 'login' => "a\n" ) ) as $i => $u ) if ( null !== TOL_OAuth::profile( $u ) ) $bad[] = "hồ sơ độc $i phải bị bỏ";
+$cl = array( 'gh:7' => array( 'login' => 'seven', 'at' => 1 ) );
+list( $r1, $c1 ) = TOL_OAuth::decide( 'claim', array( 'id' => 'gh:9', 'login' => 'nine' ), array( 'gh:7' ), $cl, 100 );
+if ( 'refused' !== $r1 || $c1 !== $cl ) $bad[] = 'người chưa có trang không nhận được hồ sơ';
+list( $r2, $c2 ) = TOL_OAuth::decide( 'claim', array( 'id' => 'gh:9', 'login' => 'nine' ), array( 'gh:7', 'gh:9' ), $cl, 100 );
+if ( 'claimed' !== $r2 || array( 'login' => 'nine', 'at' => 100 ) !== $c2['gh:9'] || $c2['gh:7'] !== $cl['gh:7'] ) $bad[] = 'nhận hồ sơ: chỉ thêm mục của chính mình';
+list( $r3, $c3 ) = TOL_OAuth::decide( 'unlink', array( 'id' => 'gh:9', 'login' => 'nine' ), array(), $c2, 200 );
+if ( 'unlinked' !== $r3 || isset( $c3['gh:9'] ) || ! isset( $c3['gh:7'] ) ) $bad[] = 'gỡ: chỉ gỡ mục của chính mình, không cần còn trang';
+list( $r4 ) = TOL_OAuth::decide( 'unlink', array( 'id' => 'gh:5', 'login' => 'x' ), array(), $cl, 1 ); if ( 'nothing' !== $r4 ) $bad[] = 'gỡ khi chưa nhận';
+if ( 'https://avatars.githubusercontent.com/u/424242?s=96&v=4' !== TOL_OAuth::avatar( 'gh:424242' ) || '' !== TOL_OAuth::avatar( 'gh:1/../x' ) ) $bad[] = 'ảnh dựng từ mã số';
+$out( 'T12 runtime tự khai bol_runtime@1 + nhận hồ sơ OAuth (PKCE, khuôn, quyết định)', $bad );
 
 exit( $fail ? 1 : 0 );

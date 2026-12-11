@@ -34,6 +34,14 @@ T10 and T11 are the adversarial tests (LCL-C06): <!-- [2026-12-11 07:04 PM Johnn
 - malicious manifest paths;
 - the review fixes: cached feed equals computed feed, IPv6 /64, change-file names, trusted contributors, hidden titles, and the `D` modifier.
 
+T12 (LCL-C07) covers: <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 -->
+- runtime parsing: a valid summary, and malicious or malformed summaries that must be rejected whole;
+- the runtime board: window range, production only, ranking order, coverage, no scaling of sampled counts;
+- PKCE S256 against a value computed in Node, state / code / token patterns;
+- `profile()` keeps only `id` and `login`; the claim decision (claimed, refused, unlinked, nothing); avatar URL from the id.
+
+The C07 smoke test ran a GitHub mock (authorize, token with PKCE check, `/user` with an email and a hostile avatar URL, token revocation) next to WordPress. Results: claim, unlink, replayed state, missing cookie, wrong cookie, malformed state, cancel on GitHub, account without a page, throttle (10 then `busy`), claiming off, base URL override ignored on production; token revoked every time, no email stored; runtime board, asset page and REST `metrics.runtime` match the injected data; a summary with a markup consumer is rejected whole.
+
 The red-team smoke test on WordPress and its results are in [security-review-c06.md](security-review-c06.md).
 
 ## WordPress multisite smoke test (Docker)
