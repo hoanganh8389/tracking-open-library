@@ -103,7 +103,9 @@ class TOL_Reference_Pages {
 			$by = array();
 			foreach ( self::rows( $lib, $y['release'] ) as $r ) $by[ $r['id'] ] = $r['signature'];
 			$ch = ! empty( $y['changes']['file'] ) && TOL_Library_Shortcode::valid_rel( $y['changes']['file'] ) ? TOL_Reference::changes_by_id( TOL_Library_Shortcode::fetch( $y['changes']['file'] ) ) : array();
-			$h[] = array( 'release' => (string) $y['release'], 'by_id' => $by, 'changes' => $ch );
+			$pk = null; // [2026-12-11 11:21 PM Johnny Chu - Chu Hoàng Anh] LCL-META — gói thư viện theo dõi ở bản này (để phân biệt "không có" với "chưa theo dõi")
+			if ( isset( $y['packages'] ) && is_array( $y['packages'] ) ) { $pk = array(); foreach ( $y['packages'] as $p ) if ( is_string( $p ) && preg_match( TOL_Reference::PKG_RE, $p ) ) $pk[] = $p; }
+			$h[] = array( 'release' => (string) $y['release'], 'by_id' => $by, 'changes' => $ch, 'packages' => $pk );
 		}
 		set_transient( $k, $h, DAY_IN_SECONDS );
 		return $h;
@@ -309,7 +311,7 @@ class TOL_Reference_Pages {
 		$h .= null === $r['summary'] ? '<p class="bol-unk">Chưa có mô tả (tác giả chưa viết TSDoc). Không đoán.</p>' : '<div class="bol-desc"><p>' . nl2br( esc_html( $r['summary'] ) ) . '</p></div>';
 		if ( '' !== $r['signature'] ) $h .= '<h3>Chữ ký</h3><pre class="bol-code"><code>' . esc_html( $r['signature'] ) . '</code></pre>';
 		if ( $r['entries'] ) $h .= '<h3>Dùng</h3><pre class="bol-code"><code>' . esc_html( implode( "\n", TOL_Reference::imports( $r ) ) ) . '</code></pre>';
-		$hist = TOL_Reference::history( $r['id'], self::releases( $c['lib'] ) );
+		$hist = TOL_Reference::history( $r['id'], self::releases( $c['lib'] ), $r['entries'] ); // [2026-12-11 11:21 PM Johnny Chu - Chu Hoàng Anh] LCL-META
 		$src = TOL_Reference::source_url( $slug, (string) $e['head_sha'], $r['path'], $r['line'] );
 		$role = $r['role'] ? esc_html( $r['role'] . ( $r['role2'] ? ' +' . implode( ' ', $r['role2'] ) : '' ) ) : '<em class="bol-unk">chưa khai</em>';
 		$h .= '<h3>Thông tin</h3><table class="bol-table"><tbody>'
@@ -317,7 +319,9 @@ class TOL_Reference_Pages {
 			. '<tr><th>Gói khai báo</th><td><code>' . esc_html( $r['package'] ) . '</code>' . ( $r['entries'] && $r['entries'] !== array( $r['package'] ) ? ' · lối vào công khai: <code>' . esc_html( implode( '</code>, <code>', $r['entries'] ) ) . '</code>' : '' ) . '</td></tr>'
 			. '<tr><th>Vai</th><td>' . $role . '</td></tr><tr><th>Lớp</th><td>' . ( $r['layer'] ? esc_html( $r['layer'] ) : '<em class="bol-unk">chưa khai</em>' ) . '</td></tr>'
 			. '<tr><th>Nguồn</th><td>' . ( $src ? '<a href="' . esc_url( $src ) . '" rel="noopener"><code>' . esc_html( $r['path'] . ( $r['line'] ? ':' . $r['line'] : '' ) ) . '</code></a> @ <code>' . esc_html( substr( (string) $e['head_sha'], 0, 8 ) ) . '</code>' : '<em class="bol-unk">không rõ</em>' ) . '</td></tr>'
-			. '<tr><th>Có từ bản</th><td>' . esc_html( $hist['first'] ? $c['lib'] . ' ' . $hist['first'] : '—' ) . '</td></tr></tbody></table>';
+			. '<tr><th>Có từ bản</th><td>' . esc_html( $hist['first'] ? $c['lib'] . ' ' . $hist['first'] : '—' )
+			. ( $hist['tracked_from'] && $hist['first'] === $hist['tracked_from'] ? ' <span class="bol-unk">(thư viện bắt đầu theo dõi gói này từ bản ' . esc_html( $hist['tracked_from'] ) . '; bản trước chưa trích, không có nghĩa là chưa có)</span>' : '' ) // [2026-12-11 11:21 PM Johnny Chu - Chu Hoàng Anh] LCL-META
+			. '</td></tr></tbody></table>';
 		$h .= '<h3>Lịch sử theo bản</h3><table class="bol-table"><thead><tr><th>Bản</th><th>Có mặt</th><th>Thay đổi</th></tr></thead><tbody>';
 		$prev = null; $hr = $hist['rows'];
 		foreach ( $hr as $i => $x ) {
@@ -328,7 +332,7 @@ class TOL_Reference_Pages {
 				$notes[] = esc_html( $ch['type'] ) . ( $prs ? ' (' . implode( ', ', $prs ) . ')' : '' );
 			}
 			if ( ! $notes && $older && $x['present'] && $older['present'] && $x['signature'] !== $older['signature'] ) $notes[] = 'đổi chữ ký';
-			$h .= '<tr><td>' . esc_html( $x['release'] ) . '</td><td>' . ( $x['present'] ? 'có' : '<span class="bol-unk">không</span>' ) . '</td><td>' . ( $notes ? implode( '; ', $notes ) : '<span class="bol-unk">—</span>' ) . '</td></tr>';
+			$h .= '<tr><td>' . esc_html( $x['release'] ) . '</td><td>' . ( $x['present'] ? 'có' : ( $x['in_scope'] ? '<span class="bol-unk">không</span>' : '<span class="bol-unk">chưa theo dõi</span>' ) ) . '</td><td>' . ( $notes ? implode( '; ', $notes ) : '<span class="bol-unk">—</span>' ) . '</td></tr>';
 		}
 		$h .= '</tbody></table>';
 		$rel = TOL_Reference::same_file( $rows, $r );
