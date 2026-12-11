@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.3] — 2026-12-11
+
+### Fixed
+- Community page: the two ranking tables no longer overlap. Grid cells can shrink, tables scroll sideways, long asset ids wrap, and the narrow reading column widens as on the reference pages. <!-- [2026-12-11 11:31 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
+
 ## [0.6.2] — 2026-12-11
 
 LCL-META: the library now also tracks `@bizcity/platform`, `@bizcity/server` and `@bizcity/web-shell` (bizcity-platform generation 6). <!-- [2026-12-11 11:21 PM Johnny Chu - Chu Hoàng Anh] LCL-META -->
