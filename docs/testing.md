@@ -56,14 +56,14 @@ The red-team smoke test on WordPress and its results are in [security-review-c06
 4. Send signed `pull_request` deliveries. Expect `202 queued`, then `202 duplicate` for the same body, `409 quarantined` for the same ID with a different body, and `401` for a bad signature.
 5. Run `wp tol worker`. Export the events with `wp eval` and run `node tools/library-activity.mjs replay <file>`: the hash must equal the plugin's.
 6. On the second site, the worker waits until that site has synced, and the two sites' ledgers stay separate.
-7. Check that these return `200`: `/developers/` (shortcode), `/tracking-open-library/<library>/` and `/tracking-open-library/<library>/<asset>/`, plus a shortcode link to the asset page.
+7. Check that these return `200`: the API page (shortcode), `/tracking-open-library/<library>/` and `/tracking-open-library/<library>/<asset>/`, plus a shortcode link to the asset page.
 8. Set `WP_ENVIRONMENT_TYPE=production` and run `wp tol sync --force`. Expect it to be refused, with the active generation unchanged.
 9. Deactivate and uninstall the plugin, then confirm that `bol_events` still has its rows.
 10. Community (0.2.0):
-    - Create the pages `/tracking-open-library/` and `/developers/`. Send signed PR opened, review and merged deliveries, plus titles containing `<script>` or a URL.
+    - Create the pages `/tracking-open-library/` and `/open-library/`. Send signed PR opened, review and merged deliveries, plus titles containing `<script>` or a URL.
     - Expect contributor pages for the author, reviewer and merger. The merger's page shows "Tác giả PR đã merge (0)".
     - The XSS titles must not appear anywhere.
-    - Reused assets get canonical pages, and `/developers/` links to them.
+    - Reused assets get canonical pages, and the API page links to them.
 11. Comments, with subscribers logged in over HTTP:
     - Anonymous users get `403`, and HTML is stripped.
     - Comments are held, and a held comment is not visible to anonymous users. After approval it shows as text with no link.

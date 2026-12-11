@@ -220,7 +220,7 @@ class TOL_Community {
 		}
 		$h .= '</tbody></table>';
 		return $h . '<p class="bol-meta">Xếp hạng ' . esc_html( $m['version'] ) . ': mỗi bảng một số đo, không điểm tổng hợp; hoà ⇒ theo mã tăng dần; không tính commit / LOC / star / số function tạo mới; người merge không được tính là tác giả. '
-			. '<a href="https://github.com/hoanganh8389/tracking-open-library/blob/main/docs/ranking.md" rel="noopener">Thuật toán, mẫu số, loại trừ</a>. Dữ liệu ở <a href="' . esc_url( home_url( '/developers/' ) ) . '">/developers/</a> là API công khai theo bản phát hành.</p></div>';
+			. '<a href="https://github.com/hoanganh8389/tracking-open-library/blob/main/docs/ranking.md" rel="noopener">Thuật toán, mẫu số, loại trừ</a>. Dữ liệu ở <a href="' . esc_url( TOL_Library_Shortcode::page_url() ) . '">tra API</a> là API công khai theo bản phát hành.</p></div>';
 	}
 
 	public static function css() {

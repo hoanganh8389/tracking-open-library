@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.2] — 2026-12-11
+
+### Changed
+- The API page moves to `/open-library/`; `bizcity.vn/developers/` stays with open-hub (owner decision, updates Q-LCL-10). <!-- [2026-12-11 08:14 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 -->
+  - Links from library, asset and community pages go to the published page that holds `[bizcity_open_library]`, cached for an hour and refreshed when a page is saved.
+  - `BOL_LIBRARY_PATH` overrides the path; the fallback is `/open-library/`.
+
 ## [0.5.1] — 2026-12-11
 
 ### Changed

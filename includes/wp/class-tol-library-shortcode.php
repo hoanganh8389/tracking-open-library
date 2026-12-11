@@ -14,6 +14,23 @@ class TOL_Library_Shortcode {
 	public static function register() {
 		remove_shortcode( 'bizcity_open_library' );
 		add_shortcode( 'bizcity_open_library', array( __CLASS__, 'shortcode' ) );
+		add_action( 'save_post_page', function () { delete_transient( 'tol_libpage' ); } );
+	}
+
+	/**
+	 * [2026-12-11 08:14 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — chủ đổi Q-LCL-10: trang tra API ở /open-library/ (bizcity.vn/developers/ giữ cho open-hub).
+	 * Thứ tự: hằng BOL_LIBRARY_PATH (đường tương đối) ⇒ trang đã đăng có [bizcity_open_library] (đệm 1 giờ, xoá khi lưu trang) ⇒ /open-library/.
+	 */
+	public static function page_url() {
+		if ( defined( 'BOL_LIBRARY_PATH' ) && is_string( BOL_LIBRARY_PATH ) && preg_match( '~^/[a-z0-9/_-]{0,100}$~D', BOL_LIBRARY_PATH ) ) return home_url( BOL_LIBRARY_PATH );
+		$id = get_transient( 'tol_libpage' );
+		if ( false === $id ) {
+			global $wpdb;
+			$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status = 'publish' AND post_content LIKE %s ORDER BY ID ASC LIMIT 1", '%' . $wpdb->esc_like( '[bizcity_open_library' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			set_transient( 'tol_libpage', $id, HOUR_IN_SECONDS );
+		}
+		$u = $id ? get_permalink( (int) $id ) : '';
+		return $u ? $u : home_url( '/open-library/' );
 	}
 
 	/** Đường tương đối hợp lệ trong library/ (chặn ../, đường tuyệt đối, ký tự lạ). */
@@ -124,7 +141,7 @@ class TOL_Library_Shortcode {
 	}
 
 	public static function shortcode() {
-		$url     = get_permalink() ?: home_url( '/developers/' );
+		$url     = get_permalink() ?: self::page_url();
 		$repo    = self::arg( 'lib_repo', '/^[a-z][a-z0-9-]{1,49}$/D' );
 		$release = self::arg( 'lib_release', '/^[A-Za-z0-9._+-]{1,60}$/D' );
 		$index   = self::fetch( 'index.json' );
