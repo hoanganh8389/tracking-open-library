@@ -227,6 +227,9 @@ class TOL_Community {
 		return '<style>.bol-fresh{padding:6px 10px;background:#f0fdf4;border-left:3px solid #16a34a;font-size:14px}.bol-fresh.bol-stale{background:#fef2f2;border-color:#dc2626}'
 			. '.bol-counters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}.bol-counters div{border:1px solid #e5e7eb;border-radius:6px;padding:8px}'
 			. '.bol-n{display:block;font-size:22px;font-weight:600}.bol-l{font-size:13px;color:#4b5563}.bol-boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}'
-			. '.bol-board h3{font-size:16px;margin:12px 0 4px}.bol-ok{color:#15803d;font-size:12px}.bol .bol-unk{font-size:inherit}</style>';
+			. '.bol-board h3{font-size:16px;margin:12px 0 4px}.bol-ok{color:#15803d;font-size:12px}.bol .bol-unk{font-size:inherit}'
+			// [2026-12-11 11:31 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — trang cộng đồng vỡ trong khung đọc 760px: mở khung, ô lưới được co (min-width:0), bảng cuộn ngang, mã tài sản xuống dòng
+			. '.wp-prose:has(.bol),.entry-content:has(.bol){max-width:none}.bol-boards{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}.bol-board{min-width:0;overflow-x:auto}'
+			. '.bol-board .bol-table{font-family:inherit}.bol-board .bol-table td code{word-break:break-all;white-space:normal}.bol-board .bol-table th{white-space:nowrap;font-family:inherit}</style>';
 	}
 }
