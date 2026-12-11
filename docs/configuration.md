@@ -21,6 +21,9 @@ All settings are PHP constants in `wp-config.php`. The admin screen has no field
 | `BOL_WEBHOOK_FAIL_RATE` | `20` | Bad webhook signatures per minute per client (hashed IP, IPv6 per /64) before the webhook answers `429` without checking the HMAC. Minimum 5. <!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 --> |
 | `BOL_QUEUE_MAX` | `5000` | Unfinished queue rows (`queued` + `leased`) before new deliveries get `503 queue_full`. GitHub retries, and reconcile recovers what is lost. Minimum 100. |
 | `BOL_RECONCILE` | `true` | Hourly fetch of recent PRs from the public GitHub API to recover missed webhooks. Set `false` to turn it off. |
+| `BOL_GITHUB_CLIENT_ID` | none | Client ID of the GitHub OAuth App used to claim contributor pages. Without it (or the secret) claiming is off and no claim link is shown. <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 --> |
+| `BOL_GITHUB_CLIENT_SECRET` | none | Client secret of that OAuth App, at least 20 characters. Keep it only in `wp-config.php`. |
+| `BOL_OAUTH_GITHUB_BASE`, `BOL_OAUTH_API_BASE` | `https://github.com`, `https://api.github.com` | Test-only overrides for a GitHub mock. **Ignored when the environment is `production`.** |
 | `BOL_UNINSTALL_DROP` | `false` | Only when `true`, uninstall drops the plugin's tables, options and posts on every site. |
 
 ## Trusted keys example
@@ -39,6 +42,16 @@ define( 'BOL_ALLOW_UNSIGNED', true );
 ```
 
 Pages show an "unsigned" badge, because a checksum without a signature shows that the data is intact but not where it came from.
+
+## Claiming contributor pages (GitHub OAuth App)
+
+<!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 -->
+1. On GitHub, create an **OAuth App** (not a GitHub App) owned by the organization: *Settings → Developer settings → OAuth Apps → New*.
+2. Homepage URL: the site's home. Authorization callback URL: `https://<site>/tracking-open-library/claim/callback/` (exactly; GitHub rejects any other redirect).
+3. Put the client ID and a new client secret in `wp-config.php` as `BOL_GITHUB_CLIENT_ID` and `BOL_GITHUB_CLIENT_SECRET`.
+4. Visit any contributor page: a "Claim with GitHub" link appears for visitors.
+
+The app asks for no scopes, so GitHub shows only public profile access. The plugin never stores the token.
 
 ## Behind a proxy or CDN
 

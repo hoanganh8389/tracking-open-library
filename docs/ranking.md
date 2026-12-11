@@ -6,7 +6,7 @@ This page shows exactly how the community page (`[tracking_open_library]`) count
 
 - **One table per metric. There is no composite score.** Any future weights need the owner's approval, calibration and an audit.
 - **Never measured:** commits, lines of code, stars, the number of new functions.
-- **Unmeasured is not zero.** Metrics with no evidence source are listed as *not measured*: runtime calls, agent lookups, domain experts, docs, tests, and contributors per asset.
+- **Unmeasured is not zero.** Metrics with no evidence source are listed as *not measured*: runtime calls (until a runtime summary exists, below), agent lookups, domain experts, docs, tests, and contributors per asset.
 - **Reproducible.** Recomputing from the same ledger, algorithm version, time and timezone gives the same result. Shuffling the input changes nothing.
 
 ## Input
@@ -60,9 +60,25 @@ Ties are always broken by id, ascending.
 | Reviewers | Distinct PRs reviewed. Several reviews on one PR count once. |
 | Reuse by primary role | Verified edges grouped by the asset's primary role from the release inventory, with an **UNKNOWN** bucket. Secondary roles are not double-counted. |
 
+## Runtime calls: `bol_runtime@1`
+
+<!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 -->
+
+Source: `library/_runtime/summary.json` (`bizcity_library_runtime_summary@1`), built by bizcity-platform from monthly files that apps send by PR. Counts are **declared by the app and not verified**.
+
+- Rows are `[date, asset_id, release, consumer, environment, calls]`. A row is in the window when its date is inside `TOL_Metrics::range` for the window.
+- Only `production` rows count. Other environments are summed per environment and shown apart, never ranked.
+- "Most called": 1. calls ↓, 2. distinct reporting repos ↓, 3. asset id ↑.
+- Coverage is shown per reporting repo (instances reporting / total, full or sampled with its rate). **Sampled counts are never scaled up** and nothing is extrapolated to all installs.
+- Runtime calls are a separate table. They never feed `bol_rank@1`.
+
+## Claimed profiles
+
+A claim (GitHub OAuth) shows the avatar, @handle and a badge next to the numeric id. It changes no number and no position in any table.
+
 ## Exclusions and limits
 
-- People are numeric GitHub ids. Names and avatars need opt-in account linking, which is not built yet (LCL-C07).
+- People are numeric GitHub ids. A person who claims their page also shows an avatar and @handle (LCL-C07); ranking still uses the id.
 - Removing a reuse edge has no event type yet, so edges are only ever added.
 - Comments are **never** metrics, evidence or agent input.
 - Suspected gaming (repeated PRs, collusion) is flagged for human review, never penalized automatically. To appeal, submit a correcting event through review.

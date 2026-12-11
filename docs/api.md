@@ -15,6 +15,7 @@ Base: `https://<site>/wp-json/bizcity-library/v1/`. All routes are `GET`, public
 | `search` | `q` (required, ≤ 200 chars), `library`, `release`, `kind`, `role`, `package`, `limit` (≤ 50) | Ranked results (`bol_search@1`) with public asset records. |
 | `activity` | `window` (`today`, `7d`, `30d`, `all`), `repo` (`owner/name`, a tracked repo; otherwise `404 tol_unknown_repo`), `kind` (`pr`, `asset`, `release`, `reuse`, `other`), `verified`, `page`, `per_page` | The community activity feed: projected event fields and a source link built from the typed locator. `summary` is `null` unless the PR is merged or the event is verified. **Not for agents.** |
 | `metrics` | `window`, `repo` | Counters and rankings (`bol_rank@1`, [ranking.md](ranking.md)), without the feed. Same `repo` rule. <!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — repo lạ ⇒ 404; summary chỉ cho PR đã merge / sự kiện đã xác minh --> |
+| `metrics.runtime` <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 --> | same | Declared runtime counts (`bol_runtime@1`): `measured`, `range`, `calls`, `consumers`, `other_env`, `top` (`id`, `calls`, `consumers`), `coverage` (per reporting repo: instances, sampling). `measured: false` means no summary exists, not zero. |
 | `agent/search` | as `search` | Agent records only, plus `notice`. |
 | `agent/assets/{id}` | `library`, `release` | One agent record plus `notice`. |
 
