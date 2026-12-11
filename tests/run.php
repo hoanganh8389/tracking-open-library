@@ -532,6 +532,18 @@ if ( $w !== TOL_Library_Shortcode::unwrap( "<p><code>\n" . $w . "\n</code></p>" 
 if ( $w !== TOL_Library_Shortcode::unwrap( '<code>' . $w . '</code>' ) ) $bad[] = 'gỡ <code> trần quanh shortcode';
 if ( '<p><code>a</code></p>' . $w !== TOL_Library_Shortcode::unwrap( '<p><code>a</code></p>' . $w ) ) $bad[] = 'không đụng <code> của người soạn ở chỗ khác';
 if ( '<code>a</code>' !== TOL_Library_Shortcode::unwrap( '<code>a</code>' ) ) $bad[] = 'không có dấu mốc ⇒ không đổi';
-$out( 'T14 tra cứu kiểu Reference: dòng, tìm, lọc, import, nguồn, lịch sử, gỡ khung mã', $bad );
+// [2026-12-11 11:21 PM Johnny Chu - Chu Hoàng Anh] LCL-META — bản chưa theo dõi gói của symbol ⇒ "chưa theo dõi", không phải "không có"
+if ( ! TOL_Reference::in_scope( array( '@bizcity/platform/core/authz/engine' ), array( '@bizcity/platform' ) ) || TOL_Reference::in_scope( array( '@bizcity/platform/core/x' ), array( '@bizcity/contracts' ) ) || ! TOL_Reference::in_scope( array( 'x' ), null ) ) $bad[] = 'in_scope: gói gốc của lối vào sâu';
+$hs = array(
+	array( 'release' => '1', 'by_id' => array(), 'changes' => array(), 'packages' => array( '@b/sdk' ) ),
+	array( 'release' => '2', 'by_id' => array( '@b/plat/core/a#f' => 'f()' ), 'changes' => array(), 'packages' => array( '@b/sdk', '@b/plat' ) ),
+);
+$hh = TOL_Reference::history( '@b/plat/core/a#f', $hs, array( '@b/plat/core/a' ) );
+if ( '2' !== $hh['first'] || '2' !== $hh['tracked_from'] || false !== $hh['rows'][1]['in_scope'] || true !== $hh['rows'][0]['in_scope'] ) $bad[] = 'lịch sử: bản chưa theo dõi gói ⇒ ngoài phạm vi, tracked_from = bản đầu theo dõi';
+$hh = TOL_Reference::history( '@b/sdk#g', $hs, array( '@b/sdk' ) );
+if ( null !== $hh['tracked_from'] || true !== $hh['rows'][1]['in_scope'] ) $bad[] = 'lịch sử: gói được theo dõi từ đầu ⇒ không ghi tracked_from';
+$dr = TOL_Reference::row( array( 'id' => '@bizcity/platform/core/authz/engine#authorize', 'kind' => 'function', 'name' => 'authorize', 'package' => '@bizcity/platform', 'public' => array( 'value' => true, 'entries' => array( '@bizcity/platform/core/authz/engine' ) ) ) );
+if ( ! $dr || array( '@bizcity/platform/core/authz/engine' ) !== $dr['entries'] ) $bad[] = 'lối vào sâu (4 đoạn) phải giữ';
+$out( 'T14 tra cứu kiểu Reference: dòng, tìm, lọc, import, nguồn, lịch sử, gỡ khung mã, phạm vi theo dõi', $bad );
 
 exit( $fail ? 1 : 0 );

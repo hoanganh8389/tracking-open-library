@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.2] — 2026-12-11
+
+LCL-META: the library now also tracks `@bizcity/platform`, `@bizcity/server` and `@bizcity/web-shell` (bizcity-platform generation 6). <!-- [2026-12-11 11:21 PM Johnny Chu - Chu Hoàng Anh] LCL-META -->
+
+### Changed
+- Deep entry points such as `@bizcity/platform/core/authz/engine` are accepted (up to nine segments).
+- History: a release that did not track the symbol's package shows "chưa theo dõi" instead of "không", and "Có từ bản" says when tracking of the package started in that release.
+- Test T14 covers tracking scope and deep entry points.
+
 ## [0.6.1] — 2026-12-11
 
 ### Fixed

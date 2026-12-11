@@ -19,7 +19,7 @@ final class TOL_Reference {
 	const PER_PAGE = 100;
 	const LIB_RE   = '/^[a-z][a-z0-9-]{1,49}$/D';
 	const NAME_RE  = '/^[A-Za-z_$][A-Za-z0-9_$]{0,119}$/D';
-	const PKG_RE   = '~^@?[a-z0-9][a-z0-9._-]{0,60}(/[a-z0-9][a-z0-9._-]{0,60}){0,3}$~D';
+	const PKG_RE   = '~^@?[a-z0-9][a-z0-9._-]{0,60}(/[a-z0-9][a-z0-9._-]{0,60}){0,8}$~D'; // [2026-12-11 11:21 PM Johnny Chu - Chu Hoàng Anh] LCL-META — lối vào sâu của Platform (core/authz/engine)
 	const PATH_RE  = '~^[A-Za-z0-9_][A-Za-z0-9._/-]{0,299}$~D';
 	const ROLE_RE  = '/^[A-Z]{3}$/D';
 
@@ -116,15 +116,30 @@ final class TOL_Reference {
 	/**
 	 * Lịch sử theo bản (thuần). $releases: mảng theo thứ tự cũ ⇒ mới, mỗi phần tử array( 'release', 'by_id' => id ⇒ chữ ký, 'changes' => id ⇒ [ {type, prs[]} ] ).
 	 * Trả array( 'first' => bản đầu tiên có mặt|null, 'rows' => [ {release, present, signature, changes[]} ] mới ⇒ cũ ).
+	 * [2026-12-11 11:21 PM Johnny Chu - Chu Hoàng Anh] LCL-META — phần tử có 'packages' (gói thư viện theo dõi ở bản đó) và $entries (lối vào của symbol): bản chưa theo dõi gói nào
+	 * của symbol ⇒ in_scope = false ("ngoài phạm vi", không phải "không có"); 'tracked_from' = bản đầu tiên theo dõi, khi muộn hơn bản cũ nhất.
 	 */
-	public static function history( $id, $releases ) {
-		$first = null; $rows = array();
+	public static function history( $id, $releases, $entries = array() ) {
+		$first = null; $rows = array(); $from = null; $all = true;
 		foreach ( $releases as $y ) {
 			$present = isset( $y['by_id'][ $id ] );
+			$scope   = $present || self::in_scope( $entries, isset( $y['packages'] ) ? $y['packages'] : null );
+			if ( $scope && null === $from ) $from = $y['release'];
+			if ( ! $scope ) $all = false;
 			if ( $present && null === $first ) $first = $y['release'];
-			$rows[] = array( 'release' => $y['release'], 'present' => $present, 'signature' => $present ? $y['by_id'][ $id ] : null, 'changes' => isset( $y['changes'][ $id ] ) ? $y['changes'][ $id ] : array() );
+			$rows[] = array( 'release' => $y['release'], 'present' => $present, 'in_scope' => $scope, 'signature' => $present ? $y['by_id'][ $id ] : null, 'changes' => isset( $y['changes'][ $id ] ) ? $y['changes'][ $id ] : array() );
 		}
-		return array( 'first' => $first, 'rows' => array_reverse( $rows ) );
+		return array( 'first' => $first, 'tracked_from' => $all ? null : $from, 'rows' => array_reverse( $rows ) );
+	}
+	/** [2026-12-11 11:21 PM Johnny Chu - Chu Hoàng Anh] LCL-META — gói gốc của lối vào (`@a/b/c/d` ⇒ `@a/b`, `x/y` ⇒ `x`) có trong danh sách gói của bản; không có danh sách ⇒ coi như có. */
+	public static function in_scope( $entries, $packages ) {
+		if ( ! is_array( $packages ) ) return true;
+		foreach ( (array) $entries as $e ) {
+			$seg = explode( '/', (string) $e );
+			$root = '@' === substr( (string) $e, 0, 1 ) ? implode( '/', array_slice( $seg, 0, 2 ) ) : $seg[0];
+			if ( in_array( $root, $packages, true ) ) return true;
+		}
+		return false;
 	}
 
 	/** Biên nhận thay đổi bizcity_symbol_changes@1 ⇒ id ⇒ [ {type, prs[]} ] (chỉ loại và số PR nguyên dương). */
