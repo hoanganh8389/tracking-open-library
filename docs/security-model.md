@@ -32,6 +32,8 @@
 | SSRF through the source URL | Only `https://` on `BOL_ALLOWED_HOSTS`, through `wp_safe_remote_get`, with redirects off and a size cap. |
 | Oversized input | 8192 bytes per event (R-LA-8), `BOL_MAX_BODY` per webhook, `BOL_MAX_SYNC_BYTES` per generation. |
 | Admin CSRF | Both admin actions require `manage_options` and a nonce. |
+| Comment XSS, spam or prompt injection | Login required; HTML stripped on save and text escaped on display; no auto-links and no author URL; pingbacks refused; 2000-character and UTF-8 checks; rate limit per account and per hashed IP; every comment held for review; reports with a per-user nonce; audit log. Comments are never evidence, metrics or agent input. |
+| Ranking gaming | Only replay-filtered events count, so duplicates and conflicts are excluded. Several reviews of one PR count once. Mergers and openers are not authors. There is no composite score and no LOC, commit or star counts ([ranking.md](ranking.md)). |
 
 ## Parity
 

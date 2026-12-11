@@ -3,7 +3,7 @@
  * Plugin Name:       Tracking Open Library
  * Plugin URI:        https://github.com/hoanganh8389/tracking-open-library
  * Description:       Community tracking for the Bizcity Open Library: read-only GitHub webhook intake, verified sync from bizcity-platform, CPT projection at /tracking-open-library/ and the [bizcity_open_library] API browser for /developers/.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Johnny Chu (Chu Hoàng Anh)
@@ -16,12 +16,13 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'TOL_VERSION', '0.1.0' );
+define( 'TOL_VERSION', '0.2.0' );
 define( 'TOL_DIR', plugin_dir_path( __FILE__ ) );
 
 require_once TOL_DIR . 'includes/core/class-tol-json.php';
 require_once TOL_DIR . 'includes/core/class-tol-rules.php';
-foreach ( array( 'config', 'store', 'webhook', 'worker', 'sync', 'projection', 'library-shortcode', 'admin' ) as $tol_f ) require_once TOL_DIR . "includes/wp/class-tol-$tol_f.php";
+require_once TOL_DIR . 'includes/core/class-tol-metrics.php'; // [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04
+foreach ( array( 'config', 'store', 'webhook', 'worker', 'sync', 'projection', 'library-shortcode', 'catalog', 'community', 'moderation', 'admin' ) as $tol_f ) require_once TOL_DIR . "includes/wp/class-tol-$tol_f.php";
 unset( $tol_f );
 
 /** Kích hoạt: một site, hoặc cả mạng (cài bảng cho các site hiện có; site khác tự cài lần đầu dùng qua maybe_install). */
@@ -58,7 +59,9 @@ add_filter( 'wpmu_drop_tables', function ( $tables ) { return array_merge( $tabl
 add_action( 'init', function () {
 	TOL_Projection::register();
 	TOL_Library_Shortcode::register();
+	TOL_Community::register();   // [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04 — [tracking_open_library]
 }, 20 );
+TOL_Moderation::register();
 add_action( 'rest_api_init', array( 'TOL_Webhook', 'register' ) );
 add_action( 'tol_worker', function () { TOL_Worker::run(); } );
 add_action( 'tol_sync_cron', function () {
@@ -68,6 +71,9 @@ add_action( 'tol_sync_cron', function () {
 	if ( ! wp_next_scheduled( 'tol_sync_cron' ) ) wp_schedule_event( time() + 3600, 'hourly', 'tol_sync_cron' );
 } );
 add_action( 'admin_init', array( 'TOL_Store', 'maybe_install' ) );
+add_action( 'init', function () { // [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04 — nâng bảng (bol_moderation_log) + luật URL mới sau khi cập nhật plugin
+	if ( get_option( 'tol_db_version' ) !== TOL_Store::DB_VERSION ) { TOL_Store::install(); flush_rewrite_rules( false ); }
+}, 30 );
 if ( is_admin() ) TOL_Admin::register();
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once TOL_DIR . 'includes/wp/class-tol-cli.php';

@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.2.0] — 2026-12-11
+
+LCL-C04: community UI, asset and contributor pages, comment moderation, rankings by category with freshness.
+
+### Added
+- `[tracking_open_library]` community page:
+  - freshness bar (last successful sync, generation, signature, queue lag, STALE);
+  - Today / 7 days / 30 days / All windows in `BOL_DISPLAY_TZ`, with repo, kind and verified-only filters;
+  - counters and an activity feed with source links;
+  - library health;
+  - "not measured" list.
+- `TOL_Metrics`, ranking algorithm `bol_rank@1` (pure PHP, test T8, [docs/ranking.md](docs/ranking.md)):
+  - tables: most reused, rising, fixed and optimized (verified only), PR authors (verified / pending), reviewers, reuse by role (UNKNOWN bucket);
+  - no composite score, and the merger is never credited as the author.
+- Asset pages for reused assets too, with signature, description, role, import line, release, consumers and timeline; `/developers/` links to them.
+- Contributor pages at `/tracking-open-library/contributors/<id>/`, split by role.
+- Comment moderation on library and asset pages:
+  - login required, plain text only, everything held for review;
+  - per-account and per-IP rate limits;
+  - reports with a nonce that put a comment back on hold;
+  - `bol_moderation_log` audit table and a moderation section on the admin page.
+- `TOL_Rules::live()`, the replay filter shared by the projection and the metrics (no change in behavior; the projection hash is unchanged).
+
 ## [0.1.0] — 2026-12-11
 
 First release (bizcity-platform PHASE-005 · 32, slice LCL-C03; Q-LCL-9 and Q-LCL-10 decided 2026-12-11).

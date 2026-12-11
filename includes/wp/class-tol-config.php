@@ -16,6 +16,11 @@ class TOL_Config {
 	public static function allowed_hosts() { $h = self::c( 'BOL_ALLOWED_HOSTS', array( 'raw.githubusercontent.com' ) ); return is_array( $h ) ? $h : array_map( 'trim', explode( ',', (string) $h ) ); }
 	/** ADR-0004 quyết định 4: chỉ thế hệ VERIFIED được kích hoạt. BOL_ALLOW_UNSIGNED là lối thử cho staging khi chưa có khoá (Q-LCL-12): bị bỏ qua nếu môi trường là production (mặc định của WP). */
 	public static function allow_unsigned() { return (bool) self::c( 'BOL_ALLOW_UNSIGNED', false ) && 'production' !== wp_get_environment_type(); }
+	/** [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04 — hiển thị / xếp hạng. */
+	public static function display_tz() { $z = (string) self::c( 'BOL_DISPLAY_TZ', 'Asia/Ho_Chi_Minh' ); return in_array( $z, timezone_identifiers_list(), true ) ? $z : 'Asia/Ho_Chi_Minh'; }
+	public static function stale_after() { return max( 600, (int) self::c( 'BOL_STALE_AFTER', 7200 ) ); }
+	public static function report_hold() { return max( 1, (int) self::c( 'BOL_REPORT_HOLD', 3 ) ); }
+	public static function comment_rate() { return max( 1, (int) self::c( 'BOL_COMMENT_RATE', 5 ) ); }
 	public static function max_sync_bytes() { return (int) self::c( 'BOL_MAX_SYNC_BYTES', 32 * 1048576 ); }
 
 	/** Khoá tin cậy bizcity_library_trusted_keys@1 (chuỗi JSON trong BOL_TRUSTED_KEYS). Sai khuôn ⇒ coi như không có khoá nào. */

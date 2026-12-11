@@ -5,6 +5,8 @@
  *   bol_asset     /tracking-open-library/<library>/<asset>/    một tài sản (định danh gói#tên) — đường chuẩn dùng chung với /developers/ (Q-LCL-10)
  *   bol_release   (không có URL riêng) bản phát hành, hiện trong trang thư viện
  *   bol_contributor (đăng ký, chưa nạp — hồ sơ người đóng góp cần đồng ý riêng)
+ * [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04 — bol_asset cho cả tài sản ĐƯỢC DÙNG LẠI (chủ = thư viện có symbol trong danh mục); bol_contributor /tracking-open-library/contributors/<số>/
+ *   (mã GitHub số, không handle / email — hồ sơ có handle cần OAuth, LCL-C07); bình luận có kiểm duyệt trên bol_asset / bol_library (TOL_Moderation).
  * Không hiện trên REST (show_in_rest false), không có màn sửa (show_ui false); bài vắng mặt trong projection mới ⇒ chuyển nháp, KHÔNG xoá.
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
@@ -21,11 +23,12 @@ class TOL_Projection {
 		);
 		register_post_type( 'bol_library', array_merge( $common, array(
 			'label' => 'Thư viện (Open Library)', 'public' => true, 'publicly_queryable' => true, 'query_var' => 'bol_library',
-			'has_archive' => self::BASE, 'rewrite' => array( 'slug' => self::BASE, 'with_front' => false, 'feeds' => false, 'pages' => false ),
+			'supports' => array( 'title', 'comments' ), 'has_archive' => false, 'rewrite' => array( 'slug' => self::BASE, 'with_front' => false, 'feeds' => false, 'pages' => false ),
 		) ) );
-		register_post_type( 'bol_asset', array_merge( $common, array( 'label' => 'Tài sản thư viện', 'public' => true, 'publicly_queryable' => true, 'query_var' => 'bol_asset' ) ) );
+		register_post_type( 'bol_asset', array_merge( $common, array( 'label' => 'Tài sản thư viện', 'public' => true, 'publicly_queryable' => true, 'query_var' => 'bol_asset', 'supports' => array( 'title', 'comments' ) ) ) );
 		register_post_type( 'bol_release', array_merge( $common, array( 'label' => 'Bản phát hành thư viện' ) ) );
-		register_post_type( 'bol_contributor', array_merge( $common, array( 'label' => 'Người đóng góp thư viện' ) ) );
+		register_post_type( 'bol_contributor', array_merge( $common, array( 'label' => 'Người đóng góp thư viện', 'public' => true, 'publicly_queryable' => true, 'query_var' => 'bol_contributor' ) ) );
+		add_rewrite_rule( '^' . self::BASE . '/contributors/([0-9]{1,12})/?$', 'index.php?bol_contributor=gh-$matches[1]', 'top' ); // trước luật tài sản
 		// /tracking-open-library/<library>/<asset>/ — bài bol_asset có post_name "<library>-<asset>" (WP gộp "--" nên dùng một gạch; thư viện lấy từ meta _tol_library)
 		add_rewrite_rule( '^' . self::BASE . '/([a-z0-9-]+)/([a-z0-9-]+)/?$', 'index.php?bol_asset=$matches[1]-$matches[2]', 'top' );
 		add_filter( 'post_type_link', array( __CLASS__, 'link' ), 10, 2 );
@@ -45,6 +48,7 @@ class TOL_Projection {
 			$lib = (string) get_post_meta( $post->ID, '_tol_library', true );
 			if ( $lib && 0 === strpos( $post->post_name, $lib . '-' ) ) return home_url( '/' . self::BASE . '/' . $lib . '/' . substr( $post->post_name, strlen( $lib ) + 1 ) . '/' );
 		}
+		if ( 'bol_contributor' === $post->post_type && preg_match( '/^gh-([0-9]{1,12})$/', $post->post_name, $m ) ) return home_url( '/' . self::BASE . '/contributors/' . $m[1] . '/' );
 		return $url;
 	}
 
@@ -54,7 +58,8 @@ class TOL_Projection {
 		$a = TOL_Store::active();
 		if ( $a ) TOL_Store::set_projection_hash( $a->id, $p['hash'] );
 		update_option( 'tol_projection', array( 'hash' => $p['hash'], 'counts' => $p['counts'], 'at' => time() ), false );
-		self::upsert( $p['state'] );
+		list( $live ) = TOL_Rules::live( TOL_Store::events() );
+		self::upsert( $p['state'], $live );
 		return $p;
 	}
 
@@ -69,7 +74,8 @@ class TOL_Projection {
 	private static function put( $type, $key, $name, $title, $meta, &$seen, $lib = '' ) {
 		$seen[ $type . ':' . $key ] = true;
 		$q = get_posts( array( 'post_type' => $type, 'post_status' => 'any', 'meta_key' => '_tol_key', 'meta_value' => $key, 'numberposts' => 1, 'fields' => 'ids', 'suppress_filters' => true ) );
-		$data = array( 'post_type' => $type, 'post_status' => 'publish', 'post_title' => $title, 'post_name' => $name, 'post_content' => '', 'comment_status' => 'closed', 'ping_status' => 'closed' );
+		$open = in_array( $type, array( 'bol_asset', 'bol_library' ), true ) ? 'open' : 'closed';
+		$data = array( 'post_type' => $type, 'post_status' => 'publish', 'post_title' => $title, 'post_name' => $name, 'post_content' => '', 'comment_status' => $open, 'ping_status' => 'closed' );
 		if ( $q ) { $data['ID'] = $q[0]; $id = wp_update_post( wp_slash( $data ), true ); } else { $id = wp_insert_post( wp_slash( $data ), true ); }
 		if ( is_wp_error( $id ) ) return;
 		update_post_meta( $id, '_tol_key', $key );
@@ -77,8 +83,8 @@ class TOL_Projection {
 		update_post_meta( $id, '_tol_data', wp_slash( json_encode( $meta, TOL_Json::FLAGS ) ) );
 	}
 
-	public static function upsert( $state ) {
-		$names = self::names(); $seen = array();
+	public static function upsert( $state, $live = array() ) {
+		$names = self::names(); $seen = array(); $done = array();
 		foreach ( get_object_vars( $state->repos ) as $slug => $r ) {
 			if ( ! isset( $names[ $slug ] ) ) continue;
 			$lib = $names[ $slug ];
@@ -87,10 +93,24 @@ class TOL_Projection {
 			foreach ( get_object_vars( $r->assets ) as $id => $x ) {
 				$reuse = isset( $state->reuse->{$id} ) ? $state->reuse->{$id} : null;
 				self::put( 'bol_asset', "$slug#$id", $lib . '-' . self::asset_slug( $id ), $id, array( 'library' => $lib, 'id' => $id, 'state' => $x, 'reuse' => $reuse ), $seen, $lib );
+				$done[ $id ] = true;
 			}
 		}
+		// tài sản được dùng lại mà chủ chưa có sự kiện tài sản: chủ = thư viện có symbol trong danh mục (không đoán khi không thấy)
+		$slug_of = array_flip( $names );
+		foreach ( get_object_vars( $state->reuse ) as $id => $reuse ) {
+			if ( isset( $done[ $id ] ) ) continue;
+			$sym = TOL_Catalog::get( $id );
+			if ( ! $sym || ! isset( $slug_of[ $sym['library'] ] ) ) continue;
+			$lib = $sym['library'];
+			self::put( 'bol_asset', $slug_of[ $lib ] . "#$id", $lib . '-' . self::asset_slug( $id ), $id, array( 'library' => $lib, 'id' => $id, 'state' => null, 'reuse' => $reuse ), $seen, $lib );
+		}
+		foreach ( TOL_Metrics::people( $live ) as $pid ) {
+			if ( ! preg_match( '/^gh:([0-9]{1,12})$/', $pid, $m ) ) continue;
+			self::put( 'bol_contributor', $pid, 'gh-' . $m[1], 'Người đóng góp #' . $m[1], array( 'id' => $pid ), $seen );
+		}
 		// vắng mặt ⇒ nháp (không xoá: projection có thể quay lại sau khi sổ được sửa)
-		foreach ( array( 'bol_library', 'bol_release', 'bol_asset' ) as $type ) {
+		foreach ( array( 'bol_library', 'bol_release', 'bol_asset', 'bol_contributor' ) as $type ) {
 			foreach ( get_posts( array( 'post_type' => $type, 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids', 'suppress_filters' => true ) ) as $id ) {
 				if ( empty( $seen[ $type . ':' . get_post_meta( $id, '_tol_key', true ) ] ) ) wp_update_post( array( 'ID' => $id, 'post_status' => 'draft' ) );
 			}
@@ -99,47 +119,99 @@ class TOL_Projection {
 
 	public static function data( $id ) { return TOL_Json::decode( (string) get_post_meta( $id, '_tol_data', true ) ); }
 
-	private static function badge() {
-		$a = TOL_Store::active();
-		if ( ! $a ) return '<p class="bol-badge bol-stale">Chưa đồng bộ.</p>';
-		$s = 'VERIFIED' === $a->signature_state ? 'Đã ký, đã kiểm' : 'Chưa ký — chỉ kiểm nguyên vẹn, chưa chứng minh nguồn';
-		return '<p class="bol-meta">Dữ liệu thế hệ ' . (int) $a->generation . ' @ <code>' . esc_html( substr( $a->source_sha, 0, 8 ) ) . '</code> · <span class="bol-badge">' . esc_html( $s ) . '</span></p>';
+	private static function badge() { return TOL_Community::freshness(); }
+
+	private static $live = null;
+	public static function live_events() {
+		if ( null === self::$live ) list( self::$live ) = TOL_Rules::live( TOL_Store::events() );
+		return self::$live;
 	}
 
 	public static function content( $html ) {
 		$post = get_post();
-		if ( ! $post || ! in_array( $post->post_type, array( 'bol_library', 'bol_asset' ), true ) || ! in_the_loop() || ! is_main_query() ) return $html;
+		if ( ! $post || ! in_array( $post->post_type, array( 'bol_library', 'bol_asset', 'bol_contributor' ), true ) || ! in_the_loop() || ! is_main_query() ) return $html;
 		$d = self::data( $post->ID );
 		if ( ! $d ) return $html;
-		return TOL_Library_Shortcode::css() . ( 'bol_library' === $post->post_type ? self::render_library( $d ) : self::render_asset( $d ) ) . self::badge();
+		$body = 'bol_library' === $post->post_type ? self::render_library( $d ) : ( 'bol_asset' === $post->post_type ? self::render_asset( $d ) : self::render_contributor( $d ) );
+		return TOL_Library_Shortcode::css() . TOL_Community::css() . self::badge() . $body;
+	}
+
+	private static function events_table( $events, $limit = 20 ) {
+		if ( ! $events ) return '<p class="bol-unk">Chưa có sự kiện.</p>';
+		$names = TOL_Catalog::repos();
+		$h = '<table class="bol-table"><thead><tr><th>Lúc</th><th>Loại</th><th>Thư viện</th><th>Chi tiết</th><th></th></tr></thead><tbody>';
+		foreach ( array_slice( $events, 0, $limit ) as $e ) $h .= TOL_Community::event_row( $e, $names );
+		return $h . '</tbody></table>' . ( count( $events ) > $limit ? '<p class="bol-meta">' . ( count( $events ) - $limit ) . ' sự kiện cũ hơn không hiện.</p>' : '' );
 	}
 
 	public static function render_library( $d ) {
 		$r = $d->state; $h = '<div class="bol">';
 		$prs = get_object_vars( $r->prs ); $by = array( 'proposed' => 0, 'merged' => 0, 'closed_unmerged' => 0 ); $ver = 0;
 		foreach ( $prs as $p ) { $by[ $p->state ]++; if ( $p->verified ) $ver++; }
-		$h .= '<p class="bol-meta">Bản mới nhất: <strong>' . esc_html( $r->latest_release ?: '—' ) . '</strong> · PR: ' . (int) $by['merged'] . ' đã merge (' . $ver . ' xác minh) · '
+		$h .= '<p class="bol-meta"><a href="' . esc_url( 'https://github.com/' . $d->repo_slug ) . '" rel="noopener">' . esc_html( $d->repo_slug ) . '</a> · bản mới nhất: <strong>' . esc_html( $r->latest_release ?: '—' ) . '</strong> · PR: ' . (int) $by['merged'] . ' đã merge (' . $ver . ' xác minh) · '
 			. (int) $by['proposed'] . ' đang mở · ' . (int) $by['closed_unmerged'] . ' đóng không merge</p>';
+		$cv = TOL_Catalog::coverage( $d->library );
+		$h .= $cv ? '<p class="bol-meta">API công khai ' . esc_html( $cv['release'] ) . ': ' . (int) $cv['counts']['symbols'] . ' symbol · có mô tả ' . esc_html( TOL_Library_Shortcode::pct( (int) $cv['counts']['with_summary'], (int) $cv['counts']['symbols'] ) )
+			. ' · có vai ' . esc_html( TOL_Library_Shortcode::pct( (int) $cv['counts']['with_role'], (int) $cv['counts']['symbols'] ) ) . ' — <a href="' . esc_url( add_query_arg( array( 'lib_repo' => $d->library, 'lib_release' => $cv['release'] ), home_url( '/developers/' ) ) ) . '">tra API</a></p>'
+			: '<p class="bol-meta bol-unk">Chưa xuất bản API công khai (chưa đo, không phải 0).</p>';
 		if ( $r->releases ) $h .= '<p class="bol-meta">Các bản: ' . esc_html( implode( ' · ', array_reverse( $r->releases ) ) ) . '</p>';
 		$assets = get_object_vars( $r->assets );
 		if ( $assets ) {
 			ksort( $assets );
-			$h .= '<table class="bol-table"><thead><tr><th>Tài sản</th><th>Trạng thái</th><th>Đổi / sửa / tối ưu</th><th>Kiểm</th></tr></thead><tbody>';
+			$h .= '<h3>Tài sản có hoạt động</h3><table class="bol-table"><thead><tr><th>Tài sản</th><th>Trạng thái</th><th>Đổi / sửa / tối ưu</th><th>Kiểm</th></tr></thead><tbody>';
 			foreach ( $assets as $id => $a ) {
 				$h .= '<tr><td><a href="' . esc_url( self::asset_url( $d->library, $id ) ) . '"><code>' . esc_html( $id ) . '</code></a></td><td>' . esc_html( $a->status ) . '</td><td>' . (int) $a->changes . ' / ' . (int) $a->fixed . ' / ' . (int) $a->optimized
 					. '</td><td>' . ( null === $a->verified ? '—' : ( $a->verified ? 'đạt' : 'không đạt' ) ) . '</td></tr>';
 			}
 			$h .= '</tbody></table>';
 		}
-		return $h . '<p class="bol-meta"><a href="' . esc_url( home_url( '/developers/' ) ) . '">Tra API công khai ở /developers/</a></p></div>';
+		$mine = array_values( array_filter( self::live_events(), function ( $e ) use ( $d ) { return $e->repo_slug === $d->repo_slug; } ) );
+		usort( $mine, function ( $a, $b ) { return strcmp( $b->occurred_at, $a->occurred_at ) ?: strcmp( $b->event_id, $a->event_id ); } );
+		$h .= '<h3>Hoạt động gần đây</h3>' . self::events_table( $mine );
+		return $h . '<p class="bol-meta"><a href="' . esc_url( home_url( '/' . self::BASE . '/' ) ) . '">← Cộng đồng Open Library</a></p></div>';
 	}
 
 	public static function render_asset( $d ) {
-		$a = $d->state;
+		$a = $d->state; $s = TOL_Catalog::get( $d->id );
 		$h = '<div class="bol"><p><a href="' . esc_url( home_url( '/' . self::BASE . '/' . $d->library . '/' ) ) . '">← ' . esc_html( $d->library ) . '</a></p>';
-		$h .= '<p class="bol-meta">Trạng thái <strong>' . esc_html( $a->status ) . '</strong> · ' . (int) $a->changes . ' lần đổi · ' . (int) $a->fixed . ' lần sửa lỗi · ' . (int) $a->optimized . ' lần tối ưu'
+		if ( $s ) {
+			$role = $s['role'] ? esc_html( $s['role'] . ( $s['role2'] ? ' +' . implode( ' ', $s['role2'] ) : '' ) ) : '<em class="bol-unk">chưa khai</em>';
+			$h .= '<table class="bol-table"><tbody><tr><th>Loại</th><td>' . esc_html( $s['kind'] ) . '</td></tr><tr><th>Chữ ký</th><td><code class="bol-sig">' . esc_html( $s['signature'] ) . '</code></td></tr>'
+				. '<tr><th>Mô tả</th><td>' . ( $s['summary'] ? esc_html( $s['summary'] ) : '<em class="bol-unk">chưa có mô tả</em>' ) . '</td></tr><tr><th>Vai</th><td>' . $role . '</td></tr>'
+				. '<tr><th>Import</th><td><code>' . esc_html( 'import { ' . $s['name'] . " } from '" . $s['package'] . "'" ) . '</code></td></tr>'
+				. '<tr><th>Bản</th><td>' . esc_html( $d->library . ' ' . $s['release'] ) . ' — <a href="' . esc_url( add_query_arg( array( 'lib_repo' => $s['library'], 'lib_release' => $s['release'], 'lib_q' => $s['name'] ), home_url( '/developers/' ) ) ) . '">xem trong tra API</a></td></tr></tbody></table>';
+		} else {
+			$h .= '<p class="bol-meta bol-unk">Không có trong API công khai của bản phát hành mới nhất (có thể đã gỡ, hoặc chưa phát hành).</p>';
+		}
+		if ( $a ) $h .= '<p class="bol-meta">Trạng thái <strong>' . esc_html( $a->status ) . '</strong> · ' . (int) $a->changes . ' lần đổi · ' . (int) $a->fixed . ' lần sửa lỗi (xác minh) · ' . (int) $a->optimized . ' lần tối ưu (xác minh)'
 			. ( $a->last_sha ? ' · commit gần nhất <code>' . esc_html( substr( $a->last_sha, 0, 8 ) ) . '</code>' : '' ) . '</p>';
-		if ( $d->reuse && $d->reuse->consumers ) $h .= '<p class="bol-meta">Được dùng lại ở: ' . esc_html( implode( ', ', $d->reuse->consumers ) ) . ( $d->reuse->verified ? '' : ' (quan sát tĩnh, chưa xác minh)' ) . '</p>';
-		return $h . '</div>';
+		if ( $d->reuse && $d->reuse->consumers ) {
+			$names = TOL_Catalog::repos(); $c = array();
+			foreach ( $d->reuse->consumers as $slug ) { $k = array_search( $slug, $names, true ); $c[] = $k ? '<a href="' . esc_url( home_url( '/' . self::BASE . '/' . $k . '/' ) ) . '">' . esc_html( $k ) . '</a>' : esc_html( $slug ); }
+			$h .= '<p class="bol-meta">Được dùng lại ở: ' . implode( ', ', $c ) . ( $d->reuse->verified ? ' (dùng lại tĩnh đã phân giải)' : ' (chỉ quan sát, chưa xác minh)' ) . '</p>';
+		}
+		$h .= '<p class="bol-meta">Người đóng góp theo tài sản: <em class="bol-unk">chưa đo</em> (sự kiện tài sản chưa gắn người; xem tác giả PR ở dòng thời gian).</p>';
+		$h .= '<h3>Dòng thời gian</h3>' . self::events_table( TOL_Metrics::timeline( self::live_events(), $d->id ) );
+		return $h . '<p class="bol-meta">Bình luận bên dưới là ý kiến cộng đồng, được duyệt trước khi hiện; không phải bằng chứng và không bao giờ vào dữ liệu cho agent.</p></div>';
+	}
+
+	public static function render_contributor( $d ) {
+		$p = TOL_Metrics::person( self::live_events(), $d->id );
+		$h = '<div class="bol"><p class="bol-meta">Mã GitHub số <code>' . esc_html( substr( $d->id, 3 ) ) . '</code> · hoạt động ' . esc_html( $p['first'] ? TOL_Community::when( $p['first'] ) . ' → ' . TOL_Community::when( $p['last'] ) : '—' )
+			. '. Hồ sơ có tên / ảnh cần người đóng góp tự liên kết (chưa mở).</p>';
+		$sec = array( 'author' => 'Tác giả PR đã merge', 'reviewer' => 'PR đã review', 'opener' => 'PR đã mở', 'merger' => 'PR đã bấm merge (không tính là tác giả)' );
+		foreach ( $sec as $k => $title ) {
+			$rows = $p[ $k ];
+			$h .= '<h3>' . esc_html( $title ) . ' (' . count( $rows ) . ')</h3>';
+			if ( ! $rows ) { $h .= '<p class="bol-unk">Chưa có.</p>'; continue; }
+			$h .= '<table class="bol-table"><tbody>';
+			foreach ( $rows as $r ) {
+				$u = 'https://github.com/' . $r['repo'] . '/pull/' . (int) $r['pr'];
+				$h .= '<tr><td>' . esc_html( TOL_Community::when( $r['at'] ) ) . '</td><td><a href="' . esc_url( $u ) . '" rel="nofollow noopener">' . esc_html( $r['repo'] . '#' . $r['pr'] ) . '</a></td><td>' . ( $r['summary'] ? esc_html( $r['summary'] ) : '' )
+					. '</td><td>' . ( 'author' === $k ? ( $r['verified'] ? '<span class="bol-ok">đã xác minh</span>' : '<span class="bol-unk">chờ xác minh</span>' ) : '' ) . '</td></tr>';
+			}
+			$h .= '</tbody></table>';
+		}
+		return $h . '<p class="bol-meta">Chưa đo: tài liệu, test, đặc tả nghiệp vụ (chưa có nguồn bằng chứng). <a href="' . esc_url( home_url( '/' . self::BASE . '/' ) ) . '">← Cộng đồng</a></p></div>';
 	}
 }

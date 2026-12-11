@@ -5,8 +5,11 @@
 WordPress plugin that adds community tracking to the [Bizcity Open Library](https://bizcity.vn/developers/). It receives GitHub webhooks, never writes back, verifies every snapshot it syncs and shows the result as rebuildable pages.
 
 - `/developers/` lists the public API (functions, types, constants) per release. It uses the `[bizcity_open_library]` shortcode, moved here from bizcity-web.
-- `/tracking-open-library/` shows community activity per library: pull requests, releases, assets and reuse.
-- `/tracking-open-library/<library>/<asset>/` is the one canonical page per asset. Both of the pages above link to it.
+- `/tracking-open-library/` is the community page (`[tracking_open_library]`). It shows data freshness, Today / 7 days / 30 days / All tabs, filters, counters, an activity feed with source links, and rankings by category with no composite score ([docs/ranking.md](docs/ranking.md)).
+- `/tracking-open-library/<library>/` shows a library's pull requests, releases, API coverage and recent activity.
+- `/tracking-open-library/<library>/<asset>/` is the one canonical page per asset (signature, description, role, import line, where it is used, timeline). Both `/developers/` and the community page link to it.
+- `/tracking-open-library/contributors/<github-id>/` lists a contributor's work by role: author, reviewer, opener and merger. The merger is never counted as the author.
+- **Comments** on library and asset pages require login and are stored as plain text. Every comment is held for review; users can report a comment, and a set number of reports puts it back on hold. Comments are rate-limited and every moderation action goes to the audit log. Comments are never evidence and never reach agents.
 
 GitHub is the source of truth and [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) publishes the data. WordPress holds only a **projection**: the plugin can delete and rebuild it from the event ledger at any time ([ADR-0004](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/adr/ADR-0004-cpt-la-projection-so-su-kien-rieng.md)).
 
@@ -38,7 +41,7 @@ Requires WordPress 6.0+ and PHP 7.4+ (sodium is bundled with WordPress).
    ```
 
 3. Run `wp tol sync` (or use **Tools → Tracking Open Library → Sync now**).
-4. Create a page at `/developers/` with the content `[bizcity_open_library]`.
+4. Create a page at `/developers/` with the content `[bizcity_open_library]`, and a page at `/tracking-open-library/` with `[tracking_open_library]`.
 5. In GitHub, point a webhook (content type `application/json`, the same secret, events *Pull requests* and *Pull request reviews*) at `https://<site>/wp-json/bizcity-library/v1/github`.
 
 > **Signing status.** bizcity-platform does not sign `library/manifest.json` yet (open question Q-LCL-12). Under ADR-0004 a **production** site activates only `VERIFIED` generations. A staging site can accept unsigned data by setting `BOL_ALLOW_UNSIGNED` together with `WP_ENVIRONMENT_TYPE` set to `staging`; its pages then show an "unsigned" badge.
@@ -59,7 +62,7 @@ php tests/run.php          # needs bizcity-platform next to this repo, or BIZCIT
 docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFORM_DIR=/bp php:8.2-cli php /p/tests/run.php
 ```
 
-`tests/run.php` checks seven things against bizcity-platform:
+`tests/run.php` checks eight things against bizcity-platform:
 
 1. The schema is identical to the platform's copy.
 2. All 64 contract vectors pass.
@@ -68,6 +71,7 @@ docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFO
 5. Replaying the real ledger gives the Node hash.
 6. The real `library/manifest.json` gets the expected verdicts.
 7. The webhook gate handles every case correctly.
+8. Metrics and rankings (`bol_rank@1`) are correct and reproducible: VN day boundaries, the merger is not credited as the author, and duplicates, conflicts and retractions do not inflate anything.
 
 See [docs/testing.md](docs/testing.md) for the WordPress multisite smoke test.
 
@@ -77,6 +81,7 @@ See [docs/testing.md](docs/testing.md) for the WordPress multisite smoke test.
 - [Security model](docs/security-model.md): trust boundaries, what is verified, threats and responses.
 - [Operations](docs/operations.md): endpoints, data, retention, uninstall, incident runbook.
 - [Testing](docs/testing.md): parity tests and the Docker multisite smoke test.
+- [Ranking](docs/ranking.md): every counter and ranking, windows, tie-breaks, exclusions.
 - [AGENTS.md](AGENTS.md): rules for AI agents and contributors.
 
 <!-- opensilk:scoreboard:start -->

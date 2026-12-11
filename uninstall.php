@@ -8,8 +8,8 @@ if ( ! defined( 'BOL_UNINSTALL_DROP' ) || true !== BOL_UNINSTALL_DROP ) return;
 
 function tol_uninstall_site() {
 	global $wpdb;
-	foreach ( array( 'events', 'sync_queue', 'generations', 'files' ) as $t ) $wpdb->query( 'DROP TABLE IF EXISTS ' . $wpdb->prefix . 'bol_' . $t ); // phpcs:ignore
-	foreach ( array( 'tol_db_version', 'tol_last_sync', 'tol_projection' ) as $o ) delete_option( $o );
+	foreach ( array( 'events', 'sync_queue', 'generations', 'files', 'moderation_log' ) as $t ) $wpdb->query( 'DROP TABLE IF EXISTS ' . $wpdb->prefix . 'bol_' . $t ); // phpcs:ignore
+	foreach ( array( 'tol_db_version', 'tol_last_sync', 'tol_last_success', 'tol_projection' ) as $o ) delete_option( $o );
 	foreach ( array( 'bol_library', 'bol_asset', 'bol_release', 'bol_contributor' ) as $type ) {
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s", $type ) );
 		foreach ( $ids as $id ) wp_delete_post( (int) $id, true );

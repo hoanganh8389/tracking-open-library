@@ -50,6 +50,7 @@ class TOL_Sync {
 		set_transient( $lock, 1, 300 );
 		try { $r = self::run_locked( $force ); } finally { delete_transient( $lock ); }
 		update_option( 'tol_last_sync', array( 'at' => time(), 'status' => $r['status'], 'message' => $r['message'] ), false );
+		if ( in_array( $r['status'], array( 'active', 'unchanged' ), true ) ) update_option( 'tol_last_success', time(), false ); // [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04 — độ tươi công khai
 		return $r;
 	}
 

@@ -5,12 +5,13 @@
  *   bol_sync_queue   hàng đợi nạp webhook bền (khoá duy nhất delivery_id), thuê (lease) + thử lại + quarantine
  *   bol_generations  mỗi lần đồng bộ một dòng: manifest, trạng thái chữ ký, active / stale / quarantined / superseded
  *   bol_files        tệp đã kiểm sha256 của từng thế hệ (shortcode và CPT chỉ đọc từ đây — không đọc mạng khi hiển thị)
+ *   bol_moderation_log ([2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04) nhật ký kiểm duyệt bình luận: ai / thao tác / lúc nào — không chép nội dung bình luận
  * Gỡ plugin KHÔNG xoá bảng trừ khi đặt BOL_UNINSTALL_DROP (uninstall.php).
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 class TOL_Store {
-	const DB_VERSION = '1';
+	const DB_VERSION = '2';
 	const KEEP_GENERATIONS = 3;
 
 	public static function t( $name ) { global $wpdb; return $wpdb->prefix . 'bol_' . $name; }
@@ -71,6 +72,16 @@ class TOL_Store {
   body longtext NOT NULL,
   PRIMARY KEY  (generation_id,path)
 ) $c;" );
+		dbDelta( 'CREATE TABLE ' . self::t( 'moderation_log' ) . " (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  comment_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  post_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  action varchar(30) NOT NULL,
+  actor_user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  created_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY comment_id (comment_id)
+) $c;" );
 		update_option( 'tol_db_version', self::DB_VERSION, false );
 	}
 
@@ -79,7 +90,24 @@ class TOL_Store {
 		if ( get_option( 'tol_db_version' ) !== self::DB_VERSION ) self::install();
 	}
 
-	public static function tables() { return array( self::t( 'events' ), self::t( 'sync_queue' ), self::t( 'generations' ), self::t( 'files' ) ); }
+	public static function tables() { return array( self::t( 'events' ), self::t( 'sync_queue' ), self::t( 'generations' ), self::t( 'files' ), self::t( 'moderation_log' ) ); }
+
+	public static function log_moderation( $comment_id, $post_id, $action ) {
+		global $wpdb;
+		$wpdb->insert( self::t( 'moderation_log' ), array( 'comment_id' => (int) $comment_id, 'post_id' => (int) $post_id, 'action' => substr( (string) $action, 0, 30 ), 'actor_user_id' => (int) get_current_user_id(), 'created_at' => self::now() ) );
+	}
+
+	public static function recent_moderation( $n = 10 ) {
+		global $wpdb;
+		return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::t( 'moderation_log' ) . ' ORDER BY id DESC LIMIT %d', $n ) );
+	}
+
+	/** Tuổi (giây) của dòng hàng đợi cũ nhất còn chờ — độ trễ hàng đợi công khai. null = không có việc chờ. */
+	public static function queue_lag() {
+		global $wpdb;
+		$t = $wpdb->get_var( 'SELECT MIN(received_at) FROM ' . self::t( 'sync_queue' ) . " WHERE status IN ('queued','leased')" );
+		return $t ? max( 0, time() - strtotime( $t . ' UTC' ) ) : null;
+	}
 
 	public static function now() { return gmdate( 'Y-m-d H:i:s' ); }
 

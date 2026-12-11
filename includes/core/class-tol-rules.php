@@ -286,8 +286,12 @@ final class TOL_Rules {
 		return $c > 0 ? 1 : ( $c < 0 ? -1 : 0 );
 	}
 
-	/** Projection tất định — cùng thuật toán và cùng băm với `project` của bizcity-platform. */
-	public static function project( $events ) {
+	/**
+	 * [2026-12-11 05:55 PM Johnny Chu - Chu Hoàng Anh] LCL-C04 — tách bước lọc của replay (R-LA-13) để số đo / xếp hạng dùng ĐÚNG tập sự kiện mà projection dùng
+	 * (bỏ sai khuôn, khử trùng, xung đột ⇒ quarantine cả khoá, supersedes ⇒ rút lại, xếp (occurred_at, event_id)). Không đổi hành vi project().
+	 * Trả array( $live, $counts ).
+	 */
+	public static function live( $events ) {
 		$counts = array( 'events' => count( $events ), 'invalid' => 0, 'duplicates' => 0, 'conflicts' => 0, 'retracted' => 0, 'applied' => 0 );
 		$by = array();
 		foreach ( $events as $e ) {
@@ -304,6 +308,12 @@ final class TOL_Rules {
 		$live = array_values( array_filter( $ok, function ( $e ) use ( $gone ) { return ! isset( $gone[ $e->event_id ] ); } ) );
 		usort( $live, function ( $a, $b ) { return strcmp( $a->occurred_at, $b->occurred_at ) ?: strcmp( $a->event_id, $b->event_id ); } );
 		$counts['retracted'] = count( $ok ) - count( $live );
+		return array( $live, $counts );
+	}
+
+	/** Projection tất định — cùng thuật toán và cùng băm với `project` của bizcity-platform. */
+	public static function project( $events ) {
+		list( $live, $counts ) = self::live( $events );
 		$state = (object) array( 'repos' => new stdClass(), 'reuse' => new stdClass() );
 		foreach ( $live as $e ) {
 			$counts['applied']++;
