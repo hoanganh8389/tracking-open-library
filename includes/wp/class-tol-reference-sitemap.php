@@ -13,6 +13,7 @@ class TOL_Reference_Sitemap extends WP_Sitemaps_Provider {
 	private function urls() {
 		$out = array();
 		if ( ! TOL_Reference_Pages::page_id() ) return $out;
+		if ( TOL_Impact_Page::summary() ) { $out[] = TOL_Impact_Page::url( 'en' ); $out[] = TOL_Impact_Page::url( 'vi' ); } // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — trang tác động (Q-LCL-27)
 		foreach ( TOL_Reference_Pages::libs() as $lib ) {
 			$rows = TOL_Reference_Pages::rows( $lib );
 			$out[] = TOL_Reference_Pages::url_lib( $lib );

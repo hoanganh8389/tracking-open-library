@@ -175,6 +175,7 @@ class TOL_Library_Shortcode {
 		return self::wrap( self::inner() ); // [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] LCL-REF
 	}
 	private static function inner() {
+		if ( TOL_Impact_Page::lang() ) return TOL_Impact_Page::render(); // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — /open-library/impact/ (Q-LCL-27)
 		if ( TOL_Reference_Pages::current() ) return TOL_Reference_Pages::render(); // [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF
 		$url     = get_permalink() ?: self::page_url();
 		$repo    = self::arg( 'lib_repo', '/^[a-z][a-z0-9-]{1,49}$/D' );

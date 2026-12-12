@@ -25,7 +25,9 @@ final class TOL_Reference {
 
 	public static function valid_kind( $k ) { return is_string( $k ) && isset( self::KINDS[ $k ] ); }
 	public static function valid_name( $n ) { return is_string( $n ) && (bool) preg_match( self::NAME_RE, $n ); }
-	public static function valid_lib( $l ) { return is_string( $l ) && (bool) preg_match( self::LIB_RE, $l ); }
+	/** [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — R-LIM-9 (Q-LCL-27): đường dẫn của trang và mã ngôn ngữ không bao giờ là tên thư viện. */
+	const RESERVED_RE = '/^(impact|capability|intent|industry|[a-z]{2}(-[a-z]{2})?)$/D';
+	public static function valid_lib( $l ) { return is_string( $l ) && (bool) preg_match( self::LIB_RE, $l ) && ! preg_match( self::RESERVED_RE, $l ); }
 
 	private static function known( $f ) { return is_array( $f ) && isset( $f['value'], $f['source'] ) && 'unknown' !== $f['source'] && is_string( $f['value'] ) && '' !== $f['value']; }
 
