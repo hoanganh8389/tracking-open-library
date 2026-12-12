@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.1] — 2026-12-12
+
+### Changed
+- Search is now `bol_search@3`, the same rules as bizcity-platform: when two results score the same, the one whose name has fewer words you did not ask for comes first. On 24 independent questions the right function is the first result 62.5% of the time (50% before); top five is unchanged at 75%. <!-- [2026-12-12 11:52 PM Johnny Chu - Chu Hoàng Anh] LCL -->
+
 ## [0.9.0] — 2026-12-12
 
 ### Added
