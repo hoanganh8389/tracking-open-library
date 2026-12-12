@@ -65,6 +65,10 @@ The agent record never contains comments, PR or issue titles, user handles, HTML
 - Order: number of terms matched, then score, then number of repos using the asset (tie-break only, so a better match always ranks above a more popular asset), then id.
 - Measured quality: see `library/_agent/eval/report.json` in bizcity-platform (hit@1, hit@5, MRR, clean negatives, and a separate set of new questions the search is never adjusted to). `tests/run.php` T9 and the smoke test check that this plugin returns the same results as the Node reference.
 
+## PHP filter <!-- [2026-12-12 03:10 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — bol_library_status -->
+
+`apply_filters( 'bol_library_status', null )` returns `null` when there is no verified data, otherwise `array( library, release, claims => array( proven, total ), gates => array( met, total ), urls => array( library, impact, community ) )`. Use it instead of typing figures into a page.
+
 ## Caching and limits
 
 - Every `200` carries an `ETag` (hash of the body) and `Cache-Control: public, max-age=300`. Send `If-None-Match` to get `304`.
