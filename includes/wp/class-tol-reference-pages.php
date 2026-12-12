@@ -247,6 +247,7 @@ class TOL_Reference_Pages {
 				if ( count( $rows ) > 50 ) $h .= '<p class="bol-meta"><a href="' . esc_url( self::url_lib( $lib, array( 'lib_q' => $q ) ) ) . '">Xem cả ' . count( $rows ) . ' kết quả trong ' . esc_html( $lib ) . '</a></p>';
 			}
 		}
+		$h .= '<p><a href="' . esc_url( TOL_Impact_Page::url( 'vi' ) ) . '">Tác động và kiểm chứng</a>: điều thư viện đã chứng minh, điều chưa, và lượt test đứng sau.</p>'; // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27
 		$h .= '<div class="bol-cards">';
 		foreach ( $libs as $lib ) {
 			$e = self::entry( $lib ); $cn = TOL_Reference::counts( self::rows( $lib ) );
@@ -322,6 +323,7 @@ class TOL_Reference_Pages {
 			. '<tr><th>Có từ bản</th><td>' . esc_html( $hist['first'] ? $c['lib'] . ' ' . $hist['first'] : '—' )
 			. ( $hist['tracked_from'] && $hist['first'] === $hist['tracked_from'] ? ' <span class="bol-unk">(thư viện bắt đầu theo dõi gói này từ bản ' . esc_html( $hist['tracked_from'] ) . '; bản trước chưa trích, không có nghĩa là chưa có)</span>' : '' ) // [2026-12-11 11:21 PM Johnny Chu - Chu Hoàng Anh] LCL-META
 			. '</td></tr></tbody></table>';
+		$h .= TOL_Impact_Page::trust_section( $c['lib'], (string) $e['release'], $r, $slug ); // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — ba chiều tin cậy (34 §3, Q-LCL-24)
 		$h .= '<h3>Lịch sử theo bản</h3><table class="bol-table"><thead><tr><th>Bản</th><th>Có mặt</th><th>Thay đổi</th></tr></thead><tbody>';
 		$prev = null; $hr = $hist['rows'];
 		foreach ( $hr as $i => $x ) {

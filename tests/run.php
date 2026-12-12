@@ -16,6 +16,7 @@
  *   T14 [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — tra cứu kiểu Reference (dòng, tìm, lọc, import theo lối vào công khai, link nguồn ghim SHA, lịch sử theo bản)
  *   T13 [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 — khoá công khai nhúng sẵn: đúng khuôn, kiểm được manifest thật đã ký của bizcity-platform
  *   T12 [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — số đếm runtime tự khai (bol_runtime@1) + nhận hồ sơ OAuth (PKCE RFC 7636, khuôn, quyết định)
+ *   T15 [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — ma trận năng lực + bảng tác động: dữ liệu thật đọc được, số tính lại khớp, PASS giả / số giả / chữ độc bị bỏ cả tệp, ba chiều tin cậy tách nhau
  * Chạy: php tests/run.php   (BIZCITY_PLATFORM_DIR mặc định ../bizcity-platform). Cần ext-sodium (hoặc sodium_compat) cho T2 / T4.
  */
 define( 'TOL_CLI', true );
@@ -26,6 +27,7 @@ require TOL_DIR . 'includes/core/class-tol-metrics.php';
 require TOL_DIR . 'includes/core/class-tol-agent.php';
 require TOL_DIR . 'includes/core/class-tol-runtime.php'; // [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07
 require TOL_DIR . 'includes/core/class-tol-reference.php'; // [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF
+require TOL_DIR . 'includes/core/class-tol-impact.php'; // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — T15
 define( 'ABSPATH', '/nonexistent/' ); // chỉ để nạp lớp WP có phần thuần (gate / judge); không gọi hàm WP
 require TOL_DIR . 'includes/wp/class-tol-webhook.php';
 require TOL_DIR . 'includes/wp/class-tol-sync.php';
@@ -545,5 +547,75 @@ if ( null !== $hh['tracked_from'] || true !== $hh['rows'][1]['in_scope'] ) $bad[
 $dr = TOL_Reference::row( array( 'id' => '@bizcity/platform/core/authz/engine#authorize', 'kind' => 'function', 'name' => 'authorize', 'package' => '@bizcity/platform', 'public' => array( 'value' => true, 'entries' => array( '@bizcity/platform/core/authz/engine' ) ) ) );
 if ( ! $dr || array( '@bizcity/platform/core/authz/engine' ) !== $dr['entries'] ) $bad[] = 'lối vào sâu (4 đoạn) phải giữ';
 $out( 'T14 tra cứu kiểu Reference: dòng, tìm, lọc, import, nguồn, lịch sử, gỡ khung mã, phạm vi theo dõi', $bad );
+
+// T15 [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — ma trận năng lực + bảng tác động (Q-LCL-24 / 26 / 27)
+$bad = array(); $I = 'TOL_Impact';
+$sj = (string) file_get_contents( $P . 'library/_impact/summary.json' ); $S = TOL_Impact::parse_summary( $sj );
+if ( ! $S || empty( $S['libraries']['open-silk'] ) ) $bad[] = 'bảng tổng hợp thật phải đọc được';
+else {
+	$rel = $S['libraries']['open-silk']['latest']; $mj = (string) file_get_contents( $P . 'library/_impact/open-silk/' . $rel . '.json' ); $M = TOL_Impact::parse_matrix( $mj, 'open-silk', $rel ); $raw = json_decode( $mj, true );
+	if ( ! $M ) $bad[] = 'ma trận thật phải đọc được';
+	else {
+		if ( 'approved' !== $M['profile_status'] ) $bad[] = 'hồ sơ yêu cầu phải là approved';
+		if ( $M['totals']['claims'] !== array( $raw['totals']['required_claims_verified']['numerator'], $raw['totals']['required_claims_verified']['denominator'] ) ) $bad[] = 'tổng tuyên bố tính lại lệch Node';
+		if ( TOL_Impact::parse_matrix( $mj, 'open-silk', '9.9.9' ) || TOL_Impact::parse_matrix( $mj, 'open-kiot', $rel ) ) $bad[] = 'tệp của bản / thư viện khác phải bị bỏ';
+		$mut = function ( $f ) use ( $raw, $rel ) { $d = $raw; $f( $d ); return TOL_Impact::parse_matrix( json_encode( $d ), 'open-silk', $rel ); };
+		$at = null; $un = null; // [năng lực, tuyên bố] đầu tiên PASS / UNKNOWN
+		foreach ( $raw['capabilities'] as $i => $c ) foreach ( $c['claims'] as $j => $x ) { if ( ! $at && 'PASS' === $x['state'] ) $at = array( $i, $j ); if ( ! $un && 'UNKNOWN' === $x['state'] ) $un = array( $i, $j ); }
+		$dirty = null; foreach ( $raw['runs'] as $r ) if ( $r['dirty'] ) $dirty = $r['run_id'];
+		if ( ! $mut( function ( &$d ) {} ) ) $bad[] = 'vòng mã hoá lại không được làm hỏng tệp';
+		$evil = array(
+			'PASS tự khai, không test'        => function ( &$d ) use ( $un ) { $d['capabilities'][ $un[0] ]['claims'][ $un[1] ]['state'] = 'PASS'; },
+			'PASS mất test'                   => function ( &$d ) use ( $at ) { $d['capabilities'][ $at[0] ]['claims'][ $at[1] ]['tests'] = array(); },
+			'PASS từ lượt không có'           => function ( &$d ) use ( $at ) { $d['capabilities'][ $at[0] ]['claims'][ $at[1] ]['tests'][0]['run_id'] = '20261212T000000000Z-0000000000000000'; },
+			'PASS từ cây mã không sạch'       => function ( &$d ) use ( $at, $dirty ) { $d['capabilities'][ $at[0] ]['claims'][ $at[1] ]['tests'][0]['run_id'] = $dirty; },
+			'PASS từ lượt dở dang'            => function ( &$d ) { foreach ( $d['runs'] as &$r ) $r['status'] = 'TIMEOUT'; },
+			'lượt đo commit khác'             => function ( &$d ) { $d['runs'][0]['commit'] = str_repeat( 'b', 40 ); },
+			'tổng thổi phồng'                 => function ( &$d ) { $d['totals']['required_claims_verified']['numerator']++; },
+			'cổng giấu'                       => function ( &$d ) { foreach ( $d['capabilities'] as &$c ) $c['gate']['closed'] = array(); },
+			'ô PASS khi còn tuyên bố thiếu'   => function ( &$d ) use ( $un ) { $c = $d['capabilities'][ $un[0] ]['claims'][ $un[1] ]['cell']; $d['capabilities'][ $un[0] ]['cells'][ $c ]['state'] = 'PASS'; },
+			'bỏ một tuyên bố'                 => function ( &$d ) use ( $un ) { array_splice( $d['capabilities'][ $un[0] ]['claims'], $un[1], 1 ); },
+			'trạng thái lạ'                   => function ( &$d ) use ( $at ) { $d['capabilities'][ $at[0] ]['claims'][ $at[1] ]['state'] = 'VERIFIED'; },
+			'đường test có ..'                => function ( &$d ) use ( $at ) { $d['capabilities'][ $at[0] ]['claims'][ $at[1] ]['tests'][0]['file'] = 'a/../../b'; },
+			'mã tài sản độc'                  => function ( &$d ) { $d['capabilities'][0]['assets'][0] = '"><script>#x'; },
+			'mã năng lực độc'                 => function ( &$d ) { $d['capabilities'][0]['id'] = 'x" onclick='; },
+			'thiếu tiếng Việt'                => function ( &$d ) { unset( $d['capabilities'][0]['name']['vi'] ); },
+			'không áp dụng mà không có lý do' => function ( &$d ) { foreach ( $d['capabilities'] as &$c ) foreach ( $c['cells'] as &$x ) if ( 'not_applicable' === $x['need'] ) unset( $x['reason'] ); },
+			'khuôn khác'                      => function ( &$d ) { $d['schema_version'] = 'bizcity_capability_matrix@2'; },
+		);
+		foreach ( $evil as $k => $f ) if ( $mut( $f ) ) $bad[] = "ma trận phải bị bỏ: $k";
+		$cap = $M['capabilities'][0]; $ac = TOL_Impact::asset_capabilities( $M, $cap['assets'][0] );
+		if ( 1 !== count( $ac ) || $cap['id'] !== $ac[0]['id'] || TOL_Impact::asset_capabilities( $M, '@x/y#z' ) || TOL_Impact::asset_capabilities( null, $cap['assets'][0] ) ) $bad[] = 'năng lực của tài sản';
+	}
+	$sm = function ( $f ) use ( $sj ) { $d = json_decode( $sj, true ); $f( $d ); return TOL_Impact::parse_summary( json_encode( $d ) ); };
+	$ki = function ( $d, $st ) { foreach ( $d['libraries']['open-silk']['kpis'] as $i => $k ) if ( $st === $k['status'] ) return $i; };
+	$evil = array(
+		'chưa đo mà có số'         => function ( &$d ) use ( $ki ) { $d['libraries']['open-silk']['kpis'][ $ki( $d, 'UNKNOWN' ) ]['percent'] = 0; },
+		'chưa đo mà không có lý do' => function ( &$d ) use ( $ki ) { unset( $d['libraries']['open-silk']['kpis'][ $ki( $d, 'UNKNOWN' ) ]['reason'] ); },
+		'đã đo mà không có bản'    => function ( &$d ) use ( $ki ) { unset( $d['libraries']['open-silk']['kpis'][ $ki( $d, 'MEASURED' ) ]['release'] ); },
+		'tử số lớn hơn mẫu số'     => function ( &$d ) use ( $ki ) { $d['libraries']['open-silk']['kpis'][ $ki( $d, 'MEASURED' ) ]['numerator'] = 99999999; },
+		'bản độc'                  => function ( &$d ) { $d['libraries']['open-silk']['releases'][] = '../../x'; },
+		'thư viện tên impact'      => function ( &$d ) { $d['libraries']['impact'] = $d['libraries']['open-silk']; },
+		'trạng thái thí nghiệm lạ' => function ( &$d ) { $d['experiments'][0]['status'] = 'PASS'; },
+	);
+	foreach ( $evil as $k => $f ) if ( $sm( $f ) ) $bad[] = "bảng tổng hợp phải bị bỏ: $k";
+	$ks = array(); foreach ( $S['libraries']['open-silk']['kpis'] as $k ) $ks[ $k['id'] ] = $k;
+	if ( '—' !== TOL_Impact::kpi_value( $ks['productivity.tokens'], 'en' ) || 'UNKNOWN' !== $ks['productivity.tokens']['status'] ) $bad[] = 'token chưa đo phải hiện "—", không phải 0';
+}
+foreach ( array( null, '', '{', '[]', '{"schema_version":"bizcity_library_impact@1"}' ) as $j ) if ( null !== TOL_Impact::parse_summary( $j ) || null !== TOL_Impact::parse_matrix( $j, 'open-silk', '1' ) ) $bad[] = 'tệp rỗng / cụt ⇒ null';
+foreach ( array( 'impact', 'capability', 'intent', 'industry', 'vi', 'en', 'pt-br' ) as $l ) if ( TOL_Reference::valid_lib( $l ) ) $bad[] = "tên thư viện cấm: $l";
+if ( ! TOL_Reference::valid_lib( 'open-silk' ) || ! TOL_Reference::valid_lib( 'opensilk-impact' ) ) $bad[] = 'tên thư viện thường phải nhận';
+foreach ( TOL_Impact::TEXT as $k => $x ) if ( empty( $x['en'] ) || empty( $x['vi'] ) ) $bad[] = "chữ giao diện thiếu en / vi: $k";
+if ( '1.234,5' !== TOL_Impact::n( 1234.5, 'vi' ) || '1,234.5' !== TOL_Impact::n( 1234.5, 'en' ) || '3.486' !== TOL_Impact::n( 3486, 'vi' ) || '0.82' !== TOL_Impact::n( 0.82, 'en' ) || '100' !== TOL_Impact::n( 100.0, 'vi' ) ) $bad[] = 'số theo ngôn ngữ';
+if ( 'chưa có test' !== TOL_Impact::why( 'no_test', 'vi' ) || 'some_new_code' !== TOL_Impact::why( 'some_new_code', 'vi' ) ) $bad[] = 'mã lý do lạ ⇒ hiện chính mã, không đoán';
+// ba chiều: dùng nhiều không nâng kiểm chứng; chỉ quan sát / repo chủ không tính là được dùng
+$rw = array( 'kind' => 'function', 'summary' => 'a', 'role' => 'FND', 'layer' => 'platform', 'signature' => 'x()' );
+if ( 'described' !== TOL_Impact::guidance( $rw )['state'] || array( 'state' => 'declared', 'missing' => array( 'role', 'signature' ) ) !== TOL_Impact::guidance( array_merge( $rw, array( 'role' => null, 'signature' => '' ) ) ) || 'described' !== TOL_Impact::guidance( array_merge( $rw, array( 'kind' => 'type', 'signature' => '' ) ) )['state'] ) $bad[] = 'chiều hướng dẫn';
+$c1 = array( 'verified' => 2, 'proven' => true ); $c2 = array( 'verified' => 1, 'proven' => false ); $c0 = array( 'verified' => 0, 'proven' => false );
+if ( 'unknown' !== TOL_Impact::verification( array() ) || 'proven' !== TOL_Impact::verification( array( $c1 ) ) || 'partial' !== TOL_Impact::verification( array( $c1, $c0 ) ) || 'partial' !== TOL_Impact::verification( array( $c2 ) ) || 'unknown' !== TOL_Impact::verification( array( $c0 ) ) ) $bad[] = 'chiều kiểm chứng';
+$ev = function ( $repo, $state, $type = 'asset.reused' ) { return (object) array( 'event_type' => $type, 'verification_state' => $state, 'repo_slug' => $repo, 'asset_ids' => array( 'p#x' ) ); };
+$ad = TOL_Impact::adopters( array( $ev( 'o/b', 'verified' ), $ev( 'o/a', 'verified' ), $ev( 'o/a', 'verified' ), $ev( 'o/c', 'observed' ), $ev( 'o/own', 'verified' ), $ev( 'o/d', 'verified', 'asset.changed' ) ), 'p#x', 'o/own' );
+if ( array( 'o/a', 'o/b' ) !== $ad || 'widely_reused' !== TOL_Impact::adoption( $ad ) || 'reused' !== TOL_Impact::adoption( array( 'o/a' ) ) || 'none_known' !== TOL_Impact::adoption( array() ) ) $bad[] = 'chiều mức được dùng';
+$out( 'T15 ma trận năng lực, bảng tác động, ba chiều tin cậy', $bad );
 
 exit( $fail ? 1 : 0 );

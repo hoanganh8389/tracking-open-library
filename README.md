@@ -6,6 +6,7 @@ WordPress plugin that adds community tracking to the [Bizcity Open Library](http
 
 - `/open-library/` lists the public API (functions, types, constants) per release. It uses the `[bizcity_open_library]` shortcode, moved here from bizcity-web.
 - `/open-library/<library>/<kind>/<name>/` is a reference page per symbol, like developer.wordpress.org/reference: signature, import line, source link, history per release and comments. `/open-library/<library>/<kind>/` lists a kind A–Z. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
+- `/open-library/impact/` shows what the library has proven, on which release, and which test run proves it; unmeasured items say so. Vietnamese: `/open-library/vi/impact/`. <!-- [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27 -->
 - `/tracking-open-library/` is the community page (`[tracking_open_library]`). It shows data freshness, Today / 7 days / 30 days / All tabs, filters, counters, an activity feed with source links, and rankings by category with no composite score ([docs/ranking.md](docs/ranking.md)).
 - `/tracking-open-library/<library>/` shows a library's pull requests, releases, API coverage and recent activity.
 - `/tracking-open-library/<library>/<asset>/` now redirects (`301`) to the symbol page under `/open-library/`. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->

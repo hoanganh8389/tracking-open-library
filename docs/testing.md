@@ -42,6 +42,12 @@ T12 (LCL-C07) covers: <!-- [2026-12-11 07:53 PM Johnny Chu - Chu Hoàng Anh] LCL
 
 The C07 smoke test ran a GitHub mock (authorize, token with PKCE check, `/user` with an email and a hostile avatar URL, token revocation) next to WordPress. Results: claim, unlink, replayed state, missing cookie, wrong cookie, malformed state, cancel on GitHub, account without a page, throttle (10 then `busy`), claiming off, base URL override ignored on production; token revoked every time, no email stored; runtime board, asset page and REST `metrics.runtime` match the injected data; a summary with a markup consumer is rejected whole.
 
+T15 (LCL-ASSET) covers the impact data: <!-- [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — T15 -->
+- the real `library/_impact/` files parse, and the recomputed totals equal Node's;
+- 17 altered matrices and 7 altered summaries are rejected whole: invented `PASS`, proof from a dirty or unfinished run, inflated totals, hidden gates, figures on unmeasured indicators, unsafe ids and paths;
+- every interface string exists in English and Vietnamese;
+- the three trust answers stay separate, and only verified imports from other repositories count as adoption.
+
 The red-team smoke test on WordPress and its results are in [security-review-c06.md](security-review-c06.md).
 
 ## WordPress multisite smoke test (Docker)

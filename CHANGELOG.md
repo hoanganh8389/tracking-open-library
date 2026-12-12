@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.7.0] — 2026-12-12
+
+LCL-ASSET: what the library has proven, and which test run proves it (bizcity-platform PHASE-005 · 35; owner decisions Q-LCL-24, Q-LCL-26, Q-LCL-27). <!-- [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — trang tác động và kiểm chứng -->
+
+### Added
+- Public page `/open-library/impact/` (English) and `/open-library/vi/impact/` (Vietnamese), with `hreflang`, canonical URL and sitemap entries. It shows:
+  - what must be proven and what is proven, as two separate tables;
+  - every claim, with the tests and the run behind it;
+  - every imported run, including the ones that cannot be used as proof;
+  - the indicators with value, baseline, sample, release and state; anything not measured shows a reason, never zero.
+- `?lib_release=` shows the matrix of an older release (`noindex`).
+- Symbol pages have a "Tin cậy" section with three separate answers: guidance, verification, adoption. They are never added into one score.
+- `TOL_Impact` reads `library/_impact/` from the verified generation, checks the shape and **recounts every number**. A `PASS` without a passing test from a usable run, or a total that does not add up, rejects the whole file.
+
+### Changed
+- A library can no longer be called `impact`, `capability`, `intent`, `industry` or a language code: these are page paths (R-LIM-9).
+
 ## [0.6.3] — 2026-12-11
 
 ### Fixed
