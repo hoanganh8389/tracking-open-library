@@ -248,6 +248,7 @@ class TOL_Reference_Pages {
 			}
 		}
 		$h .= '<p><a href="' . esc_url( TOL_Impact_Page::url( 'vi' ) ) . '">Tác động và kiểm chứng</a>: điều thư viện đã chứng minh, điều chưa, và lượt test đứng sau.</p>'; // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27
+		if ( $n = count( TOL_Repos_Page::repos() ) ) $h .= '<p><a href="' . esc_url( TOL_Repos_Page::url( 'vi' ) ) . '">Repo của cộng đồng</a>: ' . (int) $n . ' dự án công khai xây trên OpenSilk, do chủ repo chọn liệt kê.</p>'; // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e
 		$h .= '<div class="bol-cards">';
 		foreach ( $libs as $lib ) {
 			$e = self::entry( $lib ); $cn = TOL_Reference::counts( self::rows( $lib ) );
