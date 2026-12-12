@@ -157,6 +157,12 @@ final class TOL_Impact {
 		return $out;
 	}
 
+	/** [2026-12-12 03:10 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — trạng thái gọn cho giao diện khác (menu, trang chủ) Chỉ số đã qua bộ kiểm; thiếu ma trận ⇒ null, không trả 0. */
+	public static function status( $summary, $matrix ) {
+		if ( ! $summary || ! $matrix || ! isset( $summary['libraries'][ $matrix['repo'] ] ) || $summary['libraries'][ $matrix['repo'] ]['latest'] !== $matrix['release'] ) return null;
+		return array( 'library' => $matrix['repo'], 'release' => $matrix['release'], 'claims' => $matrix['totals']['claims'], 'gates' => $matrix['totals']['gates'] );
+	}
+
 	// ── ba chiều tin cậy của một tài sản ────────────────────────────────────────────────────────
 	/** Năng lực trong ma trận có chứa tài sản: [ {id, name, verified, claims, proven, closed[]} ] (chỉ đếm ô bắt buộc). */
 	public static function asset_capabilities( $matrix, $id ) {

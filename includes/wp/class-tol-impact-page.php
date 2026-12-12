@@ -29,6 +29,7 @@ class TOL_Impact_Page {
 		add_filter( 'wp_robots', function ( $r ) { if ( self::lang() && '' !== self::release_arg() ) $r['noindex'] = true; return $r; } );
 		add_filter( 'language_attributes', function ( $a ) { $l = self::lang(); return $l ? preg_replace( '/lang="[^"]*"/', 'lang="' . $l . '"', $a ) : $a; } );
 		add_action( 'wp_head', array( __CLASS__, 'head' ), 5 );
+		add_filter( 'bol_library_status', array( __CLASS__, 'status' ) ); // [2026-12-12 03:10 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — cho theme / plugin khác đọc trạng thái đã kiểm
 	}
 
 	/** Ngôn ngữ của trang tác động đang xem, '' khi không ở tuyến này. */
@@ -57,6 +58,29 @@ class TOL_Impact_Page {
 		$k = $lib . "\n" . $release;
 		if ( ! array_key_exists( $k, $m ) ) $m[ $k ] = TOL_Impact::parse_matrix( TOL_Store::file( 'library/_impact/' . $lib . '/' . $release . '.json' ), $lib, $release );
 		return $m[ $k ];
+	}
+
+	/**
+	 * [2026-12-12 03:10 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — bộ lọc bol_library_status
+	 * apply_filters( 'bol_library_status', null ) ⇒ null khi chưa có dữ liệu đã kiểm, hoặc
+	 * array( library, release, claims [có bằng chứng, tổng], gates [đạt, tổng], urls { library, impact, community } ). Đệm theo thế hệ.
+	 */
+	public static function status() {
+		$a = TOL_Store::active();
+		if ( ! $a || ! TOL_Reference_Pages::page_id() ) return null;
+		$k = 'tol_status_' . (int) $a->id;
+		$x = get_transient( $k );
+		if ( ! is_array( $x ) ) {
+			$s = self::summary(); $x = array();
+			if ( $s && $s['libraries'] ) {
+				$lib = isset( $s['libraries']['open-silk'] ) ? 'open-silk' : key( $s['libraries'] );
+				$x = (array) TOL_Impact::status( $s, self::matrix( $lib, $s['libraries'][ $lib ]['latest'] ) );
+			}
+			set_transient( $k, $x, DAY_IN_SECONDS );
+		}
+		if ( empty( $x['library'] ) ) return null;
+		$x['urls'] = array( 'library' => TOL_Reference_Pages::base_url(), 'impact' => self::url( 'vi' ), 'community' => home_url( '/' . TOL_Projection::BASE . '/' ) );
+		return $x;
 	}
 
 	// ── dựng ────────────────────────────────────────────────────────────────────────────────────

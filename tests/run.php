@@ -616,6 +616,10 @@ if ( 'unknown' !== TOL_Impact::verification( array() ) || 'proven' !== TOL_Impac
 $ev = function ( $repo, $state, $type = 'asset.reused' ) { return (object) array( 'event_type' => $type, 'verification_state' => $state, 'repo_slug' => $repo, 'asset_ids' => array( 'p#x' ) ); };
 $ad = TOL_Impact::adopters( array( $ev( 'o/b', 'verified' ), $ev( 'o/a', 'verified' ), $ev( 'o/a', 'verified' ), $ev( 'o/c', 'observed' ), $ev( 'o/own', 'verified' ), $ev( 'o/d', 'verified', 'asset.changed' ) ), 'p#x', 'o/own' );
 if ( array( 'o/a', 'o/b' ) !== $ad || 'widely_reused' !== TOL_Impact::adoption( $ad ) || 'reused' !== TOL_Impact::adoption( array( 'o/a' ) ) || 'none_known' !== TOL_Impact::adoption( array() ) ) $bad[] = 'chiều mức được dùng';
+// [2026-12-12 03:10 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — T15: trạng thái gọn
+$sx = TOL_Impact::status( $S, $M );
+if ( ! $sx || $sx['claims'] !== $M['totals']['claims'] || $sx['release'] !== $M['release'] ) $bad[] = 'trạng thái gọn phải khớp ma trận';
+if ( TOL_Impact::status( $S, null ) || TOL_Impact::status( null, $M ) || TOL_Impact::status( $S, array_merge( $M, array( 'release' => '0.0.1' ) ) ) ) $bad[] = 'thiếu dữ liệu / bản cũ ⇒ không có trạng thái';
 $out( 'T15 ma trận năng lực, bảng tác động, ba chiều tin cậy', $bad );
 
 exit( $fail ? 1 : 0 );

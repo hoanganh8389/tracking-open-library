@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.2] — 2026-12-12
+
+### Added
+- Filter `bol_library_status`: the verified status of the latest release (claims with proof, critical gates, links) for themes and other plugins; `null` when there is no verified data. <!-- [2026-12-12 03:10 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — bol_library_status -->
+
 ## [0.7.1] — 2026-12-12
 
 ### Changed
