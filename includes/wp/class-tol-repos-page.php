@@ -60,6 +60,7 @@ class TOL_Repos_Page {
 			if ( $page < $pages ) $nav[] = '<a href="' . esc_url( add_query_arg( 'lib_page', $page + 1, self::url( $l ) ) ) . '" rel="next">›</a>';
 			$h .= '<p class="bol-meta">' . implode( ' ', $nav ) . '</p>';
 		}
+		if ( TOL_Agents_Page::rows() ) $h .= '<p><a href="' . esc_url( TOL_Agents_Page::url( $l ) ) . '">' . esc_html( TOL_Receipts::t( 'title', $l ) ) . '</a></p>'; // [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] MAT-10e
 		$h .= '<h2>' . self::e( 'how', $l ) . '</h2><ol>';
 		foreach ( array( 'how_1', 'how_2', 'how_3' ) as $k ) $h .= '<li>' . self::e( $k, $l ) . '</li>';
 		return $h . '</ol><p><a href="https://github.com/hoanganh8389/open-agent" rel="noopener">' . self::e( 'tool', $l ) . '</a></p></div>';
