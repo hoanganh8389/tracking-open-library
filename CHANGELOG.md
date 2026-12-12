@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.11.0] — 2026-12-13
+
+### Added
+- Public page `/open-library/benchmark/` (and `/vi/`): search quality on three question sets including the hardest one, verification totals, and SilkBench status. Tokens and cost appear only when an arm has enough passing runs. <!-- [2026-12-13 12:46 AM Johnny Chu - Chu Hoàng Anh] LCL -->
+
 ## [0.10.0] — 2026-12-13
 
 ### Changed
