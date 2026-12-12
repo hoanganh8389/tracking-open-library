@@ -29,6 +29,7 @@ class TOL_Impact_Page {
 		add_filter( 'wp_robots', function ( $r ) { if ( self::lang() && '' !== self::release_arg() ) $r['noindex'] = true; return $r; } );
 		add_filter( 'language_attributes', function ( $a ) { $l = self::lang(); return $l ? preg_replace( '/lang="[^"]*"/', 'lang="' . $l . '"', $a ) : $a; } );
 		add_action( 'wp_head', array( __CLASS__, 'head' ), 5 );
+		add_action( 'save_post_page', function () { delete_transient( 'tol_commpage' ); } );
 		add_filter( 'bol_library_status', array( __CLASS__, 'status' ) ); // [2026-12-12 03:10 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — cho theme / plugin khác đọc trạng thái đã kiểm
 	}
 
@@ -79,8 +80,23 @@ class TOL_Impact_Page {
 			set_transient( $k, $x, DAY_IN_SECONDS );
 		}
 		if ( empty( $x['library'] ) ) return null;
-		$x['urls'] = array( 'library' => TOL_Reference_Pages::base_url(), 'impact' => self::url( 'vi' ), 'community' => home_url( '/' . TOL_Projection::BASE . '/' ) );
+		$x['urls'] = array( 'library' => TOL_Reference_Pages::base_url(), 'impact' => self::url( 'vi' ), 'community' => self::community_url( $x['library'] ) );
 		return $x;
+	}
+
+	/**
+	 * [2026-12-12 03:17 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — trang cộng đồng nằm ở trang người quản trị đặt shortcode (bizcity.vn: /tracking/), không phải lúc nào cũng /tracking-open-library/ (địa chỉ gốc đó trả 404 khi không có trang).
+	 * Trang đã đăng có [tracking_open_library]; không có ⇒ trang thư viện của cộng đồng (luôn tồn tại sau khi đồng bộ).
+	 */
+	private static function community_url( $lib ) {
+		$id = get_transient( 'tol_commpage' );
+		if ( false === $id ) {
+			global $wpdb;
+			$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status = 'publish' AND post_content LIKE %s ORDER BY ID ASC LIMIT 1", '%' . $wpdb->esc_like( '[tracking_open_library' ) . '%' ) );
+			set_transient( 'tol_commpage', $id, HOUR_IN_SECONDS );
+		}
+		$u = $id ? get_permalink( (int) $id ) : '';
+		return $u ? $u : home_url( '/' . TOL_Projection::BASE . '/' . $lib . '/' );
 	}
 
 	// ── dựng ────────────────────────────────────────────────────────────────────────────────────
