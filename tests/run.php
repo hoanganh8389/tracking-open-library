@@ -291,7 +291,7 @@ $eq( 'trường lạ bị bỏ', array_keys( $evil ), TOL_Agent::FIELDS );
 $eq( 'đường ../ bị bỏ', $evil['locator']['path'], null );
 $eq( 'repo dùng lạ bị bỏ', $evil['used_by'], array() );
 $eq( 'mã sai ⇒ null', TOL_Agent::asset( array( 'id' => 'javascript:alert(1)', 'kind' => 'function', 'name' => 'x' ) ), null );
-$view = $J( $P . 'library/_agent/open-silk/0.8.0-beta.18.json' );
+$cj = $J( $P . 'library/_agent/eval/cases.json' ); $view = $J( $P . 'library/_agent/' . $cj['library'] . '/' . $cj['release'] . '.json' ); // [2026-12-12 02:54 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — bản theo bộ ca, không ghi cứng
 $n_ok = 0;
 foreach ( $view['assets'] as $a ) {
 	$b = TOL_Agent::asset( $a );

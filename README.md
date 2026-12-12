@@ -83,7 +83,7 @@ docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFO
 6. The real `library/manifest.json` gets the expected verdicts.
 7. The webhook gate handles every case correctly.
 8. Metrics and rankings (`bol_rank@1`) are correct and reproducible: VN day boundaries, the merger is not credited as the author, and duplicates, conflicts and retractions do not inflate anything.
-9. The agent serializer and search (`bol_search@1`) give the same results as Node: shared vectors, all 608 real records unchanged by re-serialization, and every search evaluation case ranked identically.
+9. The agent serializer and search (`bol_search@2`) give the same results as Node: shared vectors, all real records unchanged by re-serialization, and every search evaluation case ranked identically.
 10. Adversarial inputs are refused:
     - reconcile and backoff;
     - backup round trip, truncation, tampering and foreign origin;

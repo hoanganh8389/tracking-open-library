@@ -82,7 +82,7 @@ php tests/run.php          # cần bizcity-platform nằm cạnh repo này, ho�
 6. `library/manifest.json` thật nhận đúng phán quyết.
 7. Cổng webhook xử lý đúng mọi ca.
 8. Số đo và xếp hạng (`bol_rank@1`) đúng và tái lập được: ranh giới ngày theo giờ Việt Nam, người merge không được tính là tác giả, sự kiện trùng / xung đột / rút lại không làm tăng số.
-9. Bộ tuần tự hoá cho agent và tra cứu (`bol_search@1`) cho cùng kết quả với Node: cùng vector, 608 bản ghi thật không đổi khi tuần tự hoá lại, mọi ca đánh giá tra cứu cùng thứ hạng.
+9. Bộ tuần tự hoá cho agent và tra cứu (`bol_search@2`) cho cùng kết quả với Node: cùng vector, mọi bản ghi thật không đổi khi tuần tự hoá lại, mọi ca đánh giá tra cứu cùng thứ hạng.
 10. Đầu vào độc bị từ chối:
     - đối soát và lùi dần;
     - sao lưu khứ hồi, tệp cụt, sửa trộm, nguồn lạ;

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.1] — 2026-12-12
+
+### Changed
+- Search is now `bol_search@2`, the same rules as bizcity-platform (R-LA-16): a term must match from the start of a word, and results that match more of the query come first. On 24 new questions, the right function is in the first five results 75% of the time (70.8% before). <!-- [2026-12-12 02:56 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — bol_search@2 -->
+- Test T9 evaluates the release named in the case file instead of a fixed one.
+
 ## [0.7.0] — 2026-12-12
 
 LCL-ASSET: what the library has proven, and which test run proves it (bizcity-platform PHASE-005 · 35; owner decisions Q-LCL-24, Q-LCL-26, Q-LCL-27). <!-- [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — trang tác động và kiểm chứng -->
