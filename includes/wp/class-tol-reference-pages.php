@@ -247,7 +247,8 @@ class TOL_Reference_Pages {
 				if ( count( $rows ) > 50 ) $h .= '<p class="bol-meta"><a href="' . esc_url( self::url_lib( $lib, array( 'lib_q' => $q ) ) ) . '">Xem cả ' . count( $rows ) . ' kết quả trong ' . esc_html( $lib ) . '</a></p>';
 			}
 		}
-		$h .= '<p><a href="' . esc_url( TOL_Impact_Page::url( 'vi' ) ) . '">Tác động và kiểm chứng</a>: điều thư viện đã chứng minh, điều chưa, và lượt test đứng sau.</p>'; // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27
+		$h .= '<p><a href="' . esc_url( TOL_Impact_Page::url( 'vi' ) ) . '">Tác động và kiểm chứng</a>: điều thư viện đã chứng minh, điều chưa, và lượt test đứng sau.</p>';
+		$h .= '<p><a href="' . esc_url( TOL_Benchmark_Page::url( 'vi' ) ) . '">Số đo</a>: tìm đúng hàm, kiểm chứng và SilkBench, kể cả kết quả yếu.</p>'; // [2026-12-13 12:46 AM Johnny Chu - Chu Hoàng Anh] // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27
 		if ( $n = count( TOL_Repos_Page::repos() ) ) $h .= '<p><a href="' . esc_url( TOL_Repos_Page::url( 'vi' ) ) . '">Repo của cộng đồng</a>: ' . (int) $n . ' dự án công khai xây trên OpenSilk, do chủ repo chọn liệt kê.</p>'; // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e
 		$h .= '<div class="bol-cards">';
 		foreach ( $libs as $lib ) {
