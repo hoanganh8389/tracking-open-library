@@ -29,6 +29,7 @@ require TOL_DIR . 'includes/core/class-tol-runtime.php'; // [2026-12-11 07:32 PM
 require TOL_DIR . 'includes/core/class-tol-reference.php'; // [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF
 require TOL_DIR . 'includes/core/class-tol-impact.php'; // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — T15
 require TOL_DIR . 'includes/core/class-tol-repos.php'; // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — T16
+require TOL_DIR . 'includes/core/class-tol-receipts.php'; // [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] — T17
 define( 'ABSPATH', '/nonexistent/' ); // chỉ để nạp lớp WP có phần thuần (gate / judge); không gọi hàm WP
 require TOL_DIR . 'includes/wp/class-tol-webhook.php';
 require TOL_DIR . 'includes/wp/class-tol-sync.php';
@@ -644,5 +645,20 @@ $many = array(); for ( $i = 1; $i <= 50; $i++ ) $many[] = $w( array( 'repo_id' =
 $all = $rp( $many ); list( $p1, $n1, $np ) = TOL_Repos::page( (array) $all, '' ); list( $p2, $n2 ) = TOL_Repos::page( (array) $all, '99' );
 if ( 50 !== count( (array) $all ) || 30 !== count( $p1 ) || 1 !== $n1 || 2 !== $np || 20 !== count( $p2 ) || 2 !== $n2 ) $bad[] = 'phân trang 50 repo';
 $out( 'T16 repo của cộng đồng: chỉ repo đồng ý, chữ lạ được làm sạch, không vào góc nhìn agent', $bad );
+
+// T17 [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — biên nhận công việc (bizcity_community_receipts@1)
+$bad = array(); $cj = (string) file_get_contents( $P . 'library/_community/receipts.json' ); $rs = TOL_Repos::parse( (string) file_get_contents( $P . 'library/_community/repos.json' ) );
+$slugs = array(); foreach ( (array) $rs as $r ) $slugs[] = $r['slug'];
+$real = TOL_Receipts::parse( $cj, $slugs ); $raw = json_decode( $cj, true );
+if ( ! $real || count( $real ) !== count( $raw['receipts'] ) ) $bad[] = 'biên nhận thật phải đọc đủ';
+$one = $raw['receipts'][0]; $rp = function ( $rows, $s = null ) use ( $raw, $slugs ) { return TOL_Receipts::parse( json_encode( array_merge( $raw, array( 'receipts' => $rows ) ) ), null === $s ? $slugs : $s ); };
+if ( array() !== $rp( array( $one ), array() ) ) $bad[] = 'repo không còn được liệt kê ⇒ không hiện biên nhận';
+foreach ( array( 'trùng' => array( $one, $one ), 'mã agent độc' => array( array_merge( $one, array( 'agent' => 'oa_"><script>' ) ) ), 'commit sai' => array( array_merge( $one, array( 'commit' => 'main' ) ) ), 'trạng thái lạ' => array( array_merge( $one, array( 'identity' => 'VERIFIED' ) ) ), 'tên repo độc' => array( array_merge( $one, array( 'repo' => 'a/..' ) ) ) ) as $k => $rows ) if ( null !== $rp( $rows ) ) $bad[] = "tệp phải bị bỏ: $k";
+$v = $rp( array( array_merge( $one, array( 'reason' => '<script>', 'decisions' => array( array( 'capability' => 'x"<', 'decision' => 'REUSE' ), array( 'capability' => 'a.b', 'decision' => 'NEW' ) ), 'pr' => array( 'number' => '1' ) ) ) ) );
+if ( ! $v || array( array( 'a.b', 'NEW' ) ) !== $v[0]['decisions'] || null !== $v[0]['pr'] || isset( $v[0]['reason'] ) ) $bad[] = 'chỉ trường đã ràng khuôn';
+$ag = TOL_Receipts::agents( (array) $real ); $sum = 0; foreach ( $ag as $a ) $sum += $a['receipts']; if ( $sum !== count( (array) $real ) ) $bad[] = 'tổng theo agent';
+foreach ( TOL_Receipts::TEXT as $k => $x ) if ( empty( $x['en'] ) || empty( $x['vi'] ) ) $bad[] = "chữ giao diện thiếu en / vi: $k";
+foreach ( array( 'class-tol-rest.php', 'class-tol-cli.php' ) as $f ) if ( false !== stripos( (string) file_get_contents( dirname( __DIR__ ) . '/includes/wp/' . $f ), 'TOL_Receipts' ) ) $bad[] = "$f không được đọc biên nhận";
+$out( 'T17 biên nhận công việc: chỉ repo đồng ý, không chữ tự do, không vào góc nhìn agent', $bad );
 
 exit( $fail ? 1 : 0 );

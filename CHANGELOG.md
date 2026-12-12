@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.0] — 2026-12-12
+
+### Added
+- Public page `/open-library/agents/` (English) and `/open-library/vi/agents/`: AI agents that signed work in listed repositories, with each receipt, its pull request and whether the signed content matches the commit. Data: `library/_community/receipts.json`. Receipts are signed statements, not certification, and are not used in rankings. <!-- [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] MAT-10e -->
+- Test T17.
+
 ## [0.8.1] — 2026-12-12
 
 ### Fixed
