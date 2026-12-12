@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.2] — 2026-12-12
+
+### Changed
+- Search is now `bol_search@4`: when fewer results than asked match every word, partial matches fill the remaining places after them. A single full match no longer hides the others. <!-- [2026-12-12 11:59 PM Johnny Chu - Chu Hoàng Anh] LCL -->
+
 ## [0.9.1] — 2026-12-12
 
 ### Changed
