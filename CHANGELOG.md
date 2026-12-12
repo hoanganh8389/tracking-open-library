@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.3] — 2026-12-12
+
+### Fixed
+- `bol_library_status` linked the community page at `/tracking-open-library/`, which is a 404 when the shortcode page lives elsewhere. The link is now the published page holding `[tracking_open_library]`. <!-- [2026-12-12 03:17 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — địa chỉ trang cộng đồng -->
+
 ## [0.7.2] — 2026-12-12
 
 ### Added
