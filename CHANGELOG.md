@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.0] — 2026-12-12
+
+### Added
+- Public page `/open-library/repos/` (English) and `/open-library/vi/repos/` (Vietnamese): public repositories whose owners committed `.bizcity/open-agent.json` with sharing on. Data comes from `library/_community/repos.json` in the verified generation. Being listed is not a certification, and the page says so. <!-- [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — danh sách repo của cộng đồng -->
+- Text written by repository owners is cleaned and escaped, outgoing links carry `ugc nofollow`, and none of it reaches the agent routes.
+- Test T16.
+
+### Changed
+- A library can no longer be called `repos` or `agents` (R-LIM-9).
+
 ## [0.7.3] — 2026-12-12
 
 ### Fixed

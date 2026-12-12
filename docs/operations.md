@@ -44,6 +44,7 @@ CPT posts (`bol_library`, `bol_asset`, `bol_release`) are a projection. A post t
 | `/open-library/` (the published page with `[bizcity_open_library]`; override with `BOL_LIBRARY_PATH`) <!-- [2026-12-11 08:14 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 --> | Public API per release. Library and asset pages link here. |
 | `/open-library/<library>/`, `/<library>/<kind>/`, `/<library>/<kind>/<name>/` <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF --> | Reference: library overview, kind list (A–Z, `lib_pkg`, `lib_q`, `lib_page`), symbol page. Kinds: `function`, `class`, `interface`, `type`, `const`. `?lib_release=` shows an older release with `noindex`. Unknown names return `404`. Symbols are listed in the `bolref` sitemap. |
 | `/open-library/impact/` (English), `/open-library/vi/impact/` (Vietnamese) <!-- [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27 --> | Impact and verification: required and proven claims, tests, runs, indicators, experiments. `?lib_release=` shows an older release with `noindex`. Without valid data the page says so. |
+| `/open-library/repos/` (English), `/open-library/vi/repos/` (Vietnamese) <!-- [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e --> | Public repositories whose owners agreed to be listed |
 
 After updating the plugin, the rewrite rules and tables upgrade on the next request. If a URL returns 404, run `wp rewrite flush`. The reference rules flush themselves when the API page slug or the library list changes (option `tol_ref_rules`).
 
