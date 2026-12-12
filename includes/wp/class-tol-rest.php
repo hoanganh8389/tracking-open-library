@@ -144,7 +144,10 @@ class TOL_Rest {
 		if ( ! is_array( $d ) || ! isset( $d['groups'], $d['stopwords'] ) || ! is_array( $d['groups'] ) || ! is_array( $d['stopwords'] ) ) return array( 'groups' => array(), 'stopwords' => array() );
 		$ok = function ( $s ) { return is_string( $s ) && preg_match( '/^[a-z0-9 _.-]{1,40}$/D', $s ); };
 		$g = array(); foreach ( $d['groups'] as $x ) if ( is_array( $x ) ) { $x = array_values( array_filter( $x, $ok ) ); if ( $x ) $g[] = $x; }
-		return array( 'groups' => $g, 'stopwords' => array_values( array_filter( $d['stopwords'], $ok ) ) );
+		// dòng "dùng khi nào": chữ có dấu, chỉ để khớp khi tra (không trả ra ngoài); chặn quá dài và câu giống chỉ dẫn
+		$use = array();
+		foreach ( isset( $d['use'] ) && is_array( $d['use'] ) ? $d['use'] : array() as $id => $t ) if ( is_string( $t ) && strlen( $t ) <= 600 && ! TOL_Agent::suspicious( $t ) ) $use[ (string) $id ] = $t;
+		return array( 'groups' => $g, 'stopwords' => array_values( array_filter( $d['stopwords'], $ok ) ), 'use' => $use );
 	}
 
 	private static function scope( $v ) { return array( 'library' => $v['library'], 'release' => $v['release'], 'snapshot' => 'released', 'view_source_sha' => $v['source_sha'] ); }

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.10.0] — 2026-12-13
+
+### Changed
+- Search is now `bol_search@5`: it also reads a Vietnamese "when to use" line for the functions apps import (314). On 100 independent questions the right function is in the first five 65% of the time (24% without the lines). <!-- [2026-12-13 12:05 AM Johnny Chu - Chu Hoàng Anh] LCL -->
+
 ## [0.9.2] — 2026-12-12
 
 ### Changed

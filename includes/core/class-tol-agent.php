@@ -8,7 +8,8 @@
  */
 class TOL_Agent {
 	const VIEW    = 'bizcity_library_agent@1';
-	const SEARCH  = 'bol_search@4'; // [2026-12-12 11:59 PM Johnny Chu - Chu Hoàng Anh] LCL — còn chỗ thì nối kết quả khớp một phần sau các kết quả khớp đủ
+	const SEARCH  = 'bol_search@5'; // [2026-12-13 12:02 AM Johnny Chu - Chu Hoàng Anh] LCL — tra cả dòng "dùng khi nào" (khoá use của synonyms.json)
+	// // [2026-12-12 11:59 PM Johnny Chu - Chu Hoàng Anh] LCL — còn chỗ thì nối kết quả khớp một phần sau các kết quả khớp đủ
 	// // [2026-12-12 11:52 PM Johnny Chu - Chu Hoàng Anh] LCL — hoà điểm thì tên ít chữ không được hỏi đứng trước
 	// // [2026-12-12 02:54 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — @2, cùng luật với Node (library-agent.mjs)
 	const LINK    = '[liên kết bị bỏ]';
@@ -113,10 +114,10 @@ class TOL_Agent {
 		return array_slice( $out, 0, self::MAX_TERMS );
 	}
 
-	private static function doc( $a ) {
+	private static function doc( $a, $use = '' ) {
 		return array(
 			'compact' => self::fold( $a['name'] ), 'words' => ' ' . self::words( $a['name'] ) . ' ', 'id' => self::fold( $a['id'] ),
-			'sum' => null === $a['summary']['value'] ? '' : self::fold( $a['summary']['value'] ),
+			'sum' => self::fold( trim( ( null === $a['summary']['value'] ? '' : $a['summary']['value'] ) . ' ' . $use ) ),
 			'sig' => null === $a['signature']['value'] ? '' : self::fold( $a['signature']['value'] ),
 		);
 	}
@@ -165,7 +166,7 @@ class TOL_Agent {
 			if ( ! empty( $o['kind'] ) && $a['kind'] !== $o['kind'] ) continue;
 			if ( ! empty( $o['package'] ) && $a['package'] !== $o['package'] ) continue;
 			if ( ! empty( $o['role'] ) && $a['role']['value'] !== $o['role'] && ! in_array( $o['role'], isset( $a['role']['secondary'] ) ? $a['role']['secondary'] : array(), true ) ) continue;
-			$d = self::doc( $a ); $score = 0; $hit = 0; $fields = array(); $used = array();
+			$d = self::doc( $a, isset( $syn['use'][ $a['id'] ] ) && is_string( $syn['use'][ $a['id'] ] ) ? $syn['use'][ $a['id'] ] : '' ); $score = 0; $hit = 0; $fields = array(); $used = array();
 			foreach ( $ts as $t ) {
 				$best = array( 0, null, null );
 				foreach ( $t['alts'] as $alt ) {
