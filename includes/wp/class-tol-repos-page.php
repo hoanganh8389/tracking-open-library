@@ -51,7 +51,15 @@ class TOL_Repos_Page {
 			. '<div class="bol bol-ref" lang="' . esc_attr( $l ) . '"><nav class="bol-crumbs" aria-label="Breadcrumb"><a href="' . esc_url( TOL_Reference_Pages::base_url() ) . '">Open Library</a> › <span>' . self::e( 'title', $l ) . '</span>'
 			. ' · <a href="' . esc_url( self::url( $o ) ) . '" hreflang="' . esc_attr( $o ) . '" lang="' . esc_attr( $o ) . '">' . self::e( 'other', $l ) . '</a></nav>'
 			. '<p class="bol-lead">' . self::e( 'lead', $l ) . '</p><p class="bol-meta">' . self::e( 'scope', $l ) . '</p>';
-		$h .= $repos ? '<ul class="bol-repos">' . implode( '', array_map( function ( $r ) use ( $l ) { return self::item( $r, $l ); }, $repos ) ) . '</ul>' : '<p class="bol-unk">' . self::e( 'empty', $l ) . '</p>';
+		list( $rows, $page, $pages ) = TOL_Repos::page( $repos, TOL_Library_Shortcode::arg( 'lib_page', '/^[0-9]{1,4}$/D' ) ); // [2026-12-12 07:01 PM Johnny Chu - Chu Hoàng Anh] MAT-10h — phân trang
+		$h .= $rows ? '<ul class="bol-repos">' . implode( '', array_map( function ( $r ) use ( $l ) { return self::item( $r, $l ); }, $rows ) ) . '</ul>' : '<p class="bol-unk">' . self::e( 'empty', $l ) . '</p>';
+		if ( $pages > 1 ) {
+			$nav = array();
+			if ( $page > 1 ) $nav[] = '<a href="' . esc_url( add_query_arg( 'lib_page', $page - 1, self::url( $l ) ) ) . '" rel="prev">‹</a>';
+			$nav[] = '<span>' . (int) $page . ' / ' . (int) $pages . '</span>';
+			if ( $page < $pages ) $nav[] = '<a href="' . esc_url( add_query_arg( 'lib_page', $page + 1, self::url( $l ) ) ) . '" rel="next">›</a>';
+			$h .= '<p class="bol-meta">' . implode( ' ', $nav ) . '</p>';
+		}
 		$h .= '<h2>' . self::e( 'how', $l ) . '</h2><ol>';
 		foreach ( array( 'how_1', 'how_2', 'how_3' ) as $k ) $h .= '<li>' . self::e( $k, $l ) . '</li>';
 		return $h . '</ol><p><a href="https://github.com/hoanganh8389/open-agent" rel="noopener">' . self::e( 'tool', $l ) . '</a></p></div>';

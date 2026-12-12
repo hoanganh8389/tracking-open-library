@@ -639,6 +639,10 @@ foreach ( array( null, '', '{', '[]', '{"schema_version":"bizcity_community_repo
 foreach ( TOL_Repos::TEXT as $k => $x ) if ( empty( $x['en'] ) || empty( $x['vi'] ) ) $bad[] = "chữ giao diện thiếu en / vi: $k";
 foreach ( array( 'repos', 'agents' ) as $l ) if ( TOL_Reference::valid_lib( $l ) ) $bad[] = "tên thư viện cấm: $l";
 foreach ( array( 'class-tol-rest.php', 'class-tol-cli.php' ) as $f ) if ( false !== stripos( (string) file_get_contents( dirname( __DIR__ ) . '/includes/wp/' . $f ), 'TOL_Repos' ) ) $bad[] = "$f không được đọc danh sách repo (luật 11)";
+// [2026-12-12 07:01 PM Johnny Chu - Chu Hoàng Anh] MAT-10h — 50 repo giả lập: phân trang
+$many = array(); for ( $i = 1; $i <= 50; $i++ ) $many[] = $w( array( 'repo_id' => $i, 'slug' => "o/r$i" ) );
+$all = $rp( $many ); list( $p1, $n1, $np ) = TOL_Repos::page( (array) $all, '' ); list( $p2, $n2 ) = TOL_Repos::page( (array) $all, '99' );
+if ( 50 !== count( (array) $all ) || 30 !== count( $p1 ) || 1 !== $n1 || 2 !== $np || 20 !== count( $p2 ) || 2 !== $n2 ) $bad[] = 'phân trang 50 repo';
 $out( 'T16 repo của cộng đồng: chỉ repo đồng ý, chữ lạ được làm sạch, không vào góc nhìn agent', $bad );
 
 exit( $fail ? 1 : 0 );

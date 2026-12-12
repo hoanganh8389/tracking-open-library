@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.1] — 2026-12-12
+
+### Fixed
+- The repository list was rejected whole above 2,000 entries, leaving an empty page. The page is now split into pages of 30, and the cap is 20,000 with the oldest dropped. <!-- [2026-12-12 07:01 PM Johnny Chu - Chu Hoàng Anh] MAT-10h -->
+
 ## [0.8.0] — 2026-12-12
 
 ### Added

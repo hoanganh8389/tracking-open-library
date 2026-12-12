@@ -8,7 +8,8 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'TOL_CLI' ) ) exit;
 
 final class TOL_Repos {
 	const SCHEMA   = 'bizcity_community_repos@1';
-	const MAX      = 2000;
+	const MAX      = 20000; // [2026-12-12 07:01 PM Johnny Chu - Chu Hoàng Anh] MAT-10h — giả lập: trần cũ 2.000 làm cả trang trống khi vượt
+	const PER_PAGE = 30;
 	const SLUG_RE  = '~^[A-Za-z0-9-]{1,39}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$~D';
 	const TIME_RE  = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/D';
 	const TOPIC_RE = '/^[a-z0-9][a-z0-9-]{0,49}$/D';
@@ -43,7 +44,7 @@ final class TOL_Repos {
 	/** Tệp ⇒ danh sách repo được hiện (mới đẩy mã trước), hoặc null khi tệp thiếu / sai khuôn. Dòng sai ⇒ bỏ cả tệp, không hiện nửa vời. */
 	public static function parse( $json ) {
 		$d = is_string( $json ) ? json_decode( $json, true ) : null;
-		if ( ! is_array( $d ) || ! isset( $d['schema_version'], $d['repos'] ) || self::SCHEMA !== $d['schema_version'] || ! is_array( $d['repos'] ) || count( $d['repos'] ) > self::MAX ) return null;
+		if ( ! is_array( $d ) || ! isset( $d['schema_version'], $d['repos'] ) || self::SCHEMA !== $d['schema_version'] || ! is_array( $d['repos'] ) ) return null;
 		$out = array(); $ids = array();
 		foreach ( $d['repos'] as $r ) {
 			if ( ! is_array( $r ) || ! isset( $r['repo_id'], $r['state'] ) || ! is_int( $r['repo_id'] ) || isset( $ids[ $r['repo_id'] ] ) ) return null;
@@ -61,6 +62,13 @@ final class TOL_Repos {
 			);
 		}
 		usort( $out, function ( $a, $b ) { return strcmp( (string) $b['pushed'], (string) $a['pushed'] ) ?: strcmp( $a['slug'], $b['slug'] ); } );
-		return $out;
+		return array_slice( $out, 0, self::MAX ); // [2026-12-12 07:01 PM Johnny Chu - Chu Hoàng Anh] MAT-10h — vượt trần thì cắt bớt repo cũ nhất, không bỏ cả tệp
+	}
+
+	/** [2026-12-12 07:01 PM Johnny Chu - Chu Hoàng Anh] MAT-10h — array( các dòng của trang, trang đang xem, số trang ); số trang ngoài khoảng ⇒ kéo về đầu / cuối. */
+	public static function page( $rows, $page ) {
+		$pages = max( 1, (int) ceil( count( $rows ) / self::PER_PAGE ) );
+		$page  = min( $pages, max( 1, (int) $page ) );
+		return array( array_slice( $rows, ( $page - 1 ) * self::PER_PAGE, self::PER_PAGE ), $page, $pages );
 	}
 }
