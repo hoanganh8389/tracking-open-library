@@ -175,6 +175,7 @@ class TOL_Library_Shortcode {
 		return self::wrap( self::inner() ); // [2026-12-11 10:38 PM Johnny Chu - Chu Hoàng Anh] LCL-REF
 	}
 	private static function inner() {
+		if ( TOL_Silk_Page::lang() ) return TOL_Silk_Page::render(); // [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — /open-library/silks/, /open-library/silk/…
 		if ( TOL_Benchmark_Page::lang() ) return TOL_Benchmark_Page::render(); // [2026-12-13 12:46 AM Johnny Chu - Chu Hoàng Anh] LCL — /open-library/benchmark/
 		if ( TOL_Agents_Page::lang() ) return TOL_Agents_Page::render(); // [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — /open-library/agents/
 		if ( TOL_Repos_Page::lang() ) return TOL_Repos_Page::render(); // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — /open-library/repos/

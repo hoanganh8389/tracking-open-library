@@ -65,7 +65,7 @@ class TOL_Reference_Pages {
 
 	/** Đổi trang gốc / đường / danh sách thư viện ⇒ làm mới luật một lần. */
 	public static function maybe_flush() {
-		$sig = self::page_id() . '|' . self::base() . '|' . implode( ',', self::libs() );
+		$sig = self::page_id() . '|' . self::base() . '|' . implode( ',', self::libs() ) . '|silk'; // [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — thêm luật /silks/ ⇒ làm mới luật một lần
 		if ( get_option( 'tol_ref_rules' ) !== $sig ) { flush_rewrite_rules( false ); update_option( 'tol_ref_rules', $sig, false ); }
 	}
 
@@ -249,6 +249,7 @@ class TOL_Reference_Pages {
 		}
 		$h .= '<p><a href="' . esc_url( TOL_Impact_Page::url( 'vi' ) ) . '">Tác động và kiểm chứng</a>: điều thư viện đã chứng minh, điều chưa, và lượt test đứng sau.</p>';
 		$h .= '<p><a href="' . esc_url( TOL_Benchmark_Page::url( 'vi' ) ) . '">Số đo</a>: tìm đúng hàm, kiểm chứng và SilkBench, kể cả kết quả yếu.</p>'; // [2026-12-13 12:46 AM Johnny Chu - Chu Hoàng Anh] // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27
+		if ( $n = count( TOL_Silk_Page::items() ) ) $h .= '<p><a href="' . esc_url( TOL_Silk_Page::url( 'vi' ) ) . '">Sợi nghiệp vụ (Silk)</a>: ' . (int) $n . ' năng lực đã công bố kèm trạng thái thật.</p>'; // [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3
 		if ( $n = count( TOL_Repos_Page::repos() ) ) $h .= '<p><a href="' . esc_url( TOL_Repos_Page::url( 'vi' ) ) . '">Repo của cộng đồng</a>: ' . (int) $n . ' dự án công khai xây trên OpenSilk, do chủ repo chọn liệt kê.</p>'; // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e
 		$h .= '<div class="bol-cards">';
 		foreach ( $libs as $lib ) {

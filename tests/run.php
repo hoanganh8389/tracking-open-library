@@ -29,6 +29,7 @@ require TOL_DIR . 'includes/core/class-tol-runtime.php'; // [2026-12-11 07:32 PM
 require TOL_DIR . 'includes/core/class-tol-reference.php'; // [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF
 require TOL_DIR . 'includes/core/class-tol-impact.php'; // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — T15
 require TOL_DIR . 'includes/core/class-tol-repos.php'; // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — T16
+require TOL_DIR . 'includes/core/class-tol-silk.php'; // [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — T18
 require TOL_DIR . 'includes/core/class-tol-receipts.php'; // [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] — T17
 define( 'ABSPATH', '/nonexistent/' ); // chỉ để nạp lớp WP có phần thuần (gate / judge); không gọi hàm WP
 require TOL_DIR . 'includes/wp/class-tol-webhook.php';
@@ -660,5 +661,31 @@ $ag = TOL_Receipts::agents( (array) $real ); $sum = 0; foreach ( $ag as $a ) $su
 foreach ( TOL_Receipts::TEXT as $k => $x ) if ( empty( $x['en'] ) || empty( $x['vi'] ) ) $bad[] = "chữ giao diện thiếu en / vi: $k";
 foreach ( array( 'class-tol-rest.php', 'class-tol-cli.php' ) as $f ) if ( false !== stripos( (string) file_get_contents( dirname( __DIR__ ) . '/includes/wp/' . $f ), 'TOL_Receipts' ) ) $bad[] = "$f không được đọc biên nhận";
 $out( 'T17 biên nhận công việc: chỉ repo đồng ý, không chữ tự do, không vào góc nhìn agent', $bad );
+
+// T18 [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — sợi nghiệp vụ: cùng vector với Node, index thật đọc đủ, trang thoát chữ, chỉ thẻ khi chưa đồng ý nội dung
+$bad = array(); $v = json_decode( (string) file_get_contents( $P . 'schema/silk-library/silk-library.vectors.json' ), true );
+$good = TOL_Silk::parse( json_encode( $v['valid'] ) );
+if ( ! $good || 1 !== count( $good ) || 'o' !== $good[0]['owner'] || 'r' !== $good[0]['repo'] ) $bad[] = 'vector hợp lệ phải đọc được';
+foreach ( $v['invalid'] as $x ) if ( null !== TOL_Silk::parse( json_encode( $x['index'] ) ) ) $bad[] = "phải từ chối: {$x['name']}";
+$real = array(); foreach ( glob( $P . 'library/_silk/*.json' ) as $f ) { $r = TOL_Silk::parse( (string) file_get_contents( $f ) ); if ( null === $r ) $bad[] = 'index thật sai khuôn: ' . basename( $f ); else $real[] = $r; }
+$real = TOL_Silk::merge( $real ); if ( ! $real ) $bad[] = 'chưa có index thật';
+foreach ( array( null, '', '{', '[]', '{"schema_version":"bizcity_silk_library@2","items":[]}' ) as $j ) if ( null !== TOL_Silk::parse( $j ) ) $bad[] = 'tệp rỗng / khuôn khác ⇒ null';
+if ( $good ) {
+	$h = TOL_Silk::render_asset( $good[0], 'en' );
+	if ( false !== strpos( $h, '<img' ) || false === strpos( $h, '&lt;img src=x&gt;' ) ) $bad[] = 'chữ của sợi phải được thoát';
+	foreach ( array( 'R01', 'R02', 's-flow', 'Hypothetical example', 'LOT-001', 'Cảnh báo', 'not verified', 'Unknown', 'Not measured', 'derived_from: [o/r:a.one]' ) as $need ) if ( false === strpos( $h, $need ) ) $bad[] = "trang đủ nội dung thiếu: $need";
+	$card = $good[0]; unset( $card['content'] ); $h = TOL_Silk::render_asset( $card, 'en' );
+	if ( false !== strpos( $h, 's-flow' ) || false !== strpos( $h, 'LOT-001' ) || false === strpos( $h, 'card only' ) || false === strpos( $h, 'not verified' ) ) $bad[] = 'chưa đồng ý nội dung ⇒ chỉ thẻ, có nói rõ';
+	if ( TOL_Silk::render_asset( $good[0], 'en' ) !== TOL_Silk::render_asset( $good[0], 'en' ) ) $bad[] = 'dựng lại phải y hệt';
+}
+if ( $real ) {
+	$url = function ( $x ) { return '/s/' . $x['id']; };
+	$list = TOL_Silk::render_list( $real, 'en', '', '/a', $url ); foreach ( $real as $it ) if ( false === strpos( $list, '/s/' . $it['id'] ) ) $bad[] = "danh sách thiếu {$it['id']}";
+	$f = TOL_Silk::search( $real, 'FEFO' ); if ( ! $f || 'inventory.fefo-picking' !== $f[0]['id'] ) $bad[] = 'tìm FEFO';
+	if ( TOL_Silk::search( $real, 'khong-co-tu-nay' ) ) $bad[] = 'không khớp ⇒ rỗng';
+}
+foreach ( TOL_Silk::TEXT as $k => $x ) if ( empty( $x['en'] ) || empty( $x['vi'] ) ) $bad[] = "chữ giao diện thiếu en / vi: $k";
+foreach ( array( 'silk', 'silks' ) as $l ) if ( TOL_Reference::valid_lib( $l ) ) $bad[] = "tên thư viện cấm: $l";
+$out( 'T18 sợi nghiệp vụ: khuôn đóng (vector Node), chữ được thoát, chỉ thẻ khi chưa đồng ý nội dung', $bad );
 
 exit( $fail ? 1 : 0 );

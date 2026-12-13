@@ -1,0 +1,261 @@
+<?php
+/**
+ * [2026-12-14 12:28 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — đọc index Silk (bizcity_silk_library@1) của bizcity-platform: khuôn đóng, một dòng sai ⇒ bỏ cả tệp.
+ * Cùng luật và cùng vector với tools/lib/silk-content.mjs (schema/silk-library/silk-library.vectors.json). Thuần PHP, không cần WordPress.
+ */
+if ( ! defined( 'ABSPATH' ) && ! defined( 'TOL_CLI' ) ) exit;
+
+class TOL_Silk {
+	const URL_RE    = '#^https://github\.com/[\w.-]+/[\w.-]+/(blob|tree)/[0-9a-f]{40}/[\w./-]+$#D';
+	const SILK_RE   = '#^https://github\.com/([\w.-]+)/([\w.-]+)/blob/[0-9a-f]{40}/[\w./-]+\.silk\.md$#D';
+	const FILE_RE   = '#^library/_silk/[a-z][a-z0-9-]{0,49}\.json$#D';
+	const RULE_RE   = '/^[A-Z]{1,3}\d{1,3}$/D';
+	const SECTIONS  = array( 'tests', 'acceptance', 'reuse', 'limits', 'applicability' );
+
+	/** Chữ giao diện; chữ của sợi giữ nguyên ngôn ngữ nguồn. */
+	const TEXT = array(
+		'title'        => array( 'en' => 'Silk Threads', 'vi' => 'Sợi nghiệp vụ (Silk)' ),
+		'lead'         => array( 'en' => 'Business capabilities captured with their rules, sources and honest status. Find one before rebuilding it.', 'vi' => 'Năng lực nghiệp vụ được giữ lại cùng quy tắc, nguồn và trạng thái thật. Tìm trước khi làm lại.' ),
+		'scope'        => array( 'en' => 'Status is declared by the source repository. This library does not certify it.', 'vi' => 'Trạng thái do repo nguồn khai. Thư viện không chứng nhận.' ),
+		'empty'        => array( 'en' => 'No Silk Thread has been published yet.', 'vi' => 'Chưa có sợi nào được công bố.' ),
+		'none_match'   => array( 'en' => 'Nothing matches this search.', 'vi' => 'Không có sợi khớp.' ),
+		'search'       => array( 'en' => 'Search intent or keyword', 'vi' => 'Tìm theo ý định hoặc từ khoá' ),
+		'go'           => array( 'en' => 'Search', 'vi' => 'Tìm' ),
+		'spec'         => array( 'en' => 'Specification', 'vi' => 'Đặc tả' ),
+		'impl'         => array( 'en' => 'Implementation', 'vi' => 'Mã' ),
+		'verif'        => array( 'en' => 'Verification', 'vi' => 'Kiểm chứng' ),
+		'accept'       => array( 'en' => 'Business acceptance', 'vi' => 'Nghiệm thu' ),
+		'reuse_count'  => array( 'en' => 'Verified reuse', 'vi' => 'Tái sử dụng đã xác minh' ),
+		'value'        => array( 'en' => 'Measured business value', 'vi' => 'Giá trị nghiệp vụ đo được' ),
+		'not_measured' => array( 'en' => 'Not measured', 'vi' => 'Chưa đo' ),
+		'unknown'      => array( 'en' => 'Unknown', 'vi' => 'Chưa biết' ),
+		'warnings'     => array( 'en' => 'Known limitations', 'vi' => 'Giới hạn đã biết' ),
+		'intent'       => array( 'en' => 'Intent', 'vi' => 'Ý định' ),
+		'rules'        => array( 'en' => 'Business rules', 'vi' => 'Quy tắc nghiệp vụ' ),
+		'rule'         => array( 'en' => 'Rule', 'vi' => 'Quy tắc' ),
+		'source'       => array( 'en' => 'Source', 'vi' => 'Nguồn' ),
+		'flow'         => array( 'en' => 'Business flow', 'vi' => 'Luồng nghiệp vụ' ),
+		'example'      => array( 'en' => 'Hypothetical example', 'vi' => 'Ví dụ giả định' ),
+		'example_note' => array( 'en' => 'Illustrative data written for this thread, not real records.', 'vi' => 'Dữ liệu minh hoạ viết cho sợi này, không phải số liệu thật.' ),
+		'tests'        => array( 'en' => 'Tests', 'vi' => 'Test' ),
+		'acceptance'   => array( 'en' => 'Acceptance notes', 'vi' => 'Ghi chú nghiệm thu' ),
+		'reuse'        => array( 'en' => 'Reuse notes', 'vi' => 'Ghi chú dùng lại' ),
+		'limits'       => array( 'en' => 'Limits and open conflicts', 'vi' => 'Giới hạn và điểm chưa giải' ),
+		'applicability' => array( 'en' => 'Applicability', 'vi' => 'Phạm vi áp dụng' ),
+		'card_only'    => array( 'en' => 'This page shows the card only. The rules are in the source file; they are published here once the contributors consent to publishing the content.', 'vi' => 'Trang này chỉ hiện thẻ. Quy tắc nằm trong tệp nguồn; thư viện hiện chúng khi contributor đồng ý công bố nội dung.' ),
+		'credits'      => array( 'en' => 'Credits', 'vi' => 'Ghi công' ),
+		'open_source'  => array( 'en' => 'Open the source file (pinned commit)', 'vi' => 'Mở tệp nguồn (ghim commit)' ),
+		'consent'      => array( 'en' => 'Consent record', 'vi' => 'Tệp đồng ý' ),
+		'use'          => array( 'en' => 'Reuse it', 'vi' => 'Dùng lại' ),
+		'use_note'     => array( 'en' => 'Apply the rules in your own app, then declare where they came from in your Silk file:', 'vi' => 'Áp quy tắc vào app của bạn, rồi khai nguồn trong sợi của mình:' ),
+		'keywords'     => array( 'en' => 'Keywords', 'vi' => 'Từ khoá' ),
+		'other'        => array( 'en' => 'Tiếng Việt', 'vi' => 'English' ),
+	);
+
+	/** Nhãn trạng thái: giá trị lạ giữ nguyên chữ, không đoán. */
+	const STATUS = array(
+		'proposed'     => array( 'en' => 'proposed', 'vi' => 'đề xuất' ),
+		'decided'      => array( 'en' => 'decided', 'vi' => 'đã quyết' ),
+		'mixed'        => array( 'en' => 'partly decided', 'vi' => 'một phần' ),
+		'spec-only'    => array( 'en' => 'no code yet', 'vi' => 'chưa có mã' ),
+		'partial'      => array( 'en' => 'partial', 'vi' => 'làm một phần' ),
+		'implemented'  => array( 'en' => 'implemented', 'vi' => 'đã có mã' ),
+		'none'         => array( 'en' => 'not verified', 'vi' => 'chưa kiểm' ),
+		'reported'     => array( 'en' => 'reported', 'vi' => 'được báo lại' ),
+		'run'          => array( 'en' => 'tests run', 'vi' => 'đã chạy test' ),
+		'not-recorded' => array( 'en' => 'not recorded', 'vi' => 'chưa ghi' ),
+		'pending'      => array( 'en' => 'pending', 'vi' => 'đang chờ' ),
+		'accepted'     => array( 'en' => 'accepted', 'vi' => 'đã nghiệm thu' ),
+	);
+
+	public static function t( $k, $l ) { return isset( self::TEXT[ $k ][ $l ] ) ? self::TEXT[ $k ][ $l ] : $k; }
+	public static function status( $v, $l, $field ) {
+		if ( 'accept' === $field && 'mixed' === $v ) return 'vi' === $l ? 'một phần' : 'partly accepted';
+		return isset( self::STATUS[ $v ][ $l ] ) ? self::STATUS[ $v ][ $l ] : $v;
+	}
+
+	private static function str( $v, $max = 2000 ) {
+		return is_string( $v ) && '' !== $v && strlen( $v ) <= $max * 4 && ! preg_match( '/[\x00-\x1f\x7f]/', $v ) && preg_match( '//u', $v );
+	}
+	private static function arr( $v, $max ) { return is_array( $v ) && count( $v ) <= $max && ( array() === $v || array_keys( $v ) === range( 0, count( $v ) - 1 ) ); }
+	private static function texts( $v, $max, $len = 2000 ) { if ( ! self::arr( $v, $max ) ) return false; foreach ( $v as $x ) if ( ! self::str( $x, $len ) ) return false; return true; }
+	private static function keys( $o, $want ) {
+		if ( ! is_array( $o ) ) return false;
+		$k = array_keys( $o ); sort( $k ); sort( $want );
+		return $k === $want;
+	}
+	private static function re( $re, $v ) { return is_string( $v ) && (bool) preg_match( $re, $v ); }
+	private static function url( $v ) { return self::re( self::URL_RE, $v ) && false === strpos( $v, '..' ); }
+
+	private static function content_ok( $c ) {
+		if ( ! self::keys( $c, array( 'commit', 'intent', 'warnings', 'rules', 'flow', 'example', 'sections' ) ) ) return false;
+		if ( ! self::re( '/^[0-9a-f]{7,40}$/D', $c['commit'] ) || ! self::texts( $c['intent'], 20 ) || ! self::texts( $c['warnings'], 10 ) ) return false;
+		if ( ! self::arr( $c['rules'], 60 ) || ! self::arr( $c['flow'], 20 ) || ! self::arr( $c['sections'], 10 ) ) return false;
+		foreach ( $c['rules'] as $r ) {
+			if ( ! self::keys( $r, array( 'id', 'type', 'text', 'sources' ) ) || ! self::re( self::RULE_RE, $r['id'] ) || ( null !== $r['type'] && ! self::str( $r['type'], 40 ) ) || ! self::str( $r['text'] ) || ! self::arr( $r['sources'], 6 ) ) return false;
+			foreach ( $r['sources'] as $s ) if ( ! self::keys( $s, array( 'label', 'url' ) ) || ! self::str( $s['label'], 300 ) || ( null !== $s['url'] && ! self::url( $s['url'] ) ) ) return false;
+		}
+		foreach ( $c['flow'] as $f ) {
+			if ( ! self::keys( $f, array( 'text', 'rules' ) ) || ! self::str( $f['text'] ) || ! self::arr( $f['rules'], 10 ) ) return false;
+			foreach ( $f['rules'] as $x ) if ( ! self::re( self::RULE_RE, $x ) ) return false;
+		}
+		$x = $c['example'];
+		if ( null !== $x ) {
+			if ( ! self::keys( $x, array( 'columns', 'rows' ) ) || ! self::texts( $x['columns'], 8 ) || ! $x['columns'] || ! self::arr( $x['rows'], 20 ) ) return false;
+			foreach ( $x['rows'] as $r ) {
+				if ( ! self::arr( $r, 8 ) || count( $r ) !== count( $x['columns'] ) ) return false;
+				foreach ( $r as $v ) if ( ! is_string( $v ) || strlen( $v ) > 1200 ) return false;
+			}
+		}
+		foreach ( $c['sections'] as $s ) if ( ! self::keys( $s, array( 'key', 'text' ) ) || ! in_array( $s['key'], self::SECTIONS, true ) || ! self::texts( $s['text'], 20 ) ) return false;
+		return true;
+	}
+
+	/** Một mục ⇒ true khi đúng khuôn. */
+	private static function item_ok( $it ) {
+		$base = array( 'id', 'title', 'intent', 'keywords', 'version', 'language', 'spec', 'implementation', 'verification', 'acceptance', 'credits', 'url', 'consent' );
+		if ( ! is_array( $it ) || ! self::keys( $it, isset( $it['content'] ) ? array_merge( $base, array( 'content' ) ) : $base ) ) return false;
+		if ( ! self::re( '/^[a-z0-9][a-z0-9.-]{0,99}$/D', $it['id'] ) || ! self::re( self::SILK_RE, $it['url'] ) ) return false;
+		foreach ( array( 'title', 'intent', 'version', 'language', 'spec', 'implementation', 'verification', 'acceptance' ) as $k ) if ( ! self::str( $it[ $k ] ) ) return false;
+		if ( null !== $it['credits'] && ! self::str( $it['credits'] ) ) return false;
+		if ( ! self::texts( $it['keywords'], 30, 80 ) || ! self::arr( $it['consent'], 5 ) || ! $it['consent'] ) return false;
+		foreach ( $it['consent'] as $u ) if ( ! self::re( self::URL_RE, $u ) ) return false;
+		return ! isset( $it['content'] ) || self::content_ok( $it['content'] );
+	}
+
+	/** Chuỗi JSON của một index ⇒ danh sách mục (thêm owner, repo), hoặc null khi tệp sai khuôn. */
+	public static function parse( $json ) {
+		$d = is_string( $json ) ? json_decode( $json, true ) : null;
+		if ( ! is_array( $d ) || ! isset( $d['schema_version'], $d['items'] ) || 'bizcity_silk_library@1' !== $d['schema_version'] || ! self::arr( $d['items'], 500 ) ) return null;
+		$out = array();
+		foreach ( $d['items'] as $it ) {
+			if ( ! self::item_ok( $it ) ) return null;
+			preg_match( self::SILK_RE, $it['url'], $m );
+			$key = "$m[1]/$m[2]:{$it['id']}";
+			if ( isset( $out[ $key ] ) ) return null;
+			$out[ $key ] = array_merge( $it, array( 'owner' => $m[1], 'repo' => $m[2] ) );
+		}
+		return array_values( $out );
+	}
+
+	/** Gộp nhiều tệp; trùng owner/repo:id giữ bản đầu. */
+	public static function merge( $lists ) {
+		$out = array();
+		foreach ( $lists as $l ) foreach ( (array) $l as $it ) { $k = "{$it['owner']}/{$it['repo']}:{$it['id']}"; if ( ! isset( $out[ $k ] ) ) $out[ $k ] = $it; }
+		ksort( $out );
+		return array_values( $out );
+	}
+
+	public static function find( $items, $owner, $repo, $id ) {
+		foreach ( $items as $it ) if ( $it['owner'] === $owner && $it['repo'] === $repo && $it['id'] === $id ) return $it;
+		return null;
+	}
+
+	/** Mọi từ của câu tìm phải có trong id, tiêu đề, ý định hoặc từ khoá. */
+	public static function search( $items, $q ) {
+		$low = function ( $s ) { return function_exists( 'mb_strtolower' ) ? mb_strtolower( $s, 'UTF-8' ) : strtolower( $s ); };
+		$words = preg_split( '/\s+/u', trim( $low( $q ) ), -1, PREG_SPLIT_NO_EMPTY );
+		if ( ! $words ) return $items;
+		return array_values( array_filter( $items, function ( $it ) use ( $words, $low ) {
+			$hay = $low( implode( ' ', array_merge( array( $it['id'], $it['title'], $it['intent'] ), $it['keywords'] ) ) );
+			foreach ( $words as $w ) if ( false === strpos( $hay, $w ) ) return false;
+			return true;
+		} ) );
+	}
+
+	// ── dựng HTML (thuần, mọi chữ đi qua $e) ────────────────────────────────────
+	public static function e( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' ); }
+
+	public static function css() {
+		return '<style>.bol-silk{--s-accent:#c8102e;--s-line:#e5e7eb;--s-soft:#6b7280;--s-card:#fff;--s-warn:#fef2f2}'
+			. '@media (prefers-color-scheme:dark){.bol-silk{--s-accent:#ff6b81;--s-line:#374151;--s-soft:#9ca3af;--s-card:#111827;--s-warn:#3f1d22;color:#f3f4f6;background:#0b0f19;padding:12px;border-radius:8px}.bol-silk a{color:#ff8fa0}}'
+			. '.bol-silk h2{font-size:18px;margin:28px 0 8px;border-left:4px solid var(--s-accent);padding-left:8px}.bol-silk .s-intent{font-size:18px;margin:8px 0}.bol-silk .s-soft{color:var(--s-soft);font-size:13px}'
+			. '.bol-silk .s-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}.bol-silk .s-grid div{border:1px solid var(--s-line);border-radius:6px;padding:8px;background:var(--s-card)}'
+			. '.bol-silk .s-grid dt{font-size:12px;color:var(--s-soft)}.bol-silk .s-grid dd{margin:2px 0 0;font-weight:600}'
+			. '.bol-silk .s-warn{border:1px solid var(--s-accent);border-left-width:4px;background:var(--s-warn);border-radius:6px;padding:10px 12px;margin:12px 0}'
+			. '.bol-silk .s-scroll{overflow-x:auto}.bol-silk table{border-collapse:collapse;width:100%;font-size:14px}.bol-silk th,.bol-silk td{border:1px solid var(--s-line);padding:6px 8px;text-align:left;vertical-align:top;background:var(--s-card)}'
+			. '.bol-silk td code,.bol-silk pre{word-break:break-all;white-space:pre-wrap}.bol-silk pre{border:1px solid var(--s-line);border-radius:6px;padding:8px;background:var(--s-card)}'
+			. '.bol-silk ol.s-flow{list-style:none;padding:0;margin:0;max-width:560px}.bol-silk ol.s-flow li{border:2px solid var(--s-accent);border-radius:8px;padding:8px 12px;margin:0 0 26px;background:var(--s-card);position:relative}'
+			. '.bol-silk ol.s-flow li:not(:last-child)::after{content:"\2193";position:absolute;left:50%;bottom:-24px;color:var(--s-accent);font-size:18px}'
+			. '.bol-silk ul.s-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}.bol-silk ul.s-list li{border:1px solid var(--s-line);border-radius:8px;padding:12px;background:var(--s-card);margin:0}'
+			. '.bol-silk ul.s-list h3{font-size:16px;margin:0 0 4px}.bol-silk .s-tag{display:inline-block;border:1px solid var(--s-line);border-radius:99px;padding:0 8px;font-size:12px;margin:2px 4px 2px 0}</style>';
+	}
+
+	private static function statuses( $it, $l ) {
+		$h = '';
+		foreach ( array( 'spec' => 'spec', 'impl' => 'implementation', 'verif' => 'verification', 'accept' => 'acceptance' ) as $label => $k ) $h .= '<div><dt>' . self::e( self::t( $label, $l ) ) . '</dt><dd>' . self::e( self::status( $it[ $k ], $l, $label ) ) . '</dd></div>';
+		return $h;
+	}
+
+	/** Danh sách thẻ. $url: callable( item ) ⇒ đường của trang sợi. */
+	public static function render_list( $items, $l, $q, $action, $url ) {
+		$h = '<p class="s-intent">' . self::e( self::t( 'lead', $l ) ) . '</p><p class="s-soft">' . self::e( self::t( 'scope', $l ) ) . '</p>'
+			. '<form method="get" action="' . self::e( $action ) . '" role="search"><label>' . self::e( self::t( 'search', $l ) ) . ' <input type="search" name="silk_q" maxlength="80" value="' . self::e( $q ) . '"></label> <button type="submit">' . self::e( self::t( 'go', $l ) ) . '</button></form>';
+		if ( ! $items ) return $h . '<p>' . self::e( self::t( 'empty', $l ) ) . '</p>';
+		$hits = self::search( $items, $q );
+		if ( ! $hits ) return $h . '<p>' . self::e( self::t( 'none_match', $l ) ) . '</p>';
+		$h .= '<ul class="s-list">';
+		foreach ( $hits as $it ) {
+			$h .= '<li><h3><a href="' . self::e( call_user_func( $url, $it ) ) . '" lang="' . self::e( $it['language'] ) . '">' . self::e( $it['title'] ) . '</a></h3>'
+				. '<p lang="' . self::e( $it['language'] ) . '">' . self::e( $it['intent'] ) . '</p>'
+				. '<p class="s-soft">' . self::e( "{$it['owner']}/{$it['repo']} · v{$it['version']}" ) . '</p><p>';
+			foreach ( array( 'impl' => 'implementation', 'verif' => 'verification', 'accept' => 'acceptance' ) as $label => $k ) $h .= '<span class="s-tag">' . self::e( self::t( $label, $l ) . ': ' . self::status( $it[ $k ], $l, $label ) ) . '</span>';
+			$h .= '</p></li>';
+		}
+		return $h . '</ul>';
+	}
+
+	public static function render_asset( $it, $l ) {
+		$c = isset( $it['content'] ) ? $it['content'] : null; $lang = ' lang="' . self::e( $it['language'] ) . '"';
+		$link = function ( $href, $text ) { return '<a href="' . self::e( $href ) . '" rel="ugc nofollow noopener">' . self::e( $text ) . '</a>'; };
+		$h  = '<p class="s-intent"' . $lang . '>' . self::e( $it['intent'] ) . '</p>'
+			. '<p class="s-soft">' . self::e( "{$it['owner']}/{$it['repo']} · {$it['id']} · v{$it['version']}" ) . '</p>';
+		if ( $c && $c['warnings'] ) {
+			$h .= '<div class="s-warn" role="note"><strong>' . self::e( self::t( 'warnings', $l ) ) . '</strong>';
+			foreach ( $c['warnings'] as $w ) $h .= '<p' . $lang . '>' . self::e( $w ) . '</p>';
+			$h .= '</div>';
+		}
+		$h .= '<dl class="s-grid">' . self::statuses( $it, $l )
+			. '<div><dt>' . self::e( self::t( 'reuse_count', $l ) ) . '</dt><dd>' . self::e( self::t( 'unknown', $l ) ) . '</dd></div>'
+			. '<div><dt>' . self::e( self::t( 'value', $l ) ) . '</dt><dd>' . self::e( self::t( 'not_measured', $l ) ) . '</dd></div></dl>'
+			. '<p class="s-soft">' . self::e( self::t( 'scope', $l ) ) . '</p>';
+
+		if ( ! $c ) {
+			$h .= '<p class="s-warn" role="note">' . self::e( self::t( 'card_only', $l ) ) . '</p>';
+		} else {
+			if ( $c['intent'] ) { $h .= '<h2>' . self::e( self::t( 'intent', $l ) ) . '</h2>'; foreach ( $c['intent'] as $p ) $h .= '<p' . $lang . '>' . self::e( $p ) . '</p>'; }
+			if ( $c['flow'] ) {
+				$h .= '<h2>' . self::e( self::t( 'flow', $l ) ) . '</h2><ol class="s-flow"' . $lang . '>';
+				foreach ( $c['flow'] as $f ) $h .= '<li>' . self::e( $f['text'] ) . ( $f['rules'] ? ' <span class="s-soft">' . self::e( implode( ', ', $f['rules'] ) ) . '</span>' : '' ) . '</li>';
+				$h .= '</ol>';
+			}
+			if ( $c['example'] ) {
+				$h .= '<h2>' . self::e( self::t( 'example', $l ) ) . '</h2><p class="s-soft">' . self::e( self::t( 'example_note', $l ) ) . '</p><div class="s-scroll"><table' . $lang . '><thead><tr>';
+				foreach ( $c['example']['columns'] as $x ) $h .= '<th scope="col">' . self::e( $x ) . '</th>';
+				$h .= '</tr></thead><tbody>';
+				foreach ( $c['example']['rows'] as $r ) { $h .= '<tr>'; foreach ( $r as $x ) $h .= '<td>' . self::e( $x ) . '</td>'; $h .= '</tr>'; }
+				$h .= '</tbody></table></div>';
+			}
+			if ( $c['rules'] ) {
+				$h .= '<h2>' . self::e( self::t( 'rules', $l ) ) . '</h2><div class="s-scroll"><table><thead><tr><th scope="col">ID</th><th scope="col">' . self::e( self::t( 'rule', $l ) ) . '</th><th scope="col">' . self::e( self::t( 'source', $l ) ) . '</th></tr></thead><tbody>';
+				foreach ( $c['rules'] as $r ) {
+					$src = array();
+					foreach ( $r['sources'] as $s ) $src[] = null === $s['url'] ? '<code>' . self::e( $s['label'] ) . '</code>' : '<code>' . $link( $s['url'], $s['label'] ) . '</code>';
+					$h .= '<tr><th scope="row">' . self::e( $r['id'] ) . '</th><td' . $lang . '>' . self::e( $r['text'] ) . ( $r['type'] ? ' <span class="s-tag">' . self::e( $r['type'] ) . '</span>' : '' ) . '</td><td>' . implode( '<br>', $src ) . '</td></tr>';
+				}
+				$h .= '</tbody></table></div>';
+			}
+			foreach ( $c['sections'] as $s ) {
+				$h .= '<h2>' . self::e( self::t( $s['key'], $l ) ) . '</h2>';
+				foreach ( $s['text'] as $p ) $h .= '<p' . $lang . '>' . self::e( $p ) . '</p>';
+			}
+		}
+
+		$h .= '<h2>' . self::e( self::t( 'use', $l ) ) . '</h2><p>' . self::e( self::t( 'use_note', $l ) ) . '</p>'
+			. '<pre><code>' . self::e( "derived_from: [{$it['owner']}/{$it['repo']}:{$it['id']}]" ) . '</code></pre>'
+			. '<p>' . $link( $it['url'], self::t( 'open_source', $l ) ) . ' · ' . $link( $it['consent'][0], self::t( 'consent', $l ) ) . '</p>';
+		if ( $it['credits'] ) $h .= '<h2>' . self::e( self::t( 'credits', $l ) ) . '</h2><p' . $lang . '>' . self::e( $it['credits'] ) . '</p>';
+		if ( $it['keywords'] ) { $h .= '<p class="s-soft">' . self::e( self::t( 'keywords', $l ) ) . ': '; foreach ( $it['keywords'] as $k ) $h .= '<span class="s-tag">' . self::e( $k ) . '</span>'; $h .= '</p>'; }
+		return $h;
+	}
+}
