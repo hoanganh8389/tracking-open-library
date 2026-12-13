@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.12.0] — 2026-12-14
+
+### Added
+- Silk Thread pages: `/open-library/silks/` (list and intent search) and `/open-library/silk/<owner>/<repo>/<id>/`, plus `/vi/` versions. Data comes only from `library/_silk/*.json` of the verified generation. A page shows the card; rules, flow and examples appear only when the index carries `content`, which the platform emits only for threads whose consent file covers content. Verified reuse is shown as unknown and business value as not measured. <!-- [2026-12-14 12:40 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 -->
+- `silk` and `silks` are reserved names and can never be library names.
+
+### Evidence
+- `php tests/run.php` T1–T18 pass. A disposable WordPress (PHP 8.2) synced generation 24 from GitHub with a verified signature: list and FEFO pages 200, unknown thread 404. Screenshots: `docs/evidence/q-silk-3/` (real data).
+
 ## [0.11.0] — 2026-12-13
 
 ### Added

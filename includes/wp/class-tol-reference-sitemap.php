@@ -17,6 +17,8 @@ class TOL_Reference_Sitemap extends WP_Sitemaps_Provider {
 		if ( TOL_Repos_Page::repos() ) { $out[] = TOL_Repos_Page::url( 'en' ); $out[] = TOL_Repos_Page::url( 'vi' ); } // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — danh sách repo
 		if ( TOL_Agents_Page::rows() ) { $out[] = TOL_Agents_Page::url( 'en' ); $out[] = TOL_Agents_Page::url( 'vi' ); } // [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — agent
 		if ( TOL_Reference_Pages::libs() ) { $out[] = TOL_Benchmark_Page::url( 'en' ); $out[] = TOL_Benchmark_Page::url( 'vi' ); } // [2026-12-13 12:46 AM Johnny Chu - Chu Hoàng Anh]
+		// [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — danh sách và trang từng sợi
+		if ( $silks = TOL_Silk_Page::items() ) foreach ( array( 'en', 'vi' ) as $l ) { $out[] = TOL_Silk_Page::url( $l ); foreach ( $silks as $it ) $out[] = TOL_Silk_Page::url_item( $it, $l ); }
 		foreach ( TOL_Reference_Pages::libs() as $lib ) {
 			$rows = TOL_Reference_Pages::rows( $lib );
 			$out[] = TOL_Reference_Pages::url_lib( $lib );
