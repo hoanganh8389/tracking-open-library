@@ -20,6 +20,20 @@ WordPress plugin that adds community tracking to the [Bizcity Open Library](http
 
 GitHub is the source of truth and [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) publishes the data. WordPress holds only a **projection**: the plugin can delete and rebuild it from the event ledger at any time ([ADR-0004](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/adr/ADR-0004-cpt-la-projection-so-su-kien-rieng.md)).
 
+<!-- opensilk:value:start -->
+> **Agent Less. Build More.** Why pay AI to solve the same problem twice?
+>
+> - **Less Rebuilding:** reuse the OpenSilk foundation.
+> - **Less Rewriting:** reuse capabilities from Open Library.
+> - **Less Rediscovery:** reuse business knowledge through Silk Threads.
+>
+> **This repo — Less Rewriting:** community tracking of what is reused from Open Library.
+>
+> [Try AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [See the benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
+>
+> Start with 90% done. Build with Dual Trust.
+<!-- opensilk:value:end -->
+
 ## How it works
 
 ```text
