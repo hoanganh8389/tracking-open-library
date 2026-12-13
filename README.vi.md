@@ -20,6 +20,20 @@ Plugin WordPress thêm phần theo dõi cộng đồng cho [Bizcity Open Library
 
 GitHub là nguồn sự thật, còn [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) xuất bản dữ liệu. WordPress chỉ giữ **projection**: plugin xoá đi và dựng lại từ sổ sự kiện được bất cứ lúc nào ([ADR-0004](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/adr/ADR-0004-cpt-la-projection-so-su-kien-rieng.md)).
 
+<!-- opensilk:value:start -->
+> **Agent Less. Build More.** Tại sao phải trả tiền cho AI để giải quyết lại một vấn đề đã được giải quyết?
+>
+> - **Less Rebuilding:** dùng lại nền tảng OpenSilk.
+> - **Less Rewriting:** dùng lại năng lực đã có trong Open Library.
+> - **Less Rediscovery:** dùng lại tri thức nghiệp vụ qua Silk Thread.
+>
+> **Repo này — Less Rewriting:** theo dõi việc dùng lại từ Open Library.
+>
+> [Thử AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [Xem benchmark](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
+>
+> Bắt đầu với 90% đã hoàn tất. Xây dựng với Dual Trust.
+<!-- opensilk:value:end -->
+
 ## Cách chạy
 
 ```text
