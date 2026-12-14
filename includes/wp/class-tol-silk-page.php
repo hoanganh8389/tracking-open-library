@@ -31,7 +31,7 @@ class TOL_Silk_Page {
 		add_filter( 'get_canonical_url', function ( $u, $post ) { return self::lang() && $post && (int) $post->ID === TOL_Reference_Pages::page_id() ? self::canonical() : $u; }, 10, 2 );
 		foreach ( array( 'wpseo_canonical', 'rank_math/frontend/canonical' ) as $f ) add_filter( $f, function ( $u ) { return self::lang() ? self::canonical() : $u; } );
 		foreach ( array( 'wpseo_title', 'rank_math/frontend/title' ) as $f ) add_filter( $f, function ( $t ) { return self::lang() ? self::title() . ' – ' . get_bloginfo( 'name' ) : $t; } );
-		add_filter( 'wp_robots', function ( $r ) { if ( self::lang() && ( ! self::items() || get_query_var( 'tol_silk_who' ) ) ) $r['noindex'] = true; return $r; } ); // trang người: không lập chỉ mục
+		add_filter( 'wp_robots', function ( $r ) { if ( self::lang() && ( ! self::items() || get_query_var( 'tol_silk_who' ) || self::is_community() ) ) $r['noindex'] = true; return $r; } ); // trang người và repo cộng đồng: không lập chỉ mục
 		add_filter( 'language_attributes', function ( $a ) { $l = self::lang(); return $l ? preg_replace( '/lang="[^"]*"/', 'lang="' . $l . '"', $a ) : $a; } );
 		add_action( 'wp_head', array( __CLASS__, 'head' ), 5 );
 	}
@@ -46,6 +46,14 @@ class TOL_Silk_Page {
 		if ( '' !== $id ) { $it = TOL_Silk::find( self::items(), $owner, $repo, $id ); return $it ? array( 'item', $it ) : false; }
 		if ( '' !== $owner ) return TOL_Silk::of_repo( self::items(), $owner, $repo ) ? array( 'repo', array( $owner, $repo ) ) : false;
 		return array( 'list', null );
+	}
+
+	/** Đang xem sợi hoặc repo cộng đồng: chữ của người ngoài, không để máy tìm kiếm lập chỉ mục dưới tên miền này. */
+	private static function is_community() {
+		$v = self::view(); if ( ! $v ) return false;
+		if ( 'item' === $v[0] ) return ! empty( $v[1]['community'] );
+		if ( 'repo' !== $v[0] ) return false;
+		$mine = TOL_Silk::of_repo( self::items(), $v[1][0], $v[1][1] ); return ! empty( $mine[0]['community'] );
 	}
 
 	public static function people() {
@@ -65,6 +73,8 @@ class TOL_Silk_Page {
 		if ( ! $a ) return $mem = array();
 		$lists = array();
 		foreach ( TOL_Store::file_paths( (int) $a->id ) as $p ) if ( preg_match( TOL_Silk::FILE_RE, $p ) ) $lists[] = TOL_Silk::parse( TOL_Store::file( $p ) );
+		// [2026-12-14 05:40 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — gộp sau cùng: trùng đường thì sợi của dự án thắng.
+		foreach ( TOL_Store::file_paths( (int) $a->id ) as $p ) if ( preg_match( TOL_Silk::COMMUNITY_RE, $p ) ) $lists[] = TOL_Silk::community( TOL_Silk::parse( TOL_Store::file( $p ) ) );
 		return $mem = TOL_Silk::merge( $lists );
 	}
 

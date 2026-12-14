@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.0] — 2026-12-14
+
+### Changed
+- Silk pages are always white with black text and red accents. The dark mode that followed the device setting is removed, and source file names no longer get the theme's grey chips. <!-- [2026-12-14 05:40 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 -->
+
+### Added
+- Silk Threads of community repositories (`library/_silk_community/*.json`, published by the platform only when the owner declares `share.silk`). They are labelled "Community — not reviewed", are not indexed by search engines, are not in the sitemap and have no people portfolios. <!-- [2026-12-14 05:40 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 -->
+
 ## [0.13.0] — 2026-12-14
 
 ### Added

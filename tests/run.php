@@ -704,6 +704,14 @@ if ( $who ) {
 	if ( false === strpos( $line, '/p/Thuy2k' ) ) $bad[] = 'link người';
 }
 foreach ( array( 'portfolio' ) as $l ) if ( TOL_Reference::valid_lib( $l ) ) $bad[] = "tên thư viện cấm: $l";
+// [2026-12-14 05:40 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — repo cộng đồng và giao diện nền trắng
+if ( ! preg_match( TOL_Silk::COMMUNITY_RE, 'library/_silk_community/123.json' ) || preg_match( TOL_Silk::FILE_RE, 'library/_silk_community/123.json' ) || preg_match( TOL_Silk::COMMUNITY_RE, 'library/_silk_community/x.json' ) ) $bad[] = 'đường tệp cộng đồng phải tách khỏi tệp của dự án';
+$com = TOL_Silk::community( $good ); $own = TOL_Silk::merge( array( $good, $com ) );
+if ( 1 !== count( $own ) || ! empty( $own[0]['community'] ) ) $bad[] = 'trùng đường: sợi của dự án phải thắng';
+if ( false === strpos( TOL_Silk::cards( $com, 'en', function () { return '#'; } ), 'Community — not reviewed' ) || false === strpos( TOL_Silk::render_asset( $com[0], 'vi' ), 'Bizcity chưa kiểm' ) ) $bad[] = 'sợi cộng đồng phải gắn nhãn chưa kiểm';
+if ( false !== strpos( TOL_Silk::render_asset( $good[0], 'en' ), 'not reviewed' ) ) $bad[] = 'sợi của dự án không gắn nhãn cộng đồng';
+if ( null !== TOL_Silk::community( null ) ) $bad[] = 'tệp hỏng giữ null';
+if ( false !== strpos( TOL_Silk::css(), 'prefers-color-scheme' ) || false === strpos( TOL_Silk::css(), 'background:#fff' ) ) $bad[] = 'trang sợi phải nền trắng, không chế độ tối';
 $out( 'T19 người được ghi công: khuôn đóng (vector Node), chỉ sợi đang công bố, portfolio không điểm không hạng', $bad );
 
 exit( $fail ? 1 : 0 );
