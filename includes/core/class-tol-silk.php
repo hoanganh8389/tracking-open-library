@@ -10,6 +10,8 @@ class TOL_Silk {
 	const SILK_RE   = '#^https://github\.com/([\w.-]+)/([\w.-]+)/blob/[0-9a-f]{40}/[\w./-]+\.silk\.md$#D';
 	const FILE_RE   = '#^library/_silk/[a-z][a-z0-9-]{0,49}\.json$#D';
 	// [2026-12-14 05:03 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — người được ghi công nằm ở tệp riêng "_people-<repo>.json" (bên đọc 0.12.0 không đọc).
+	// [2026-12-14 05:40 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — Silk của repo cộng đồng (chủ repo khai share.silk) nằm ở thư mục riêng, hiện kèm nhãn "chưa kiểm".
+	const COMMUNITY_RE = '#^library/_silk_community/[0-9]{1,20}\.json$#D';
 	const PEOPLE_RE = '#^library/_silk/_people-[a-z][a-z0-9-]{0,49}\.json$#D';
 	const LOGIN_RE  = '/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/D';
 	const RULE_RE   = '/^[A-Z]{1,3}\d{1,3}$/D';
@@ -17,6 +19,8 @@ class TOL_Silk {
 
 	/** Chữ giao diện; chữ của sợi giữ nguyên ngôn ngữ nguồn. */
 	const TEXT = array(
+		'community'      => array( 'en' => 'Community — not reviewed', 'vi' => 'Cộng đồng — chưa kiểm' ),
+		'community_note' => array( 'en' => 'Published by the owner of this repository. Bizcity has not reviewed it.', 'vi' => 'Do chủ repo này tự đăng. Bizcity chưa kiểm.' ),
 		'title'        => array( 'en' => 'Silk Threads', 'vi' => 'Sợi nghiệp vụ (Silk)' ),
 		'lead'         => array( 'en' => 'Business capabilities captured with their rules, sources and honest status. Find one before rebuilding it.', 'vi' => 'Năng lực nghiệp vụ được giữ lại cùng quy tắc, nguồn và trạng thái thật. Tìm trước khi làm lại.' ),
 		'scope'        => array( 'en' => 'Status is declared by the source repository. This library does not certify it.', 'vi' => 'Trạng thái do repo nguồn khai. Thư viện không chứng nhận.' ),
@@ -182,6 +186,9 @@ class TOL_Silk {
 	/** Người có ghi công ở ít nhất một sợi trong danh sách. */
 	public static function who( $people, $items ) { return array_values( array_filter( $people, function ( $p ) use ( $items ) { return (bool) self::of_person( $items, $p ); } ) ); }
 
+	/** Đánh dấu sợi đến từ repo cộng đồng (null = tệp sai khuôn thì giữ null). */
+	public static function community( $items ) { return null === $items ? null : array_map( function ( $it ) { $it['community'] = true; return $it; }, $items ); }
+
 	/** Gộp nhiều tệp; trùng owner/repo:id giữ bản đầu. */
 	public static function merge( $lists ) {
 		$out = array();
@@ -211,8 +218,10 @@ class TOL_Silk {
 	public static function e( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' ); }
 
 	public static function css() {
-		return '<style>.bol-silk{--s-accent:#c8102e;--s-line:#e5e7eb;--s-soft:#6b7280;--s-card:#fff;--s-warn:#fef2f2}'
-			. '@media (prefers-color-scheme:dark){.bol-silk{--s-accent:#ff6b81;--s-line:#374151;--s-soft:#9ca3af;--s-card:#111827;--s-warn:#3f1d22;color:#f3f4f6;background:#0b0f19;padding:12px;border-radius:8px}.bol-silk a{color:#ff8fa0}}'
+		// [2026-12-14 05:40 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — chủ quyết 14/12/2026: nền trắng, chữ đen, nhấn đỏ; không chế độ tối; bỏ nền xám của theme ở mã nguồn.
+		return '<style>.bol-silk{--s-accent:#c8102e;--s-line:#e5e7eb;--s-soft:#4b5563;--s-card:#fff;--s-warn:#fef2f2;color-scheme:light;color:#111;background:#fff}'
+			. '.bol-silk h2,.bol-silk h3,.bol-silk th,.bol-silk td,.bol-silk p,.bol-silk li,.bol-silk dd,.bol-silk label{color:#111}.bol-silk a,.bol-silk a code{color:var(--s-accent)}'
+			. '.bol-silk code{background:transparent;color:#111;padding:0;border:0}.bol-silk .s-soft,.bol-silk .s-soft a.s-tag,.bol-silk .s-grid dt{color:var(--s-soft)}.bol-silk .s-soft a{color:var(--s-accent)}'
 			. '.bol-silk h2{font-size:18px;margin:28px 0 8px;border-left:4px solid var(--s-accent);padding-left:8px}.bol-silk .s-intent{font-size:18px;margin:8px 0}.bol-silk .s-soft{color:var(--s-soft);font-size:13px}'
 			. '.bol-silk .s-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}.bol-silk .s-grid div{border:1px solid var(--s-line);border-radius:6px;padding:8px;background:var(--s-card)}'
 			. '.bol-silk .s-grid dt{font-size:12px;color:var(--s-soft)}.bol-silk .s-grid dd{margin:2px 0 0;font-weight:600}'
@@ -249,6 +258,7 @@ class TOL_Silk {
 			$h .= '<li><h3><a href="' . self::e( call_user_func( $url, $it ) ) . '" lang="' . self::e( $it['language'] ) . '">' . self::e( $it['title'] ) . '</a></h3>'
 				. '<p lang="' . self::e( $it['language'] ) . '">' . self::e( $it['intent'] ) . '</p>'
 				. '<p class="s-soft">' . self::e( "{$it['owner']}/{$it['repo']} · v{$it['version']}" ) . '</p><p>';
+			if ( ! empty( $it['community'] ) ) $h .= '<span class="s-tag">' . self::e( self::t( 'community', $l ) ) . '</span>';
 			foreach ( array( 'impl' => 'implementation', 'verif' => 'verification', 'accept' => 'acceptance' ) as $label => $k ) $h .= '<span class="s-tag">' . self::e( self::t( $label, $l ) . ': ' . self::status( $it[ $k ], $l, $label ) ) . '</span>';
 			$h .= '</p></li>';
 		}
@@ -282,6 +292,7 @@ class TOL_Silk {
 		$link = function ( $href, $text ) { return '<a href="' . self::e( $href ) . '" rel="ugc nofollow noopener">' . self::e( $text ) . '</a>'; };
 		$h  = '<p class="s-intent"' . $lang . '>' . self::e( $it['intent'] ) . '</p>'
 			. '<p class="s-soft">' . self::e( "{$it['owner']}/{$it['repo']} · {$it['id']} · v{$it['version']}" ) . '</p>';
+		if ( ! empty( $it['community'] ) ) $h .= '<p class="s-warn" role="note">' . self::e( self::t( 'community_note', $l ) ) . '</p>';
 		if ( $c && $c['warnings'] ) {
 			$h .= '<div class="s-warn" role="note"><strong>' . self::e( self::t( 'warnings', $l ) ) . '</strong>';
 			foreach ( $c['warnings'] as $w ) $h .= '<p' . $lang . '>' . self::e( $w ) . '</p>';
