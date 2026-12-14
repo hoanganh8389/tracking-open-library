@@ -714,4 +714,15 @@ if ( null !== TOL_Silk::community( null ) ) $bad[] = 'tệp hỏng giữ null';
 if ( false !== strpos( TOL_Silk::css(), 'prefers-color-scheme' ) || false === strpos( TOL_Silk::css(), 'background:#fff' ) ) $bad[] = 'trang sợi phải nền trắng, không chế độ tối';
 $out( 'T19 người được ghi công: khuôn đóng (vector Node), chỉ sợi đang công bố, portfolio không điểm không hạng', $bad );
 
+// T20 [2026-12-14 07:10 PM Johnny Chu - Chu Hoàng Anh] HUB-I18N — đường dẫn có tiền tố ngôn ngữ (Transposh ghép "(en|zh-tw)/" vào trước mỗi luật)
+$bad = array(); $rules = 0;
+foreach ( glob( dirname( __DIR__ ) . '/includes/wp/*.php' ) as $f ) foreach ( file( $f ) as $line ) {
+	if ( false === strpos( $line, 'add_rewrite_rule(' ) ) continue;
+	$rules++; if ( preg_match( "/add_rewrite_rule\\(\\s*'\\^/", $line ) ) $bad[] = basename( $f ) . ': luật mở đầu bằng ^';
+}
+if ( $rules < 19 ) $bad[] = "chỉ thấy $rules luật";
+$key = '(en|zh-tw)/' . 'open-library/silks/?$';
+if ( ! preg_match( "#^$key#", 'zh-tw/open-library/silks/' ) || preg_match( '#^(en|zh-tw)/^open-library/silks/?$#', 'zh-tw/open-library/silks/' ) ) $bad[] = 'khớp đường có tiền tố';
+$out( 'T20 luật đường dẫn chạy được với tiền tố ngôn ngữ', $bad );
+
 exit( $fail ? 1 : 0 );

@@ -29,9 +29,10 @@ class TOL_Projection {
 		register_post_type( 'bol_release', array_merge( $common, array( 'label' => 'Bản phát hành thư viện' ) ) );
 		register_post_type( 'bol_contributor', array_merge( $common, array( 'label' => 'Người đóng góp thư viện', 'public' => true, 'publicly_queryable' => true, 'query_var' => 'bol_contributor' ) ) );
 		TOL_OAuth::register(); // [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — luật /claim/ phải đứng trước luật tài sản <library>/<asset>
-		add_rewrite_rule( '^' . self::BASE . '/contributors/([0-9]{1,12})/?$', 'index.php?bol_contributor=gh-$matches[1]', 'top' ); // trước luật tài sản
+		// [2026-12-14 07:10 PM Johnny Chu - Chu Hoàng Anh] HUB-I18N — luật không mở đầu bằng "^": plugin đa ngôn ngữ ghép tiền tố (zh-tw)/ vào trước, "^" giữa chuỗi làm luật không bao giờ khớp (WordPress tự neo).
+		add_rewrite_rule( self::BASE . '/contributors/([0-9]{1,12})/?$', 'index.php?bol_contributor=gh-$matches[1]', 'top' ); // trước luật tài sản
 		// /tracking-open-library/<library>/<asset>/ — bài bol_asset có post_name "<library>-<asset>" (WP gộp "--" nên dùng một gạch; thư viện lấy từ meta _tol_library)
-		add_rewrite_rule( '^' . self::BASE . '/([a-z0-9-]+)/([a-z0-9-]+)/?$', 'index.php?bol_asset=$matches[1]-$matches[2]', 'top' );
+		add_rewrite_rule( self::BASE . '/([a-z0-9-]+)/([a-z0-9-]+)/?$', 'index.php?bol_asset=$matches[1]-$matches[2]', 'top' );
 		add_filter( 'post_type_link', array( __CLASS__, 'link' ), 10, 2 );
 		add_filter( 'the_content', array( __CLASS__, 'content' ) );
 		// [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — tiêu đề trang người đóng góp đã nhận hồ sơ: @handle

@@ -18,10 +18,11 @@ class TOL_Silk_Page {
 		if ( $id ) {
 			$b = preg_quote( TOL_Reference_Pages::base(), '#' );
 			foreach ( array( 'en' => '', 'vi' => 'vi/' ) as $l => $p ) {
-				add_rewrite_rule( '^' . $b . '/' . $p . 'silks/?$', 'index.php?page_id=' . (int) $id . '&tol_silk=' . $l, 'top' );
-				add_rewrite_rule( '^' . $b . '/' . $p . 'silk/([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})/([a-z0-9][a-z0-9.-]{0,99})/?$', 'index.php?page_id=' . (int) $id . '&tol_silk=' . $l . '&tol_silk_owner=$matches[1]&tol_silk_repo=$matches[2]&tol_silk_id=$matches[3]', 'top' );
-				add_rewrite_rule( '^' . $b . '/' . $p . 'portfolio/([A-Za-z0-9-]{1,39})/?$', 'index.php?page_id=' . (int) $id . '&tol_silk=' . $l . '&tol_silk_who=$matches[1]', 'top' );
-				add_rewrite_rule( '^' . $b . '/' . $p . 'repos/([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})/?$', 'index.php?page_id=' . (int) $id . '&tol_silk=' . $l . '&tol_silk_owner=$matches[1]&tol_silk_repo=$matches[2]', 'top' );
+				// [2026-12-14 07:10 PM Johnny Chu - Chu Hoàng Anh] HUB-I18N — luật không mở đầu bằng "^": plugin đa ngôn ngữ ghép tiền tố (zh-tw)/ vào trước, "^" giữa chuỗi làm luật không bao giờ khớp (WordPress tự neo).
+				add_rewrite_rule( $b . '/' . $p . 'silks/?$', 'index.php?page_id=' . (int) $id . '&tol_silk=' . $l, 'top' );
+				add_rewrite_rule( $b . '/' . $p . 'silk/([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})/([a-z0-9][a-z0-9.-]{0,99})/?$', 'index.php?page_id=' . (int) $id . '&tol_silk=' . $l . '&tol_silk_owner=$matches[1]&tol_silk_repo=$matches[2]&tol_silk_id=$matches[3]', 'top' );
+				add_rewrite_rule( $b . '/' . $p . 'portfolio/([A-Za-z0-9-]{1,39})/?$', 'index.php?page_id=' . (int) $id . '&tol_silk=' . $l . '&tol_silk_who=$matches[1]', 'top' );
+				add_rewrite_rule( $b . '/' . $p . 'repos/([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})/?$', 'index.php?page_id=' . (int) $id . '&tol_silk=' . $l . '&tol_silk_owner=$matches[1]&tol_silk_repo=$matches[2]', 'top' );
 			}
 		}
 		add_action( 'template_redirect', array( __CLASS__, 'route' ), 5 );

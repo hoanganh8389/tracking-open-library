@@ -13,8 +13,9 @@ class TOL_Agents_Page {
 		$id = TOL_Reference_Pages::page_id();
 		if ( $id ) {
 			$b = preg_quote( TOL_Reference_Pages::base(), '#' );
-			add_rewrite_rule( '^' . $b . '/agents/?$', 'index.php?page_id=' . (int) $id . '&' . self::QV . '=en', 'top' );
-			add_rewrite_rule( '^' . $b . '/vi/agents/?$', 'index.php?page_id=' . (int) $id . '&' . self::QV . '=vi', 'top' );
+			// [2026-12-14 07:10 PM Johnny Chu - Chu Hoàng Anh] HUB-I18N — luật không mở đầu bằng "^": plugin đa ngôn ngữ ghép tiền tố (zh-tw)/ vào trước, "^" giữa chuỗi làm luật không bao giờ khớp (WordPress tự neo).
+			add_rewrite_rule( $b . '/agents/?$', 'index.php?page_id=' . (int) $id . '&' . self::QV . '=en', 'top' );
+			add_rewrite_rule( $b . '/vi/agents/?$', 'index.php?page_id=' . (int) $id . '&' . self::QV . '=vi', 'top' );
 		}
 		add_filter( 'redirect_canonical', function ( $r ) { return self::lang() ? false : $r; } );
 		add_filter( 'the_title', function ( $t, $pid = 0 ) { return self::lang() && $pid && (int) $pid === TOL_Reference_Pages::page_id() && ! is_admin() ? self::title() : $t; }, 10, 2 );
