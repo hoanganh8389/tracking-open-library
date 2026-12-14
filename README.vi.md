@@ -31,7 +31,7 @@ GitHub là nguồn sự thật, còn [bizcity-platform](https://github.com/hoang
 >
 > [Thử AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [Xem benchmark](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
 >
-> Bắt đầu với 90% đã hoàn tất. Xây dựng với Dual Trust.
+> Nền tảng mã nguồn mở để cùng AI xây dựng phần mềm doanh nghiệp liên thông kế toán. Sổ đúng. Dữ liệu của mình.
 <!-- opensilk:value:end -->
 
 ## Cách chạy
@@ -153,9 +153,9 @@ GPL-2.0-or-later. Xem [LICENSE](LICENSE).
 
 ## [Clone Everything](https://github.com/hoanganh8389/clone-everything)
 
-**Bắt đầu với 90% đã hoàn tất.**
+**Bắt đầu với 90% đã hoàn tất** (mục tiêu).
 
-Một tài liệu nghiệp vụ. Một ứng dụng. 10 phút.
+Một tài liệu nghiệp vụ. Một ứng dụng. 10 phút (mục tiêu).
 
 Không cần xây dựng mọi thứ từ đầu. Chỉ cần tập trung vào nghiệp vụ đặc thù của bạn.
 
