@@ -725,4 +725,17 @@ $key = '(en|zh-tw)/' . 'open-library/silks/?$';
 if ( ! preg_match( "#^$key#", 'zh-tw/open-library/silks/' ) || preg_match( '#^(en|zh-tw)/^open-library/silks/?$#', 'zh-tw/open-library/silks/' ) ) $bad[] = 'khớp đường có tiền tố';
 $out( 'T20 luật đường dẫn chạy được với tiền tố ngôn ngữ', $bad );
 
+// T21 [2026-12-14 07:18 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — dùng lại có phiếu: cùng vector với Node, chỉ gắn vào sợi đang công bố, không ghi số 0
+$bad = array();
+if ( ! TOL_Silk::parse_reuse( json_encode( $v['reuse_valid'] ) ) ) $bad[] = 'vector hợp lệ phải đọc được';
+foreach ( $v['reuse_invalid'] as $x ) if ( null !== TOL_Silk::parse_reuse( json_encode( $x['file'] ) ) ) $bad[] = "phải từ chối: {$x['name']}";
+if ( preg_match( TOL_Silk::FILE_RE, 'library/_silk/_reuse-a.json' ) || preg_match( TOL_Silk::COMMUNITY_RE, 'library/_silk_community/_reuse-1.json' ) || ! preg_match( TOL_Silk::REUSE_RE, 'library/_silk_community/_reuse-1.json' ) ) $bad[] = 'đường tệp dùng lại phải tách khỏi tệp sợi';
+$src = array_merge( $good[0], array() ); $edge = $v['reuse_valid']['edges'][0]; $edge['source'] = "{$src['owner']}/{$src['repo']}:{$src['id']}";
+$file = array_merge( $v['reuse_valid'], array( 'edges' => array( $edge ) ) );
+$got = TOL_Silk::attach_reuse( $good, array( TOL_Silk::parse_reuse( json_encode( $file ) ), TOL_Silk::parse_reuse( json_encode( $file ) ) ) );
+if ( '1' !== TOL_Silk::reuse_total( $got, 'en' ) ) $bad[] = 'một lượt, hai tệp trùng vẫn đếm một';
+if ( false === strpos( TOL_Silk::render_asset( $got[0], 'vi' ), 'không chạy lại test' ) ) $bad[] = 'phải nói rõ thư viện không chạy lại test';
+if ( 'Unknown' !== TOL_Silk::reuse_total( $good, 'en' ) ) $bad[] = 'chưa có lượt nào phải là Unknown, không phải 0';
+$out( 'T21 dùng lại có phiếu test: khuôn đóng (vector Node), không đếm trùng, không ghi 0', $bad );
+
 exit( $fail ? 1 : 0 );

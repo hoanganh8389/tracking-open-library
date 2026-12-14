@@ -32,7 +32,10 @@ class TOL_Silk {
 		'impl'         => array( 'en' => 'Implementation', 'vi' => 'Mã' ),
 		'verif'        => array( 'en' => 'Verification', 'vi' => 'Kiểm chứng' ),
 		'accept'       => array( 'en' => 'Business acceptance', 'vi' => 'Nghiệm thu' ),
-		'reuse_count'  => array( 'en' => 'Verified reuse', 'vi' => 'Tái sử dụng đã xác minh' ),
+		'reuse_count'  => array( 'en' => 'Reuse with a test receipt', 'vi' => 'Dùng lại có phiếu test' ),
+		'reuse_note'   => array( 'en' => 'Declared by the repository that reuses it. The library checked that the receipt exists and says PASS; it did not rerun the test.', 'vi' => 'Do repo dùng lại tự khai. Thư viện kiểm phiếu có thật và ghi PASS, không chạy lại test.' ),
+		'same_owner'   => array( 'en' => 'same owner', 'vi' => 'cùng chủ' ),
+		'receipt'      => array( 'en' => 'test receipt', 'vi' => 'phiếu test' ),
 		'value'        => array( 'en' => 'Measured business value', 'vi' => 'Giá trị nghiệp vụ đo được' ),
 		'not_measured' => array( 'en' => 'Not measured', 'vi' => 'Chưa đo' ),
 		'unknown'      => array( 'en' => 'Unknown', 'vi' => 'Chưa biết' ),
@@ -189,6 +192,32 @@ class TOL_Silk {
 	/** Đánh dấu sợi đến từ repo cộng đồng (null = tệp sai khuôn thì giữ null). */
 	public static function community( $items ) { return null === $items ? null : array_map( function ( $it ) { $it['community'] = true; return $it; }, $items ); }
 
+	// [2026-12-14 07:18 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — Gate E: lượt dùng lại kèm phiếu test (cùng luật với checkReuse ở platform).
+	const REUSE_RE = '#^library/_silk(_community)?/_reuse-[a-z0-9][a-z0-9-]{0,49}\.json$#D';
+
+	public static function parse_reuse( $json ) {
+		$d = is_string( $json ) ? json_decode( $json, true ) : null;
+		if ( ! self::keys( $d, array( 'schema_version', 'source_sha', 'repo', 'edges' ) ) || 'bizcity_silk_reuse@1' !== $d['schema_version'] ) return null;
+		if ( ! self::re( '/^[0-9a-f]{40}$/D', $d['source_sha'] ) || ! self::re( '#^[\w.-]+/[\w.-]+$#D', $d['repo'] ) || ! self::arr( $d['edges'], 500 ) ) return null;
+		$out = array(); $seen = array(); $base = 'https://github.com/' . $d['repo'] . '/blob/';
+		$pinned = function ( $u ) use ( $base ) { return is_string( $u ) && 0 === strpos( $u, $base ) && preg_match( '#/blob/[0-9a-f]{40}/[\w./-]+$#D', $u ) && false === strpos( $u, '..' ); };
+		foreach ( $d['edges'] as $x ) {
+			if ( ! self::keys( $x, array( 'source', 'consumer', 'run_id', 'run_url', 'silk_url' ) ) || ! self::re( '#^[\w.-]+/[\w.-]+:[a-z0-9][a-z0-9.-]{0,99}$#D', $x['source'] ) ) return null;
+			if ( ! self::re( '/^[a-z0-9][a-z0-9.-]{0,99}$/D', $x['consumer'] ) || $x['source'] === $d['repo'] . ':' . $x['consumer'] || ! self::re( '/^[A-Za-z0-9-]{8,80}$/D', $x['run_id'] ) ) return null;
+			$k = $x['source'] . ' ' . $x['consumer'];
+			if ( isset( $seen[ $k ] ) || ! $pinned( $x['run_url'] ) || ! $pinned( $x['silk_url'] ) ) return null;
+			$seen[ $k ] = true; $out[] = array_merge( $x, array( 'repo' => $d['repo'] ) );
+		}
+		return $out;
+	}
+
+	/** Gắn 'reused_by' vào sợi gốc đang công bố. Cạnh trỏ sợi không có trong thư viện ⇒ bỏ. */
+	public static function attach_reuse( $items, $lists ) {
+		$by = array(); $seen = array();
+		foreach ( $lists as $l ) foreach ( (array) $l as $x ) { $k = "{$x['source']} {$x['repo']}:{$x['consumer']}"; if ( ! isset( $seen[ $k ] ) ) { $seen[ $k ] = true; $by[ $x['source'] ][] = $x; } }
+		return array_map( function ( $it ) use ( $by ) { $k = "{$it['owner']}/{$it['repo']}:{$it['id']}"; if ( isset( $by[ $k ] ) ) $it['reused_by'] = $by[ $k ]; return $it; }, $items );
+	}
+
 	/** Gộp nhiều tệp; trùng owner/repo:id giữ bản đầu. */
 	public static function merge( $lists ) {
 		$out = array();
@@ -274,9 +303,15 @@ class TOL_Silk {
 	}
 
 	/** [2026-12-14 05:03 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — trang người / repo: số sợi theo trạng thái thật, không điểm, không hạng. */
+	/** Số lượt có phiếu; chưa có lượt nào ⇒ "Chưa biết" (không ghi 0: chưa đo không phải là không có). */
+	public static function reuse_total( $items, $l ) {
+		$n = 0; foreach ( $items as $it ) $n += isset( $it['reused_by'] ) ? count( $it['reused_by'] ) : 0;
+		return $n ? (string) $n : self::t( 'unknown', $l );
+	}
+
 	public static function render_portfolio( $items, $l, $url ) {
 		$h = '<dl class="s-grid"><div><dt>' . self::e( self::t( 'silks_n', $l ) ) . '</dt><dd>' . count( $items ) . '</dd></div>'
-			. '<div><dt>' . self::e( self::t( 'reuse_count', $l ) ) . '</dt><dd>' . self::e( self::t( 'unknown', $l ) ) . '</dd></div></dl>';
+			. '<div><dt>' . self::e( self::t( 'reuse_count', $l ) ) . '</dt><dd>' . self::e( self::reuse_total( $items, $l ) ) . '</dd></div></dl>';
 		foreach ( array( 'impl' => 'implementation', 'verif' => 'verification', 'accept' => 'acceptance' ) as $label => $k ) {
 			$n = array(); foreach ( $items as $it ) $n[ $it[ $k ] ] = isset( $n[ $it[ $k ] ] ) ? $n[ $it[ $k ] ] + 1 : 1;
 			ksort( $n );
@@ -299,9 +334,15 @@ class TOL_Silk {
 			$h .= '</div>';
 		}
 		$h .= '<dl class="s-grid">' . self::statuses( $it, $l )
-			. '<div><dt>' . self::e( self::t( 'reuse_count', $l ) ) . '</dt><dd>' . self::e( self::t( 'unknown', $l ) ) . '</dd></div>'
+			. '<div><dt>' . self::e( self::t( 'reuse_count', $l ) ) . '</dt><dd>' . self::e( self::reuse_total( array( $it ), $l ) ) . '</dd></div>'
 			. '<div><dt>' . self::e( self::t( 'value', $l ) ) . '</dt><dd>' . self::e( self::t( 'not_measured', $l ) ) . '</dd></div></dl>'
 			. '<p class="s-soft">' . self::e( self::t( 'scope', $l ) ) . '</p>';
+		if ( ! empty( $it['reused_by'] ) ) {
+			$h .= '<h2>' . self::e( self::t( 'reuse_count', $l ) ) . '</h2><p class="s-soft">' . self::e( self::t( 'reuse_note', $l ) ) . '</p><ul>';
+			foreach ( $it['reused_by'] as $x ) $h .= '<li>' . $link( $x['silk_url'], $x['repo'] . ':' . $x['consumer'] ) . ' · ' . $link( $x['run_url'], self::t( 'receipt', $l ) )
+				. ( 0 === strpos( $x['repo'], $it['owner'] . '/' ) ? ' <span class="s-tag">' . self::e( self::t( 'same_owner', $l ) ) . '</span>' : '' ) . '</li>';
+			$h .= '</ul>';
+		}
 
 		if ( ! $c ) {
 			$h .= '<p class="s-warn" role="note">' . self::e( self::t( 'card_only', $l ) ) . '</p>';
