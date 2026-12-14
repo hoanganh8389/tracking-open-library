@@ -667,7 +667,7 @@ $bad = array(); $v = json_decode( (string) file_get_contents( $P . 'schema/silk-
 $good = TOL_Silk::parse( json_encode( $v['valid'] ) );
 if ( ! $good || 1 !== count( $good ) || 'o' !== $good[0]['owner'] || 'r' !== $good[0]['repo'] ) $bad[] = 'vector hợp lệ phải đọc được';
 foreach ( $v['invalid'] as $x ) if ( null !== TOL_Silk::parse( json_encode( $x['index'] ) ) ) $bad[] = "phải từ chối: {$x['name']}";
-$real = array(); foreach ( glob( $P . 'library/_silk/*.json' ) as $f ) { $r = TOL_Silk::parse( (string) file_get_contents( $f ) ); if ( null === $r ) $bad[] = 'index thật sai khuôn: ' . basename( $f ); else $real[] = $r; }
+$real = array(); foreach ( glob( $P . 'library/_silk/[a-z]*.json' ) as $f ) { $r = TOL_Silk::parse( (string) file_get_contents( $f ) ); if ( null === $r ) $bad[] = 'index thật sai khuôn: ' . basename( $f ); else $real[] = $r; }
 $real = TOL_Silk::merge( $real ); if ( ! $real ) $bad[] = 'chưa có index thật';
 foreach ( array( null, '', '{', '[]', '{"schema_version":"bizcity_silk_library@2","items":[]}' ) as $j ) if ( null !== TOL_Silk::parse( $j ) ) $bad[] = 'tệp rỗng / khuôn khác ⇒ null';
 if ( $good ) {
@@ -687,5 +687,23 @@ if ( $real ) {
 foreach ( TOL_Silk::TEXT as $k => $x ) if ( empty( $x['en'] ) || empty( $x['vi'] ) ) $bad[] = "chữ giao diện thiếu en / vi: $k";
 foreach ( array( 'silk', 'silks' ) as $l ) if ( TOL_Reference::valid_lib( $l ) ) $bad[] = "tên thư viện cấm: $l";
 $out( 'T18 sợi nghiệp vụ: khuôn đóng (vector Node), chữ được thoát, chỉ thẻ khi chưa đồng ý nội dung', $bad );
+
+// T19 [2026-12-14 05:03 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — người được ghi công và portfolio: cùng vector với Node, chỉ sợi đang công bố, không điểm không hạng
+$bad = array();
+if ( ! TOL_Silk::parse_people( json_encode( $v['people_valid'] ) ) ) $bad[] = 'vector người hợp lệ phải đọc được';
+foreach ( $v['people_invalid'] as $x ) if ( null !== TOL_Silk::parse_people( json_encode( $x['file'] ) ) ) $bad[] = "phải từ chối: {$x['name']}";
+$lists = array(); foreach ( glob( $P . 'library/_silk/_people-*.json' ) as $f ) { $r = TOL_Silk::parse_people( (string) file_get_contents( $f ) ); if ( null === $r ) $bad[] = 'tệp người thật sai khuôn'; else $lists[] = $r; if ( ! preg_match( TOL_Silk::PEOPLE_RE, 'library/_silk/' . basename( $f ) ) || preg_match( TOL_Silk::FILE_RE, 'library/_silk/' . basename( $f ) ) ) $bad[] = 'tên tệp người'; }
+$who = TOL_Silk::people( $lists, $real );
+if ( ! isset( $who['thuy2k'] ) || ! TOL_Silk::of_person( $real, $who['thuy2k'] ) ) $bad[] = 'thiếu người thật';
+if ( array() !== TOL_Silk::people( $lists, array() ) ) $bad[] = 'sợi bị rút ⇒ người không còn trang';
+if ( $who ) {
+	$url = function ( $x ) { return '/s/' . $x['id']; };
+	$mine = TOL_Silk::of_person( $real, $who['thuy2k'] ); $h = TOL_Silk::render_portfolio( $mine, 'en', $url );
+	if ( false === strpos( $h, '<dd>' . count( $mine ) . '</dd>' ) || false === strpos( $h, 'Unknown' ) || preg_match( '/rank|score|points/i', strip_tags( $h ) ) ) $bad[] = 'portfolio: đếm đúng, tái sử dụng chưa biết, không điểm';
+	$line = TOL_Silk::people_line( $who, 'en', function ( $l ) { return '/p/' . $l; } );
+	if ( false === strpos( $line, '/p/Thuy2k' ) ) $bad[] = 'link người';
+}
+foreach ( array( 'portfolio' ) as $l ) if ( TOL_Reference::valid_lib( $l ) ) $bad[] = "tên thư viện cấm: $l";
+$out( 'T19 người được ghi công: khuôn đóng (vector Node), chỉ sợi đang công bố, portfolio không điểm không hạng', $bad );
 
 exit( $fail ? 1 : 0 );
