@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.13.0] — 2026-12-14
+
+### Added
+- Contributor portfolios `/open-library/portfolio/<login>/` (noindex) and repository portfolios `/open-library/repos/<owner>/<repo>/`, plus `/vi/`. People come only from `library/_silk/_people-<repo>.json`, which the platform builds from `contributors: [gh:…]` in published Silk files. Counts and honest statuses only: no score, no rank, shared credit is not split. <!-- [2026-12-14 05:03 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 -->
+
 ## [0.12.0] — 2026-12-14
 
 ### Added

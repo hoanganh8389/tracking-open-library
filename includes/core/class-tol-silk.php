@@ -9,6 +9,9 @@ class TOL_Silk {
 	const URL_RE    = '#^https://github\.com/[\w.-]+/[\w.-]+/(blob|tree)/[0-9a-f]{40}/[\w./-]+$#D';
 	const SILK_RE   = '#^https://github\.com/([\w.-]+)/([\w.-]+)/blob/[0-9a-f]{40}/[\w./-]+\.silk\.md$#D';
 	const FILE_RE   = '#^library/_silk/[a-z][a-z0-9-]{0,49}\.json$#D';
+	// [2026-12-14 05:03 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — người được ghi công nằm ở tệp riêng "_people-<repo>.json" (bên đọc 0.12.0 không đọc).
+	const PEOPLE_RE = '#^library/_silk/_people-[a-z][a-z0-9-]{0,49}\.json$#D';
+	const LOGIN_RE  = '/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/D';
 	const RULE_RE   = '/^[A-Z]{1,3}\d{1,3}$/D';
 	const SECTIONS  = array( 'tests', 'acceptance', 'reuse', 'limits', 'applicability' );
 
@@ -49,6 +52,13 @@ class TOL_Silk {
 		'use'          => array( 'en' => 'Reuse it', 'vi' => 'Dùng lại' ),
 		'use_note'     => array( 'en' => 'Apply the rules in your own app, then declare where they came from in your Silk file:', 'vi' => 'Áp quy tắc vào app của bạn, rồi khai nguồn trong sợi của mình:' ),
 		'keywords'     => array( 'en' => 'Keywords', 'vi' => 'Từ khoá' ),
+		'portfolio'    => array( 'en' => 'Portfolio', 'vi' => 'Portfolio' ),
+		'repo_page'    => array( 'en' => 'Repository portfolio', 'vi' => 'Portfolio của repo' ),
+		'contributors' => array( 'en' => 'Contributors', 'vi' => 'Người đóng góp' ),
+		'silks_n'      => array( 'en' => 'Published Silk Threads', 'vi' => 'Sợi đã công bố' ),
+		'credit_note'  => array( 'en' => 'Credits are declared in the Silk files of the source repository. A thread credited to several people counts once for each; credit is not split. This is not a ranking.', 'vi' => 'Ghi công do sợi ở repo nguồn khai. Sợi có nhiều người thì mỗi người được tính một, không chia phần. Đây không phải bảng xếp hạng.' ),
+		'github'       => array( 'en' => 'GitHub profile', 'vi' => 'Trang GitHub' ),
+		'repository'   => array( 'en' => 'Source repository', 'vi' => 'Repo nguồn' ),
 		'other'        => array( 'en' => 'Tiếng Việt', 'vi' => 'English' ),
 	);
 
@@ -138,6 +148,40 @@ class TOL_Silk {
 		return array_values( $out );
 	}
 
+	/** [2026-12-14 05:03 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — tệp người ⇒ danh sách { repo, login, silks }, hoặc null khi sai khuôn. */
+	public static function parse_people( $json ) {
+		$d = is_string( $json ) ? json_decode( $json, true ) : null;
+		if ( ! self::keys( $d, array( 'schema_version', 'source_sha', 'repo', 'people' ) ) || 'bizcity_silk_people@1' !== $d['schema_version'] ) return null;
+		if ( ! self::re( '/^[0-9a-f]{40}$/D', $d['source_sha'] ) || ! self::re( '#^[\w.-]+/[\w.-]+$#D', $d['repo'] ) || ! self::arr( $d['people'], 200 ) ) return null;
+		$out = array(); $seen = array();
+		foreach ( $d['people'] as $p ) {
+			if ( ! self::keys( $p, array( 'login', 'silks' ) ) || ! self::re( self::LOGIN_RE, $p['login'] ) || isset( $seen[ strtolower( $p['login'] ) ] ) ) return null;
+			if ( ! self::arr( $p['silks'], 500 ) || ! $p['silks'] || count( array_unique( $p['silks'], SORT_REGULAR ) ) !== count( $p['silks'] ) ) return null;
+			foreach ( $p['silks'] as $x ) if ( ! self::re( '/^[a-z0-9][a-z0-9.-]{0,99}$/D', $x ) ) return null;
+			$seen[ strtolower( $p['login'] ) ] = true;
+			$out[] = array( 'repo' => $d['repo'], 'login' => $p['login'], 'silks' => $p['silks'] );
+		}
+		return $out;
+	}
+
+	/** Gộp theo người (không phân biệt hoa thường); chỉ giữ sợi đang được công bố, người không còn sợi nào thì không có trang. */
+	public static function people( $lists, $items ) {
+		$have = array(); foreach ( $items as $it ) $have[ "{$it['owner']}/{$it['repo']}:{$it['id']}" ] = true;
+		$out = array();
+		foreach ( $lists as $l ) foreach ( (array) $l as $p ) foreach ( $p['silks'] as $id ) {
+			$key = "{$p['repo']}:$id"; if ( ! isset( $have[ $key ] ) ) continue;
+			$who = strtolower( $p['login'] );
+			if ( ! isset( $out[ $who ] ) ) $out[ $who ] = array( 'login' => $p['login'], 'keys' => array() );
+			$out[ $who ]['keys'][ $key ] = true;
+		}
+		ksort( $out );
+		return $out;
+	}
+	public static function of_person( $items, $person ) { return array_values( array_filter( $items, function ( $it ) use ( $person ) { return isset( $person['keys'][ "{$it['owner']}/{$it['repo']}:{$it['id']}" ] ); } ) ); }
+	public static function of_repo( $items, $owner, $repo ) { return array_values( array_filter( $items, function ( $it ) use ( $owner, $repo ) { return $it['owner'] === $owner && $it['repo'] === $repo; } ) ); }
+	/** Người có ghi công ở ít nhất một sợi trong danh sách. */
+	public static function who( $people, $items ) { return array_values( array_filter( $people, function ( $p ) use ( $items ) { return (bool) self::of_person( $items, $p ); } ) ); }
+
 	/** Gộp nhiều tệp; trùng owner/repo:id giữ bản đầu. */
 	public static function merge( $lists ) {
 		$out = array();
@@ -188,14 +232,20 @@ class TOL_Silk {
 	}
 
 	/** Danh sách thẻ. $url: callable( item ) ⇒ đường của trang sợi. */
-	public static function render_list( $items, $l, $q, $action, $url ) {
+	public static function render_list( $items, $l, $q, $action, $url, $people = '' ) {
 		$h = '<p class="s-intent">' . self::e( self::t( 'lead', $l ) ) . '</p><p class="s-soft">' . self::e( self::t( 'scope', $l ) ) . '</p>'
 			. '<form method="get" action="' . self::e( $action ) . '" role="search"><label>' . self::e( self::t( 'search', $l ) ) . ' <input type="search" name="silk_q" maxlength="80" value="' . self::e( $q ) . '"></label> <button type="submit">' . self::e( self::t( 'go', $l ) ) . '</button></form>';
 		if ( ! $items ) return $h . '<p>' . self::e( self::t( 'empty', $l ) ) . '</p>';
 		$hits = self::search( $items, $q );
 		if ( ! $hits ) return $h . '<p>' . self::e( self::t( 'none_match', $l ) ) . '</p>';
-		$h .= '<ul class="s-list">';
-		foreach ( $hits as $it ) {
+		$h .= $people . self::cards( $hits, $l, $url );
+		return $h;
+	}
+
+	/** Lưới thẻ sợi. */
+	public static function cards( $items, $l, $url ) {
+		$h = '<ul class="s-list">';
+		foreach ( $items as $it ) {
 			$h .= '<li><h3><a href="' . self::e( call_user_func( $url, $it ) ) . '" lang="' . self::e( $it['language'] ) . '">' . self::e( $it['title'] ) . '</a></h3>'
 				. '<p lang="' . self::e( $it['language'] ) . '">' . self::e( $it['intent'] ) . '</p>'
 				. '<p class="s-soft">' . self::e( "{$it['owner']}/{$it['repo']} · v{$it['version']}" ) . '</p><p>';
@@ -205,7 +255,29 @@ class TOL_Silk {
 		return $h . '</ul>';
 	}
 
-	public static function render_asset( $it, $l ) {
+	/** Dòng người đóng góp; $url: callable( login ) ⇒ đường portfolio. */
+	public static function people_line( $people, $l, $url ) {
+		if ( ! $people ) return '';
+		$h = '<p class="s-soft">' . self::e( self::t( 'contributors', $l ) ) . ': ';
+		foreach ( $people as $p ) $h .= '<a class="s-tag" href="' . self::e( call_user_func( $url, $p['login'] ) ) . '">@' . self::e( $p['login'] ) . '</a>';
+		return $h . '</p>';
+	}
+
+	/** [2026-12-14 05:03 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — trang người / repo: số sợi theo trạng thái thật, không điểm, không hạng. */
+	public static function render_portfolio( $items, $l, $url ) {
+		$h = '<dl class="s-grid"><div><dt>' . self::e( self::t( 'silks_n', $l ) ) . '</dt><dd>' . count( $items ) . '</dd></div>'
+			. '<div><dt>' . self::e( self::t( 'reuse_count', $l ) ) . '</dt><dd>' . self::e( self::t( 'unknown', $l ) ) . '</dd></div></dl>';
+		foreach ( array( 'impl' => 'implementation', 'verif' => 'verification', 'accept' => 'acceptance' ) as $label => $k ) {
+			$n = array(); foreach ( $items as $it ) $n[ $it[ $k ] ] = isset( $n[ $it[ $k ] ] ) ? $n[ $it[ $k ] ] + 1 : 1;
+			ksort( $n );
+			$h .= '<p class="s-soft">' . self::e( self::t( $label, $l ) ) . ': ';
+			foreach ( $n as $v => $c ) $h .= '<span class="s-tag">' . self::e( self::status( $v, $l, $label ) ) . ' ' . (int) $c . '</span>';
+			$h .= '</p>';
+		}
+		return $h . self::cards( $items, $l, $url ) . '<p class="s-soft">' . self::e( self::t( 'scope', $l ) ) . '</p>';
+	}
+
+	public static function render_asset( $it, $l, $links = '' ) {
 		$c = isset( $it['content'] ) ? $it['content'] : null; $lang = ' lang="' . self::e( $it['language'] ) . '"';
 		$link = function ( $href, $text ) { return '<a href="' . self::e( $href ) . '" rel="ugc nofollow noopener">' . self::e( $text ) . '</a>'; };
 		$h  = '<p class="s-intent"' . $lang . '>' . self::e( $it['intent'] ) . '</p>'
@@ -255,6 +327,7 @@ class TOL_Silk {
 			. '<pre><code>' . self::e( "derived_from: [{$it['owner']}/{$it['repo']}:{$it['id']}]" ) . '</code></pre>'
 			. '<p>' . $link( $it['url'], self::t( 'open_source', $l ) ) . ' · ' . $link( $it['consent'][0], self::t( 'consent', $l ) ) . '</p>';
 		if ( $it['credits'] ) $h .= '<h2>' . self::e( self::t( 'credits', $l ) ) . '</h2><p' . $lang . '>' . self::e( $it['credits'] ) . '</p>';
+		$h .= $links; // [2026-12-14 05:03 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — link portfolio (đã thoát ở people_line)
 		if ( $it['keywords'] ) { $h .= '<p class="s-soft">' . self::e( self::t( 'keywords', $l ) ) . ': '; foreach ( $it['keywords'] as $k ) $h .= '<span class="s-tag">' . self::e( $k ) . '</span>'; $h .= '</p>'; }
 		return $h;
 	}

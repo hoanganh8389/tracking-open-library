@@ -65,7 +65,7 @@ class TOL_Reference_Pages {
 
 	/** Đổi trang gốc / đường / danh sách thư viện ⇒ làm mới luật một lần. */
 	public static function maybe_flush() {
-		$sig = self::page_id() . '|' . self::base() . '|' . implode( ',', self::libs() ) . '|silk'; // [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — thêm luật /silks/ ⇒ làm mới luật một lần
+		$sig = self::page_id() . '|' . self::base() . '|' . implode( ',', self::libs() ) . '|silk2'; // [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — thêm luật /silks/ ⇒ làm mới luật một lần
 		if ( get_option( 'tol_ref_rules' ) !== $sig ) { flush_rewrite_rules( false ); update_option( 'tol_ref_rules', $sig, false ); }
 	}
 
