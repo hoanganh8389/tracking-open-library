@@ -76,7 +76,9 @@ class TOL_Silk_Page {
 		foreach ( TOL_Store::file_paths( (int) $a->id ) as $p ) if ( preg_match( TOL_Silk::FILE_RE, $p ) ) $lists[] = TOL_Silk::parse( TOL_Store::file( $p ) );
 		// [2026-12-14 05:40 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — gộp sau cùng: trùng đường thì sợi của dự án thắng.
 		foreach ( TOL_Store::file_paths( (int) $a->id ) as $p ) if ( preg_match( TOL_Silk::COMMUNITY_RE, $p ) ) $lists[] = TOL_Silk::community( TOL_Silk::parse( TOL_Store::file( $p ) ) );
-		return $mem = TOL_Silk::merge( $lists );
+		// [2026-12-14 07:18 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — Gate E: gắn lượt dùng lại có phiếu vào sợi gốc.
+		$reuse = array(); foreach ( TOL_Store::file_paths( (int) $a->id ) as $p ) if ( preg_match( TOL_Silk::REUSE_RE, $p ) ) $reuse[] = TOL_Silk::parse_reuse( TOL_Store::file( $p ) );
+		return $mem = TOL_Silk::attach_reuse( TOL_Silk::merge( $lists ), $reuse );
 	}
 
 	public static function url( $lang ) { return TOL_Reference_Pages::base_url() . ( 'vi' === $lang ? 'vi/' : '' ) . 'silks/'; }

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.15.0] — 2026-12-14
+
+### Added
+- Reuse with a test receipt: `_reuse-*.json` from the platform is shown on the source thread and counted in portfolios, with links to the reusing thread and its receipt. No receipt means "Unknown", never 0. No score, no ranking. <!-- [2026-12-14 07:18 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 -->
+
 ## [0.14.1] — 2026-12-14
 
 ### Fixed

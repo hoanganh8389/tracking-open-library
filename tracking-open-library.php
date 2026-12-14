@@ -3,7 +3,7 @@
  * Plugin Name:       Tracking Open Library
  * Plugin URI:        https://github.com/hoanganh8389/tracking-open-library
  * Description:       Community tracking for the Bizcity Open Library: read-only GitHub webhook intake, verified sync from bizcity-platform, CPT projection at /tracking-open-library/ and the [bizcity_open_library] API browser (default /open-library/).
- * Version:           0.14.1
+ * Version:           0.15.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Johnny Chu (Chu Hoàng Anh)
@@ -16,7 +16,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'TOL_VERSION', '0.14.1' ); // [2026-12-14 07:10 PM Johnny Chu - Chu Hoàng Anh] HUB-I18N — 0.14.1 đường dẫn có tiền tố ngôn ngữ · [2026-12-14 05:40 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — 0.14.0 nền trắng, Silk của repo cộng đồng · [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — 0.7.0 trang tác động và kiểm chứng · [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — REST chỉ đọc + endpoint agent · [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — 0.4.0 red-team · [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — 0.5.0 runtime tự khai + nhận hồ sơ OAuth
+define( 'TOL_VERSION', '0.15.0' ); // [2026-12-14 07:18 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — 0.15.0 dùng lại có phiếu test · [2026-12-14 07:10 PM Johnny Chu - Chu Hoàng Anh] HUB-I18N — 0.14.1 đường dẫn có tiền tố ngôn ngữ · [2026-12-14 05:40 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — 0.14.0 nền trắng, Silk của repo cộng đồng · [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — 0.7.0 trang tác động và kiểm chứng · [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — REST chỉ đọc + endpoint agent · [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] LCL-C06 — 0.4.0 red-team · [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — 0.5.0 runtime tự khai + nhận hồ sơ OAuth
 define( 'TOL_DIR', plugin_dir_path( __FILE__ ) );
 
 require_once TOL_DIR . 'includes/core/class-tol-json.php';
