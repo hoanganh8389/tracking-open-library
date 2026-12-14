@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.14.1] — 2026-12-14
+
+### Fixed
+- Open Library pages with a language prefix (`/zh-tw/open-library/…`, `/en/…`) returned 404 next to a translation plugin that prefixes rewrite rules: our rules started with `^`, which then sat in the middle of the pattern. <!-- [2026-12-14 07:10 PM Johnny Chu - Chu Hoàng Anh] HUB-I18N -->
+
 ## [0.14.0] — 2026-12-14
 
 ### Changed

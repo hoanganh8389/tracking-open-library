@@ -82,8 +82,9 @@ class TOL_OAuth {
 
 	// ── luồng ─────────────────────────────────────────────────────────────────────────────────
 	public static function register() {
-		add_rewrite_rule( '^' . TOL_Projection::BASE . '/claim/callback/?$', 'index.php?tol_claim=callback', 'top' );
-		add_rewrite_rule( '^' . TOL_Projection::BASE . '/claim/?$', 'index.php?tol_claim=start', 'top' );
+		// [2026-12-14 07:10 PM Johnny Chu - Chu Hoàng Anh] HUB-I18N — luật không mở đầu bằng "^": plugin đa ngôn ngữ ghép tiền tố (zh-tw)/ vào trước, "^" giữa chuỗi làm luật không bao giờ khớp (WordPress tự neo).
+		add_rewrite_rule( TOL_Projection::BASE . '/claim/callback/?$', 'index.php?tol_claim=callback', 'top' );
+		add_rewrite_rule( TOL_Projection::BASE . '/claim/?$', 'index.php?tol_claim=start', 'top' );
 		add_filter( 'query_vars', function ( $v ) { $v[] = 'tol_claim'; return $v; } );
 		add_action( 'template_redirect', array( __CLASS__, 'route' ) );
 	}

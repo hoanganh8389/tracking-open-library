@@ -58,9 +58,10 @@ class TOL_Reference_Pages {
 		if ( ! $id || ! $libs ) return;
 		$b = preg_quote( self::base(), '#' ); $l = '(' . implode( '|', array_map( function ( $x ) { return preg_quote( $x, '#' ); }, $libs ) ) . ')'; $k = '(' . implode( '|', array_keys( TOL_Reference::KINDS ) ) . ')';
 		$q = 'index.php?page_id=' . (int) $id . '&tol_ref_lib=$matches[1]';
-		add_rewrite_rule( '^' . $b . '/' . $l . '/' . $k . '/([A-Za-z_$][A-Za-z0-9_$]{0,119})/?$', $q . '&tol_ref_kind=$matches[2]&tol_ref_name=$matches[3]', 'top' );
-		add_rewrite_rule( '^' . $b . '/' . $l . '/' . $k . '/?$', $q . '&tol_ref_kind=$matches[2]', 'top' );
-		add_rewrite_rule( '^' . $b . '/' . $l . '/?$', $q, 'top' );
+		// [2026-12-14 07:10 PM Johnny Chu - Chu Hoàng Anh] HUB-I18N — luật không mở đầu bằng "^": plugin đa ngôn ngữ ghép tiền tố (zh-tw)/ vào trước, "^" giữa chuỗi làm luật không bao giờ khớp (WordPress tự neo).
+		add_rewrite_rule( $b . '/' . $l . '/' . $k . '/([A-Za-z_$][A-Za-z0-9_$]{0,119})/?$', $q . '&tol_ref_kind=$matches[2]&tol_ref_name=$matches[3]', 'top' );
+		add_rewrite_rule( $b . '/' . $l . '/' . $k . '/?$', $q . '&tol_ref_kind=$matches[2]', 'top' );
+		add_rewrite_rule( $b . '/' . $l . '/?$', $q, 'top' );
 	}
 
 	/** Đổi trang gốc / đường / danh sách thư viện ⇒ làm mới luật một lần. */
