@@ -796,4 +796,10 @@ if ( isset( $p ) && $p ) {
 }
 $out( 'T23 Open Neuralese Markdown + llms.txt: cùng select, không cắt, chữ nguồn một dòng', $bad );
 
+// T24 [2026-12-15 04:44 PM Johnny Chu - Chu Hoàng Anh] ON-05 HOTFIX — serve() với Markdown (tiến trình riêng: tests/serve-md.php)
+$bad = array(); $o = array(); $rc = 0;
+exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __DIR__ . '/serve-md.php' ), $o, $rc );
+if ( 0 !== $rc ) $bad[] = trim( implode( ' ', $o ) );
+$out( 'T24 serve(): format=md đi thẳng (không array_merge đối tượng), ETag/304, JSON giữ schema_version', $bad );
+
 exit( $fail ? 1 : 0 );
