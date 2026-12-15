@@ -51,7 +51,8 @@ class TOL_Rest {
 		$route( '/agent/silks/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/(?P<id>[a-z0-9][a-z0-9.-]{0,99})', array( __CLASS__, 'agent_silk' ), array( 'level' => $lvl, 'budget' => $bud, 'format' => array( 'type' => 'string', 'enum' => array( 'json', 'md' ), 'default' => 'json' ), 'view' => array( 'type' => 'string', 'enum' => array( 'silk', 'workflow' ), 'default' => 'silk' ) ) ); // [2026-12-15 04:34 PM Johnny Chu - Chu Hoàng Anh] ON-05 — format=md · [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — view=workflow
 		// [2026-12-15 08:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 — framework: bản phát hành ổn định của repo lõi, cùng luật mức / ngân sách
 		$route( '/agent/frameworks', array( __CLASS__, 'agent_frameworks' ), array( 'limit' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 50, 'default' => 10 ) ) );
-		$route( '/agent/frameworks/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/(?P<id>[a-z0-9][a-z0-9.-]{0,99}@[0-9]+\.[0-9]+\.[0-9]+)', array( __CLASS__, 'agent_framework' ), array( 'level' => $lvl, 'budget' => $bud, 'format' => array( 'type' => 'string', 'enum' => array( 'json', 'md' ), 'default' => 'json' ) ) );
+		// [2026-12-15 08:56 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 — WordPress khớp route bằng @…@i: @ trong id phải là \@
+		$route( '/agent/frameworks/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/(?P<id>[a-z0-9][a-z0-9.-]{0,99}\@[0-9]+\.[0-9]+\.[0-9]+)', array( __CLASS__, 'agent_framework' ), array( 'level' => $lvl, 'budget' => $bud, 'format' => array( 'type' => 'string', 'enum' => array( 'json', 'md' ), 'default' => 'json' ) ) );
 		add_filter( 'rest_pre_serve_request', array( __CLASS__, 'serve_md' ), 10, 3 );
 	}
 
