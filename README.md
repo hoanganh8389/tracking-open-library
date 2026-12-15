@@ -14,7 +14,7 @@ Its long-term job is to serve all seven asset types of [Open Neuralese](https://
 | Business Silk | implemented |
 | Function | implemented |
 | Contract | partial |
-| Framework | planned (projection exists in bizcity-platform, not served here yet) |
+| Framework | implemented for stable releases of the core repo — `agent/frameworks`; reads `open_neuralese_frameworks@1`, live once the library publishes it |
 | Workflow | partial — reads `open_neuralese_library@2` and serves `agent/silks/…?view=workflow`; live once the library publishes `@2` |
 | Evidence | planned (projection exists in bizcity-platform, not served here yet) |
 | Failure Knowledge | planned (projection exists in bizcity-platform, not served here yet) |

@@ -828,4 +828,34 @@ else {
 if ( $base ) { foreach ( $base as $it ) if ( null !== $it['workflow'] || null !== TOL_Neuralese::workflow_view( $it ) || false !== TOL_Neuralese::card_row( $it )['workflow'] ) $bad[] = 'mục @1: workflow null, không có khung nhìn'; }
 $out( 'T25 thư viện @2: workflow cùng phạm vi đồng ý (vector Node), @1 vẫn đọc, view=workflow, llms.txt', $bad );
 
+// T26 [2026-12-15 08:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 — framework: vector Node (frameworks.vectors.json), chọn mức, context trỏ tệp phát hành, tệp thật, llms.txt
+$bad = array(); $FV = json_decode( (string) @file_get_contents( $P . 'schema/open-neuralese/frameworks.vectors.json' ), true );
+if ( ! $FV ) $bad[] = 'vector framework chưa có (cần bizcity-platform sau ON-10 bước 1)';
+else {
+	foreach ( $FV['cases'] as $c ) { $d = $FV['base']; foreach ( $c['patch'] as $p ) $set( $d, $p[0], $p[1] ); if ( ( null !== TOL_Neuralese::parse_frameworks( json_encode( $d ) ) ) !== $c['valid'] ) $bad[] = "vector framework kiểm: {$c['name']}"; }
+	$fb = TOL_Neuralese::parse_frameworks( json_encode( $FV['base'] ) );
+	if ( ! $fb ) $bad[] = 'base framework phải đọc được';
+	else {
+		foreach ( $FV['select'] as $s ) {
+			$r = TOL_Neuralese::select( $fb[ $s['item'] ], $s['level'], $s['budget'] ); $e = $s['expect'];
+			$is = null === $r['payload'] ? null : ( $r['payload'] === $fb[ $s['item'] ]['card'] ? 'card' : 'essence' );
+			if ( $r['status'] !== $e['status'] || $r['level'] !== $e['level'] || $r['completeness'] !== $e['completeness'] || $r['minimum_required_budget'] !== $e['minimum_required_budget'] || $r['fetch'] !== $e['fetch'] || $is !== $e['payload_is'] ) $bad[] = "vector framework chọn mức: {$s['name']}";
+		}
+		$md = TOL_Neuralese::markdown( $fb[0], TOL_Neuralese::select( $fb[0], 'essence', null ) );
+		if ( 0 !== strpos( $md, '<!-- open_neuralese_frameworks@1 · hoanganh8389/open-silk:open-silk@0.9.1 · L1 · OK' ) || false === strpos( $md, 'Cách ghim' ) ) $bad[] = 'markdown framework: đầu ghi đúng khuôn + nội dung';
+		$ll = implode( "\n", TOL_Neuralese::llms_framework_lines( $fb, 'https://x/wp-json/tol/v1/' ) );
+		if ( false === strpos( $ll, 'agent/frameworks/hoanganh8389/open-silk/open-silk@0.9.1' ) || false === strpos( $ll, 'bản ổn định 0.9.1' ) || array() !== TOL_Neuralese::llms_framework_lines( array(), 'x/' ) ) $bad[] = 'llms.txt framework';
+		if ( 'framework' !== TOL_Neuralese::framework_row( $fb[0] )['asset_type'] || null !== TOL_Neuralese::framework_row( $fb[0] )['trust']['verification'] ) $bad[] = 'framework_row không tự chứng nhận';
+	}
+	foreach ( array( null, '', '{', '[]', '{"schema_version":"open_neuralese_library@1","repo":"o/r","items":[]}' ) as $j ) if ( null !== TOL_Neuralese::parse_frameworks( $j ) ) $bad[] = 'framework: tệp rỗng / khuôn khác ⇒ null';
+	if ( null !== TOL_Neuralese::parse( json_encode( $FV['base'] ) ) ) $bad[] = 'bộ đọc sợi phải bỏ qua tệp framework';
+	foreach ( glob( $P . 'library/_neuralese/frameworks-*.json' ) as $fp ) {
+		$rel = 'library/_neuralese/' . basename( $fp ); $r = TOL_Neuralese::parse_frameworks( (string) file_get_contents( $fp ) );
+		if ( null === $r || ! $r ) $bad[] = 'tệp framework thật sai khuôn: ' . basename( $fp );
+		if ( ! preg_match( TOL_Neuralese::FW_FILE_RE, $rel ) || preg_match( TOL_Neuralese::FILE_RE, $rel ) || preg_match( TOL_Silk::FILE_RE, $rel ) ) $bad[] = 'tên tệp framework: bộ đọc cũ phải bỏ qua, bộ đọc mới phải nhận';
+		if ( $r ) foreach ( $r as $it ) if ( false !== strpos( $it['version'], '-' ) ) $bad[] = 'tệp thật có bản không ổn định: ' . $it['id'];
+	}
+}
+$out( 'T26 framework: khuôn đóng + chọn mức (vector Node), context trỏ tệp phát hành, không tự chứng nhận, llms.txt', $bad );
+
 exit( $fail ? 1 : 0 );
