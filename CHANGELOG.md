@@ -5,6 +5,11 @@
 ### Docs
 - <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS --> README positions Open Library as the AI Knowledge & Capability Library (owner direction 2026-12-15): role, what it serves today, the seven Open Neuralese asset types with status, consent and source authority. Value block regenerated. No code change.
 
+## [0.20.0] — 2026-12-15
+
+### Added
+- MAT-14 ON-11: reads `library/_neuralese/contracts-<repo>.json` (`open_neuralese_contracts@1`), checked like bizcity-platform on the shared vectors. `agent/contracts` and `agent/contracts/{owner}/{repo}/{id}` (the id may contain `/`, e.g. `spine/app-lock`) with `level`, `budget`, `format=md`; context points at the blob pinned to the commit; `/llms.txt` lists the contracts. T27; 11 mutations caught.
+
 ## [0.19.1] — 2026-12-15
 
 ### Fixed

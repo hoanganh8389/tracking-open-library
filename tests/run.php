@@ -863,4 +863,39 @@ if ( preg_match( "#'/agent/frameworks/(\\(\\?P<owner>[^']+)'#", $src, $mm ) ) {
 } else $bad[] = 'không tìm thấy route framework theo id';
 $out( 'T26 framework: khuôn đóng + chọn mức (vector Node), context trỏ tệp phát hành, không tự chứng nhận, llms.txt', $bad );
 
+// T27 [2026-12-15 09:22 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — hợp đồng: vector Node (contracts.vectors.json), chọn mức, context trỏ blob ghim commit, tệp thật, llms.txt, route qua bộ khớp WordPress
+$bad = array(); $CV = json_decode( (string) @file_get_contents( $P . 'schema/open-neuralese/contracts.vectors.json' ), true );
+if ( ! $CV ) $bad[] = 'vector hợp đồng chưa có (cần bizcity-platform sau ON-11 bước 1)';
+else {
+	foreach ( $CV['cases'] as $c ) { $d = $CV['base']; foreach ( $c['patch'] as $p ) $set( $d, $p[0], $p[1] ); if ( ( null !== TOL_Neuralese::parse_contracts( json_encode( $d ) ) ) !== $c['valid'] ) $bad[] = "vector hợp đồng kiểm: {$c['name']}"; }
+	$cb = TOL_Neuralese::parse_contracts( json_encode( $CV['base'] ) );
+	if ( ! $cb ) $bad[] = 'base hợp đồng phải đọc được';
+	else {
+		foreach ( $CV['select'] as $s ) {
+			$r = TOL_Neuralese::select( $cb[ $s['item'] ], $s['level'], $s['budget'] ); $e = $s['expect'];
+			$is = null === $r['payload'] ? null : ( $r['payload'] === $cb[ $s['item'] ]['card'] ? 'card' : 'essence' );
+			if ( $r['status'] !== $e['status'] || $r['level'] !== $e['level'] || $r['completeness'] !== $e['completeness'] || $r['minimum_required_budget'] !== $e['minimum_required_budget'] || $r['fetch'] !== $e['fetch'] || $is !== $e['payload_is'] ) $bad[] = "vector hợp đồng chọn mức: {$s['name']}";
+		}
+		$md = TOL_Neuralese::markdown( $cb[0], TOL_Neuralese::select( $cb[0], 'essence', null ) );
+		if ( 0 !== strpos( $md, '<!-- open_neuralese_contracts@1 · hoanganh8389/bizcity-platform:feedback/reverse-questions · L1 · OK' ) ) $bad[] = 'markdown hợp đồng: đầu ghi đúng khuôn';
+		$ll = implode( "\n", TOL_Neuralese::llms_contract_lines( $cb, 'https://x/wp-json/tol/v1/' ) );
+		if ( false === strpos( $ll, 'agent/contracts/hoanganh8389/bizcity-platform/spine/sync' ) || array() !== TOL_Neuralese::llms_contract_lines( array(), 'x/' ) ) $bad[] = 'llms.txt hợp đồng';
+		if ( 'contract' !== TOL_Neuralese::contract_row( $cb[0] )['asset_type'] || null !== TOL_Neuralese::contract_row( $cb[0] )['trust']['verification'] ) $bad[] = 'contract_row không tự chứng nhận';
+	}
+	foreach ( array( null, '', '{', '[]', '{"schema_version":"open_neuralese_frameworks@1","repo":"o/r","items":[]}' ) as $j ) if ( null !== TOL_Neuralese::parse_contracts( $j ) ) $bad[] = 'hợp đồng: tệp rỗng / khuôn khác ⇒ null';
+	if ( null !== TOL_Neuralese::parse( json_encode( $CV['base'] ) ) || null !== TOL_Neuralese::parse_frameworks( json_encode( $CV['base'] ) ) ) $bad[] = 'bộ đọc sợi / framework phải bỏ qua tệp hợp đồng';
+	foreach ( glob( $P . 'library/_neuralese/contracts-*.json' ) as $fp ) {
+		$rel = 'library/_neuralese/' . basename( $fp ); $r = TOL_Neuralese::parse_contracts( (string) file_get_contents( $fp ) );
+		if ( ! $r ) $bad[] = 'tệp hợp đồng thật sai khuôn: ' . basename( $fp );
+		if ( ! preg_match( TOL_Neuralese::CT_FILE_RE, $rel ) || preg_match( TOL_Neuralese::FILE_RE, $rel ) || preg_match( TOL_Neuralese::FW_FILE_RE, $rel ) || preg_match( TOL_Silk::FILE_RE, $rel ) ) $bad[] = 'tên tệp hợp đồng: bộ đọc cũ phải bỏ qua, bộ đọc mới phải nhận';
+	}
+}
+$src = (string) file_get_contents( dirname( __DIR__ ) . '/includes/wp/class-tol-rest.php' );
+if ( preg_match( "#'/agent/contracts/(\\(\\?P<owner>[^']+)'#", $src, $mm ) ) {
+	foreach ( array( 'hoanganh8389/bizcity-platform/spine/app-lock' => array( 'bizcity-platform', 'spine/app-lock' ), 'hoanganh8389/open-silk/users/auth' => array( 'open-silk', 'users/auth' ), 'o/r/list' => array( 'r', 'list' ) ) as $u => $want ) {
+		if ( ! preg_match( '@^' . $mm[1] . '$@i', $u, $m ) || $m['repo'] !== $want[0] || $m['id'] !== $want[1] ) $bad[] = "route hợp đồng không khớp / tách sai bằng bộ khớp WordPress: $u";
+	}
+} else $bad[] = 'không tìm thấy route hợp đồng theo id';
+$out( 'T27 hợp đồng: khuôn đóng + chọn mức (vector Node), context trỏ blob ghim commit, không tự chứng nhận, route có / trong mã, llms.txt', $bad );
+
 exit( $fail ? 1 : 0 );

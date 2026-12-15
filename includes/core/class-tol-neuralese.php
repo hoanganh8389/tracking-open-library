@@ -20,6 +20,11 @@ final class TOL_Neuralese {
 	const FW_SCHEMA  = 'open_neuralese_frameworks@1';
 	const FW_FILE_RE = '#^library/_neuralese/frameworks-[a-z][a-z0-9-]{0,49}\.json$#D';
 	const FW_ID_RE   = '/^[a-z0-9][a-z0-9.-]{0,99}@\d+\.\d+\.\d+$/D';
+	// [2026-12-15 09:22 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — hợp đồng (schema JSON ở commit ghim): library/_neuralese/contracts-<repo>.json
+	const CT_SCHEMA  = 'open_neuralese_contracts@1';
+	const CT_FILE_RE = '#^library/_neuralese/contracts-[a-z][a-z0-9-]{0,49}\.json$#D';
+	const CT_ID_RE   = '#^[a-z0-9][a-z0-9-]{0,48}(/[a-z0-9][a-z0-9-]{0,48}){0,3}$#D';
+	const CT_PATH_RE = '#^(?!.*\.\.)(?!/)[\w./-]{1,200}\.schema\.json$#D';
 	const PIN_RE  = '#^https://github\.com/([\w.-]+/[\w.-]+)/blob/([0-9a-f]{40})/([\w./-]+\.silk\.md)$#D';
 	const RULE_RE = '/^[A-Z]{1,3}\d{1,3}$/D';
 	const LEVELS  = array( 'card' => 'L0', 'essence' => 'L1', 'context' => 'L2' );
@@ -123,6 +128,51 @@ final class TOL_Neuralese {
 		if ( ! $fw ) return array();
 		$out = array( '## Open Library — bản phát hành lõi (framework) cho AI Agent', '', '> ' . self::NOTICE, '', '- Danh sách: ' . $base . 'agent/frameworks', '- Đọc một bản: ' . $base . 'agent/frameworks/<owner>/<repo>/<repo>@<phiên bản>?level=card|essence|context&budget=<token>&format=md', '' );
 		foreach ( array_slice( array_values( $fw ), 0, (int) $limit ) as $it ) $out[] = '- [' . $it['ref'] . '](' . $base . 'agent/frameworks/' . $it['owner'] . '/' . $it['repo'] . '/' . $it['id'] . '?level=card&format=md): bản ổn định ' . $it['version'] . ', ghim commit ' . substr( $it['source_commit'], 0, 7 );
+		$out[] = '';
+		return $out;
+	}
+
+	/**
+	 * Một mục hợp đồng: đúng 10 khoá, ref/id khớp, url là blob ghim đúng commit + đường dẫn của CHÍNH repo, trust không tự chứng nhận.
+	 * Cùng kết luận với checkContracts (Node) trên vector contracts.vectors.json.
+	 */
+	private static function ct_item_ok( $it, $repo, $sha ) {
+		// [2026-12-15 09:22 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — kiểm mục hợp đồng
+		if ( ! self::keys( $it, array( 'ref', 'id', 'path', 'scope', 'url', 'source_digest', 'trust', 'tokens', 'card', 'essence' ) ) ) return false;
+		if ( ! is_string( $it['id'] ) || ! preg_match( self::CT_ID_RE, $it['id'] ) || "$repo:{$it['id']}" !== $it['ref'] || 'content' !== $it['scope'] ) return false;
+		if ( ! is_string( $it['path'] ) || ! preg_match( self::CT_PATH_RE, $it['path'] ) || "https://github.com/$repo/blob/$sha/{$it['path']}" !== $it['url'] ) return false;
+		if ( ! is_string( $it['source_digest'] ) || ! preg_match( '/^sha256:[0-9a-f]{64}$/D', $it['source_digest'] ) ) return false;
+		$t = $it['trust'];
+		if ( ! self::keys( $t, array( 'declared_by', 'verification' ) ) || 'source-repo' !== $t['declared_by'] || null !== $t['verification'] ) return false;
+		$k = $it['tokens'];
+		if ( ! self::keys( $k, array( 'card', 'essence', 'context' ) ) || ! self::nat( $k['card'] ) || ! self::nat( $k['essence'] ) || ! self::nat( $k['context'] ) ) return false;
+		return self::str( $it['card'], 2000 ) && self::str( $it['essence'], 60000 );
+	}
+
+	/** Tệp hợp đồng ⇒ danh sách mục (thêm owner, repo, library_schema), hoặc null khi sai khuôn ở bất kỳ đâu. */
+	public static function parse_contracts( $json ) {
+		// [2026-12-15 09:22 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — đọc open_neuralese_contracts@1
+		$d = is_string( $json ) ? json_decode( $json, true ) : null;
+		if ( ! self::keys( $d, array( 'schema_version', 'repo', 'source_sha', 'items' ) ) || self::CT_SCHEMA !== $d['schema_version'] ) return null;
+		if ( ! is_string( $d['repo'] ) || ! preg_match( '#^[\w.-]+/[\w.-]+$#D', $d['repo'] ) || ! is_string( $d['source_sha'] ) || ! preg_match( '/^[0-9a-f]{40}$/D', $d['source_sha'] ) || ! self::arr( $d['items'], 500 ) ) return null;
+		$out = array(); list( $owner, $repo ) = explode( '/', $d['repo'] );
+		foreach ( $d['items'] as $it ) {
+			if ( ! self::ct_item_ok( $it, $d['repo'], $d['source_sha'] ) || isset( $out[ $it['ref'] ] ) ) return null;
+			$out[ $it['ref'] ] = array_merge( $it, array( 'owner' => $owner, 'repo' => $repo, 'source_sha' => $d['source_sha'], 'library_schema' => $d['schema_version'] ) );
+		}
+		return array_values( $out );
+	}
+
+	/** Thẻ L0 của một hợp đồng + số token từng mức. */
+	public static function contract_row( $it ) {
+		return array( 'ref' => $it['ref'], 'id' => $it['id'], 'path' => $it['path'], 'url' => $it['url'], 'trust' => $it['trust'], 'tokens' => $it['tokens'], 'card' => $it['card'], 'asset_type' => 'contract' );
+	}
+
+	/** Mục llms.txt: hợp đồng đã công bố (ref tăng dần). */
+	public static function llms_contract_lines( $ct, $base, $limit = 10 ) {
+		if ( ! $ct ) return array();
+		$out = array( '## Open Library — hợp đồng dữ liệu (schema JSON) cho AI Agent', '', '> ' . self::NOTICE, '', '- Danh sách (' . count( $ct ) . ' hợp đồng): ' . $base . 'agent/contracts', '- Đọc một hợp đồng: ' . $base . 'agent/contracts/<owner>/<repo>/<mã>?level=card|essence|context&budget=<token>&format=md', '' );
+		foreach ( array_slice( array_values( $ct ), 0, (int) $limit ) as $it ) $out[] = '- [' . $it['ref'] . '](' . $base . 'agent/contracts/' . $it['owner'] . '/' . $it['repo'] . '/' . $it['id'] . '?level=card&format=md): ghim commit ' . substr( $it['source_sha'], 0, 7 );
 		$out[] = '';
 		return $out;
 	}
