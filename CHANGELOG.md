@@ -5,6 +5,14 @@
 ### Docs
 - <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS --> README positions Open Library as the AI Knowledge & Capability Library (owner direction 2026-12-15): role, what it serves today, the seven Open Neuralese asset types with status, consent and source authority. Value block regenerated. No code change.
 
+## [0.21.0] — 2026-12-15
+
+### Added
+- <!-- [2026-12-15 10:59 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 --> Evidence and failure knowledge: reads `library/_neuralese/evidence-<repo>.json` (`open_neuralese_evidence@1`) and `failure-<repo>.json` (`open_neuralese_failure@1`) with the same item check as contracts (one kind table, `parse_assets`), on shared vectors from bizcity-platform. Routes `agent/evidence[/{owner}/{repo}/{run_id}]` and `agent/failure-maps[/{owner}/{repo}/{path id}]`, same level, budget and `format=md` rules; `llms.txt` lists both. T28 matches the routes through the WordPress delimiter.
+
+### Changed
+- T22 golden case follows the decided pricing silk (0.2.1: spec decided, only Q8 open, 2 conflicts).
+
 ## [0.20.0] — 2026-12-15
 
 ### Added

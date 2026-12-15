@@ -764,7 +764,8 @@ if ( $by && isset( $real ) && $real ) {
 	else {
 		$r = TOL_Neuralese::select( $p, 'essence', null ); foreach ( array( 'R01', 'R02', 'R06', 'R10', 'Q8', 'Mâu thuẫn chưa giải' ) as $need ) if ( false === strpos( (string) $r['payload'], $need ) ) $bad[] = "ca vàng thiếu $need";
 		$t = TOL_Neuralese::select( $p, 'essence', $p['tokens']['essence'] - 1 ); if ( 'BUDGET_TOO_SMALL' !== $t['status'] || false !== strpos( (string) $t['payload'], 'R02' ) ) $bad[] = 'ca vàng: thiếu ngân sách phải báo, không cắt';
-		if ( 'proposed' !== $p['trust']['spec'] || 'source-repo' !== $p['trust']['declared_by'] || 8 !== count( $p['trust']['open_decisions'] ) ) $bad[] = 'ca vàng: trạng thái chép nguyên';
+		// [2026-12-15 10:57 PM Johnny Chu - Chu Hoàng Anh] MAT-16c — sợi giá bán 0.2.1 đã chốt: spec decided, chỉ Q8 còn mở, 2 mâu thuẫn (trước: proposed, 8 câu)
+		if ( 'decided' !== $p['trust']['spec'] || 'source-repo' !== $p['trust']['declared_by'] || array( 'Q8' ) !== $p['trust']['open_decisions'] || 2 !== $p['trust']['unresolved_conflicts'] ) $bad[] = 'ca vàng: trạng thái chép nguyên';
 	}
 }
 $out( 'T22 Open Neuralese: khuôn đóng + chọn mức (vector Node), thiếu ngân sách không cắt, plugin cũ bỏ qua tệp', $bad );
@@ -897,5 +898,44 @@ if ( preg_match( "#'/agent/contracts/(\\(\\?P<owner>[^']+)'#", $src, $mm ) ) {
 	}
 } else $bad[] = 'không tìm thấy route hợp đồng theo id';
 $out( 'T27 hợp đồng: khuôn đóng + chọn mức (vector Node), context trỏ blob ghim commit, không tự chứng nhận, route có / trong mã, llms.txt', $bad );
+
+// T28 [2026-12-15 10:53 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — evidence + bản đồ lỗi: vector Node, chọn mức, tên tệp không lẫn loại khác, tệp thật, llms.txt, route qua bộ khớp WordPress
+$bad = array();
+foreach ( array( 'evidence' => 'evidence', 'failure' => 'failure' ) as $kind => $vf ) {
+	$V = json_decode( (string) @file_get_contents( $P . "schema/open-neuralese/$vf.vectors.json" ), true );
+	if ( ! $V ) { $bad[] = "vector $kind chưa có (cần bizcity-platform sau ON-11 evidence/failure)"; continue; }
+	foreach ( $V['cases'] as $c ) { $d = $V['base']; foreach ( $c['patch'] as $p ) $set( $d, $p[0], $p[1] ); if ( ( null !== TOL_Neuralese::parse_assets( $kind, json_encode( $d ) ) ) !== $c['valid'] ) $bad[] = "vector $kind kiểm: {$c['name']}"; }
+	$b = TOL_Neuralese::parse_assets( $kind, json_encode( $V['base'] ) );
+	if ( ! $b ) { $bad[] = "base $kind phải đọc được"; continue; }
+	foreach ( $V['select'] as $s ) {
+		$r = TOL_Neuralese::select( $b[ $s['item'] ], $s['level'], $s['budget'] ); $e = $s['expect'];
+		$is = null === $r['payload'] ? null : ( $r['payload'] === $b[ $s['item'] ]['card'] ? 'card' : 'essence' );
+		if ( $r['status'] !== $e['status'] || $r['level'] !== $e['level'] || $r['completeness'] !== $e['completeness'] || $r['minimum_required_budget'] !== $e['minimum_required_budget'] || $r['fetch'] !== $e['fetch'] || $is !== $e['payload_is'] ) $bad[] = "vector $kind chọn mức: {$s['name']}";
+	}
+	if ( null !== TOL_Neuralese::parse_contracts( json_encode( $V['base'] ) ) || null !== TOL_Neuralese::parse( json_encode( $V['base'] ) ) || null !== TOL_Neuralese::parse_frameworks( json_encode( $V['base'] ) ) ) $bad[] = "bộ đọc khác phải bỏ tệp $kind";
+	$row = TOL_Neuralese::asset_row( $kind, $b[0] );
+	if ( ( 'evidence' === $kind ? 'evidence' : 'failure-knowledge' ) !== $row['asset_type'] || null !== $row['trust']['verification'] ) $bad[] = "asset_row $kind";
+	$ll = implode( "\n", TOL_Neuralese::llms_asset_lines( $kind, $b, 'https://x/wp-json/tol/v1/' ) );
+	if ( false === strpos( $ll, 'agent/' . TOL_Neuralese::ASSET_KINDS[ $kind ]['route'] . '/hoanganh8389/bizcity-platform/' . $b[0]['id'] ) || array() !== TOL_Neuralese::llms_asset_lines( $kind, array(), 'x/' ) ) $bad[] = "llms.txt $kind";
+}
+if ( null !== TOL_Neuralese::parse_assets( 'khac', '{}' ) ) $bad[] = 'loại lạ ⇒ null';
+foreach ( array( 'evidence' => 'library/_neuralese/evidence-bizcity-platform.json', 'failure' => 'library/_neuralese/failure-open-ketoan.json' ) as $kind => $rel ) {
+	foreach ( TOL_Neuralese::ASSET_KINDS as $k2 => $K ) if ( ( $k2 === $kind ) !== (bool) preg_match( $K['file'], $rel ) ) $bad[] = "tên tệp $rel lẫn loại $k2";
+	if ( preg_match( TOL_Neuralese::FILE_RE, $rel ) || preg_match( TOL_Neuralese::FW_FILE_RE, $rel ) || preg_match( TOL_Silk::FILE_RE, $rel ) ) $bad[] = "bộ đọc cũ phải bỏ $rel";
+}
+foreach ( array( 'evidence', 'failure' ) as $kind ) foreach ( (array) glob( $P . "library/_neuralese/$kind-*.json" ) as $fp ) if ( ! TOL_Neuralese::parse_assets( $kind, (string) file_get_contents( $fp ) ) ) $bad[] = 'tệp thật sai khuôn: ' . basename( $fp );
+$src = (string) file_get_contents( dirname( __DIR__ ) . '/includes/wp/class-tol-rest.php' );
+$routes = array(
+	'evidence' => array( 'hoanganh8389/bizcity-platform/20261215T081917092Z-592c70133f179fa1' => array( 'bizcity-platform', '20261215T081917092Z-592c70133f179fa1' ), 'o/r/abc' => null ),
+	'failure-maps' => array( 'hoanganh8389/open-ketoan/apps/web/src/PhieuForm' => array( 'open-ketoan', 'apps/web/src/PhieuForm' ), 'o/r/web/A_b-c' => array( 'r', 'web/A_b-c' ), 'o/r/../x' => null, 'o/r/web/a.b' => null ),
+);
+foreach ( $routes as $name => $cases ) {
+	if ( ! preg_match( "#'/agent/$name/(\\(\\?P<owner>[^']+)'#", $src, $mm ) ) { $bad[] = "không tìm thấy route $name theo id"; continue; }
+	foreach ( $cases as $u => $want ) {
+		$ok = preg_match( '@^' . $mm[1] . '$@i', $u, $m );
+		if ( null === $want ? $ok : ( ! $ok || $m['repo'] !== $want[0] || $m['id'] !== $want[1] ) ) $bad[] = "route $name khớp sai bằng bộ khớp WordPress: $u";
+	}
+}
+$out( 'T28 evidence + bản đồ lỗi: khuôn đóng + chọn mức (vector Node), tên tệp không lẫn loại, không tự chứng nhận, route qua bộ khớp WordPress, llms.txt', $bad );
 
 exit( $fail ? 1 : 0 );

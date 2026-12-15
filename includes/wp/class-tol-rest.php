@@ -53,6 +53,12 @@ class TOL_Rest {
 		// [2026-12-15 09:22 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — mã hợp đồng có thể chứa '/' (spine/app-lock): regex tham lam, repo không chứa '/' nên owner/repo/mã vẫn tách đúng
 		$route( '/agent/contracts', array( __CLASS__, 'agent_contracts' ), array( 'limit' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 30 ) ) );
 		$route( '/agent/contracts/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/(?P<id>[a-z0-9][a-z0-9/-]{0,200})', array( __CLASS__, 'agent_contract' ), array( 'level' => $lvl, 'budget' => $bud, 'format' => array( 'type' => 'string', 'enum' => array( 'json', 'md' ), 'default' => 'json' ) ) );
+		// [2026-12-15 10:53 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — evidence (mã = run_id) và bản đồ lỗi (mã = đường dẫn bỏ đuôi, có '/', chữ hoa) cùng luật mức / ngân sách
+		$fmt = array( 'type' => 'string', 'enum' => array( 'json', 'md' ), 'default' => 'json' );
+		$route( '/agent/evidence', array( __CLASS__, 'agent_evidences' ), array( 'limit' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 30 ) ) );
+		$route( '/agent/evidence/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/(?P<id>[0-9]{8}T[0-9]{9}Z-[0-9a-f]{16})', array( __CLASS__, 'agent_evidence' ), array( 'level' => $lvl, 'budget' => $bud, 'format' => $fmt ) );
+		$route( '/agent/failure-maps', array( __CLASS__, 'agent_failure_maps' ), array( 'limit' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 30 ) ) );
+		$route( '/agent/failure-maps/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/(?P<id>[A-Za-z0-9][A-Za-z0-9_/-]{0,520})', array( __CLASS__, 'agent_failure_map' ), array( 'level' => $lvl, 'budget' => $bud, 'format' => $fmt ) );
 		$route( '/agent/frameworks', array( __CLASS__, 'agent_frameworks' ), array( 'limit' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 50, 'default' => 10 ) ) );
 		// [2026-12-15 08:56 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 — WordPress khớp route bằng @…@i: @ trong id phải là \@
 		$route( '/agent/frameworks/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/(?P<id>[a-z0-9][a-z0-9.-]{0,99}\@[0-9]+\.[0-9]+\.[0-9]+)', array( __CLASS__, 'agent_framework' ), array( 'level' => $lvl, 'budget' => $bud, 'format' => array( 'type' => 'string', 'enum' => array( 'json', 'md' ), 'default' => 'json' ) ) );
@@ -270,7 +276,7 @@ class TOL_Rest {
 	}
 	/** [2026-12-15 04:34 PM Johnny Chu - Chu Hoàng Anh] ON-05 — trả Markdown thô (text/markdown) cho agent/silks/…?format=md; lỗi vẫn là JSON. */
 	public static function serve_md( $served, $result, $request ) {
-		if ( $served || 'md' !== $request->get_param( 'format' ) || ( 0 !== strpos( (string) $request->get_route(), '/' . self::NS . '/agent/silks/' ) && 0 !== strpos( (string) $request->get_route(), '/' . self::NS . '/agent/frameworks/' ) && 0 !== strpos( (string) $request->get_route(), '/' . self::NS . '/agent/contracts/' ) ) || /* [2026-12-15 08:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 — cả route framework */ ! $result instanceof WP_REST_Response || ! is_string( $result->get_data() ) ) return $served;
+		if ( $served || 'md' !== $request->get_param( 'format' ) || ( 0 !== strpos( (string) $request->get_route(), '/' . self::NS . '/agent/silks/' ) && 0 !== strpos( (string) $request->get_route(), '/' . self::NS . '/agent/frameworks/' ) && 0 !== strpos( (string) $request->get_route(), '/' . self::NS . '/agent/contracts/' ) && 0 !== strpos( (string) $request->get_route(), '/' . self::NS . '/agent/evidence/' ) && 0 !== strpos( (string) $request->get_route(), '/' . self::NS . '/agent/failure-maps/' ) ) || /* [2026-12-15 08:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 — cả route framework */ ! $result instanceof WP_REST_Response || ! is_string( $result->get_data() ) ) return $served;
 		if ( ! headers_sent() ) header( 'Content-Type: text/markdown; charset=utf-8' );
 		echo $result->get_data(); // phpcs:ignore WordPress.Security.EscapeOutput -- văn bản thuần đã kiểm khuôn (TOL_Neuralese::parse).
 		return true;
@@ -311,6 +317,34 @@ class TOL_Rest {
 		if ( 'md' === $r['format'] ) return new WP_REST_Response( TOL_Neuralese::markdown( $it, $sel ), 200 );
 		return array( 'notice' => TOL_Neuralese::NOTICE, 'data' => array_merge( TOL_Neuralese::contract_row( $it ), array( 'source_digest' => $it['source_digest'], 'delivery' => $sel ) ) );
 	}
+	// [2026-12-15 10:53 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — evidence + failure: cùng bộ đọc và cùng hai handler chung
+	private static function lib_assets( $kind ) {
+		static $mem = array();
+		if ( isset( $mem[ $kind ] ) ) return $mem[ $kind ];
+		$a = TOL_Store::active();
+		if ( ! $a ) return $mem[ $kind ] = array();
+		$lists = array(); $re = TOL_Neuralese::ASSET_KINDS[ $kind ]['file'];
+		foreach ( TOL_Store::file_paths( (int) $a->id ) as $p ) if ( preg_match( $re, $p ) ) $lists[] = TOL_Neuralese::parse_assets( $kind, TOL_Store::file( $p ) );
+		return $mem[ $kind ] = array_values( TOL_Neuralese::merge( $lists ) );
+	}
+	private static function asset_list( $kind, WP_REST_Request $r ) {
+		if ( ! TOL_Store::active() ) return self::no_data();
+		$rows = array_map( function ( $it ) use ( $kind ) { return TOL_Neuralese::asset_row( $kind, $it ); }, array_slice( self::lib_assets( $kind ), 0, (int) $r['limit'] ) );
+		return array( 'notice' => TOL_Neuralese::NOTICE, 'status' => $rows ? 'OK' : 'NOT_FOUND', 'data' => $rows, 'meta' => array( 'next' => 'agent/' . TOL_Neuralese::ASSET_KINDS[ $kind ]['route'] . '/{owner}/{repo}/{id}?level=essence&budget=N' ) );
+	}
+	private static function asset_one( $kind, WP_REST_Request $r, $code, $msg ) {
+		if ( ! TOL_Store::active() ) return self::no_data();
+		$ref = "{$r['owner']}/{$r['repo']}:{$r['id']}"; $it = null;
+		foreach ( self::lib_assets( $kind ) as $c ) if ( $c['ref'] === $ref ) { $it = $c; break; }
+		if ( null === $it ) return self::err( $code, $msg, 404 );
+		$sel = TOL_Neuralese::select( $it, (string) $r['level'], null === $r['budget'] ? null : (int) $r['budget'] );
+		if ( 'md' === $r['format'] ) return new WP_REST_Response( TOL_Neuralese::markdown( $it, $sel ), 200 );
+		return array( 'notice' => TOL_Neuralese::NOTICE, 'data' => array_merge( TOL_Neuralese::asset_row( $kind, $it ), array( 'source_digest' => $it['source_digest'], 'delivery' => $sel ) ) );
+	}
+	public static function agent_evidences( WP_REST_Request $r ) { return self::asset_list( 'evidence', $r ); }
+	public static function agent_evidence( WP_REST_Request $r ) { return self::asset_one( 'evidence', $r, 'tol_unknown_evidence', 'Không có phiếu này (chưa công bố, quá 5 phiếu mới nhất của nhóm, hoặc sai khuôn).' ); }
+	public static function agent_failure_maps( WP_REST_Request $r ) { return self::asset_list( 'failure', $r ); }
+	public static function agent_failure_map( WP_REST_Request $r ) { return self::asset_one( 'failure', $r, 'tol_unknown_failure_map', 'Không có bản đồ lỗi này (chưa công bố hoặc sai khuôn).' ); }
 	public static function agent_frameworks( WP_REST_Request $r ) {
 		if ( ! TOL_Store::active() ) return self::no_data();
 		$rows = array_map( array( 'TOL_Neuralese', 'framework_row' ), array_slice( self::frameworks(), 0, (int) $r['limit'] ) );
@@ -328,7 +362,7 @@ class TOL_Rest {
 	/** [2026-12-15 04:34 PM Johnny Chu - Chu Hoàng Anh] ON-05 — mục Open Library cho llms.txt của site (open-hub gọi qua filter bizcity_open_hub_llms_sections). */
 	public static function llms_lines( $lines = array() ) {
 		if ( ! TOL_Store::active() ) return $lines;
-		return array_merge( (array) $lines, TOL_Neuralese::llms_lines( self::neuralese(), rest_url( self::NS . '/' ) ), TOL_Neuralese::llms_framework_lines( self::frameworks(), rest_url( self::NS . '/' ) ), TOL_Neuralese::llms_contract_lines( self::contracts(), rest_url( self::NS . '/' ) ) ); // [2026-12-15 09:22 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 // [2026-12-15 08:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10
+		return array_merge( (array) $lines, TOL_Neuralese::llms_lines( self::neuralese(), rest_url( self::NS . '/' ) ), TOL_Neuralese::llms_framework_lines( self::frameworks(), rest_url( self::NS . '/' ) ), TOL_Neuralese::llms_contract_lines( self::contracts(), rest_url( self::NS . '/' ) ), TOL_Neuralese::llms_asset_lines( 'evidence', self::lib_assets( 'evidence' ), rest_url( self::NS . '/' ) ), TOL_Neuralese::llms_asset_lines( 'failure', self::lib_assets( 'failure' ), rest_url( self::NS . '/' ) ) ); // [2026-12-15 09:22 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 // [2026-12-15 08:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10
 	}
 	public static function agent_silks( WP_REST_Request $r ) {
 		if ( ! TOL_Store::active() ) return self::no_data();
