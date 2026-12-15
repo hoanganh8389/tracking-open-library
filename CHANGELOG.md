@@ -5,6 +5,11 @@
 ### Docs
 - <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS --> README positions Open Library as the AI Knowledge & Capability Library (owner direction 2026-12-15): role, what it serves today, the seven Open Neuralese asset types with status, consent and source authority. Value block regenerated. No code change.
 
+## [0.18.1] — 2026-12-15
+
+### Fixed
+- The `format=md` header named `open_neuralese_library@1` even when the served file was `@2`; it now names the schema of the file the item came from. Test T25. <!-- [2026-12-15 07:50 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 HOTFIX -->
+
 ## [0.18.0] — 2026-12-15
 
 ### Added
