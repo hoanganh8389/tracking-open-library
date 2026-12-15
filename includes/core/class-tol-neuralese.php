@@ -25,6 +25,14 @@ final class TOL_Neuralese {
 	const CT_FILE_RE = '#^library/_neuralese/contracts-[a-z][a-z0-9-]{0,49}\.json$#D';
 	const CT_ID_RE   = '#^[a-z0-9][a-z0-9-]{0,48}(/[a-z0-9][a-z0-9-]{0,48}){0,3}$#D';
 	const CT_PATH_RE = '#^(?!.*\.\.)(?!/)[\w./-]{1,200}\.schema\.json$#D';
+	// [2026-12-15 10:53 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — evidence + failure-knowledge: CÙNG khuôn mục với hợp đồng; bảng loại khớp ASSET_KINDS của neuralese-assets.mjs (Node)
+	const EV_FILE_RE = '#^library/_neuralese/evidence-[a-z][a-z0-9-]{0,49}\.json$#D';
+	const FK_FILE_RE = '#^library/_neuralese/failure-[a-z][a-z0-9-]{0,49}\.json$#D';
+	const ASSET_KINDS = array(
+		'contract' => array( 'schema' => 'open_neuralese_contracts@1', 'file' => self::CT_FILE_RE, 'id' => self::CT_ID_RE, 'path' => self::CT_PATH_RE, 'type' => 'contract', 'route' => 'contracts', 'label' => 'hợp đồng dữ liệu (schema JSON)' ),
+		'evidence' => array( 'schema' => 'open_neuralese_evidence@1', 'file' => self::EV_FILE_RE, 'id' => '#^[0-9]{8}T[0-9]{9}Z-[0-9a-f]{16}$#D', 'path' => '#^(?!.*\.\.)ledger/[\w./-]{1,200}\.json$#D', 'type' => 'evidence', 'route' => 'evidence', 'label' => 'phiếu kiểm chứng (repo nguồn tự khai)' ),
+		'failure'  => array( 'schema' => 'open_neuralese_failure@1', 'file' => self::FK_FILE_RE, 'id' => '#^[A-Za-z0-9][\w-]{0,63}(/[A-Za-z0-9][\w-]{0,63}){0,7}$#D', 'path' => '#^(?!.*\.\.)(?!/)[\w./-]{1,200}\.failure-map\.json$#D', 'type' => 'failure-knowledge', 'route' => 'failure-maps', 'label' => 'bản đồ lỗi theo màn hình' ),
+	);
 	const PIN_RE  = '#^https://github\.com/([\w.-]+/[\w.-]+)/blob/([0-9a-f]{40})/([\w./-]+\.silk\.md)$#D';
 	const RULE_RE = '/^[A-Z]{1,3}\d{1,3}$/D';
 	const LEVELS  = array( 'card' => 'L0', 'essence' => 'L1', 'context' => 'L2' );
@@ -136,11 +144,14 @@ final class TOL_Neuralese {
 	 * Một mục hợp đồng: đúng 10 khoá, ref/id khớp, url là blob ghim đúng commit + đường dẫn của CHÍNH repo, trust không tự chứng nhận.
 	 * Cùng kết luận với checkContracts (Node) trên vector contracts.vectors.json.
 	 */
-	private static function ct_item_ok( $it, $repo, $sha ) {
+	private static function asset_item_ok( $kind, $it, $repo, $sha ) {
 		// [2026-12-15 09:22 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — kiểm mục hợp đồng
+		// [2026-12-15 10:53 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — một hàm cho cả ba loại (regex theo bảng ASSET_KINDS); failure: mã = đường dẫn bỏ đuôi
+		$K = self::ASSET_KINDS[ $kind ];
 		if ( ! self::keys( $it, array( 'ref', 'id', 'path', 'scope', 'url', 'source_digest', 'trust', 'tokens', 'card', 'essence' ) ) ) return false;
-		if ( ! is_string( $it['id'] ) || ! preg_match( self::CT_ID_RE, $it['id'] ) || "$repo:{$it['id']}" !== $it['ref'] || 'content' !== $it['scope'] ) return false;
-		if ( ! is_string( $it['path'] ) || ! preg_match( self::CT_PATH_RE, $it['path'] ) || "https://github.com/$repo/blob/$sha/{$it['path']}" !== $it['url'] ) return false;
+		if ( ! is_string( $it['id'] ) || ! preg_match( $K['id'], $it['id'] ) || "$repo:{$it['id']}" !== $it['ref'] || 'content' !== $it['scope'] ) return false;
+		if ( ! is_string( $it['path'] ) || ! preg_match( $K['path'], $it['path'] ) || "https://github.com/$repo/blob/$sha/{$it['path']}" !== $it['url'] ) return false;
+		if ( 'failure' === $kind && $it['id'] . '.failure-map.json' !== $it['path'] ) return false;
 		if ( ! is_string( $it['source_digest'] ) || ! preg_match( '/^sha256:[0-9a-f]{64}$/D', $it['source_digest'] ) ) return false;
 		$t = $it['trust'];
 		if ( ! self::keys( $t, array( 'declared_by', 'verification' ) ) || 'source-repo' !== $t['declared_by'] || null !== $t['verification'] ) return false;
@@ -151,13 +162,18 @@ final class TOL_Neuralese {
 
 	/** Tệp hợp đồng ⇒ danh sách mục (thêm owner, repo, library_schema), hoặc null khi sai khuôn ở bất kỳ đâu. */
 	public static function parse_contracts( $json ) {
+		return self::parse_assets( 'contract', $json );
+	}
+	/** Tệp thư viện loại $kind (contract | evidence | failure) ⇒ danh sách mục, hoặc null khi sai khuôn ở bất kỳ đâu. [2026-12-15 10:53 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 */
+	public static function parse_assets( $kind, $json ) {
 		// [2026-12-15 09:22 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 — đọc open_neuralese_contracts@1
+		if ( ! isset( self::ASSET_KINDS[ $kind ] ) ) return null;
 		$d = is_string( $json ) ? json_decode( $json, true ) : null;
-		if ( ! self::keys( $d, array( 'schema_version', 'repo', 'source_sha', 'items' ) ) || self::CT_SCHEMA !== $d['schema_version'] ) return null;
+		if ( ! self::keys( $d, array( 'schema_version', 'repo', 'source_sha', 'items' ) ) || self::ASSET_KINDS[ $kind ]['schema'] !== $d['schema_version'] ) return null;
 		if ( ! is_string( $d['repo'] ) || ! preg_match( '#^[\w.-]+/[\w.-]+$#D', $d['repo'] ) || ! is_string( $d['source_sha'] ) || ! preg_match( '/^[0-9a-f]{40}$/D', $d['source_sha'] ) || ! self::arr( $d['items'], 500 ) ) return null;
 		$out = array(); list( $owner, $repo ) = explode( '/', $d['repo'] );
 		foreach ( $d['items'] as $it ) {
-			if ( ! self::ct_item_ok( $it, $d['repo'], $d['source_sha'] ) || isset( $out[ $it['ref'] ] ) ) return null;
+			if ( ! self::asset_item_ok( $kind, $it, $d['repo'], $d['source_sha'] ) || isset( $out[ $it['ref'] ] ) ) return null;
 			$out[ $it['ref'] ] = array_merge( $it, array( 'owner' => $owner, 'repo' => $repo, 'source_sha' => $d['source_sha'], 'library_schema' => $d['schema_version'] ) );
 		}
 		return array_values( $out );
@@ -165,7 +181,20 @@ final class TOL_Neuralese {
 
 	/** Thẻ L0 của một hợp đồng + số token từng mức. */
 	public static function contract_row( $it ) {
-		return array( 'ref' => $it['ref'], 'id' => $it['id'], 'path' => $it['path'], 'url' => $it['url'], 'trust' => $it['trust'], 'tokens' => $it['tokens'], 'card' => $it['card'], 'asset_type' => 'contract' );
+		return self::asset_row( 'contract', $it );
+	}
+	/** Thẻ L0 của một mục loại $kind. [2026-12-15 10:53 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 */
+	public static function asset_row( $kind, $it ) {
+		return array( 'ref' => $it['ref'], 'id' => $it['id'], 'path' => $it['path'], 'url' => $it['url'], 'trust' => $it['trust'], 'tokens' => $it['tokens'], 'card' => $it['card'], 'asset_type' => self::ASSET_KINDS[ $kind ]['type'] );
+	}
+	/** Mục llms.txt cho evidence / failure (cùng khuôn hợp đồng). [2026-12-15 10:53 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-11 */
+	public static function llms_asset_lines( $kind, $xs, $base, $limit = 10 ) {
+		if ( ! $xs || ! isset( self::ASSET_KINDS[ $kind ] ) ) return array();
+		$K = self::ASSET_KINDS[ $kind ]; $r = 'agent/' . $K['route'];
+		$out = array( '## Open Library — ' . $K['label'] . ' cho AI Agent', '', '> ' . self::NOTICE, '', '- Danh sách (' . count( $xs ) . ' mục): ' . $base . $r, '- Đọc một mục: ' . $base . $r . '/<owner>/<repo>/<mã>?level=card|essence|context&budget=<token>&format=md', '' );
+		foreach ( array_slice( array_values( $xs ), 0, (int) $limit ) as $it ) $out[] = '- [' . $it['ref'] . '](' . $base . $r . '/' . $it['owner'] . '/' . $it['repo'] . '/' . $it['id'] . '?level=card&format=md): ghim commit ' . substr( $it['source_sha'], 0, 7 );
+		$out[] = '';
+		return $out;
 	}
 
 	/** Mục llms.txt: hợp đồng đã công bố (ref tăng dần). */

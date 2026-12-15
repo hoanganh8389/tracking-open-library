@@ -16,8 +16,8 @@ Its long-term job is to serve all seven asset types of [Open Neuralese](https://
 | Contract | implemented for JSON Schemas at a pinned commit — `agent/contracts`; reads `open_neuralese_contracts@1` (bizcity-platform, open-silk) |
 | Framework | implemented for stable releases of the core repo — `agent/frameworks`; reads `open_neuralese_frameworks@1`, live once the library publishes it |
 | Workflow | partial — reads `open_neuralese_library@2` and serves `agent/silks/…?view=workflow`; live once the library publishes `@2` |
-| Evidence | planned (projection exists in bizcity-platform, not served here yet) |
-| Failure Knowledge | planned (projection exists in bizcity-platform, not served here yet) |
+| Evidence | implemented — `agent/evidence`; reads `open_neuralese_evidence@1` (the 5 newest verification runs per kind and scope; the status is what the source repo declares, the library does not certify it) |
+| Failure Knowledge | implemented in the plugin — `agent/failure-maps`; reads `open_neuralese_failure@1`. No data yet: bizcity-platform only has test fixtures, open-ketoan waits for its accounting team |
 
 - `/open-library/` lists the public API (functions, types, constants) per release. It uses the `[bizcity_open_library]` shortcode, moved here from bizcity-web.
 - `/open-library/<library>/<kind>/<name>/` is a reference page per symbol, like developer.wordpress.org/reference: signature, import line, source link, history per release and comments. `/open-library/<library>/<kind>/` lists a kind A–Z. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->

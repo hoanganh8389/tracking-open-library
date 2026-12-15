@@ -16,8 +16,8 @@ Việc lâu dài là phục vụ đủ bảy loại tài sản của [Open Neura
 | Contract | đã có cho schema JSON ở commit ghim — `agent/contracts`; đọc `open_neuralese_contracts@1` (bizcity-platform, open-silk) |
 | Framework | đã có cho bản phát hành ổn định của repo lõi — `agent/frameworks`; đọc `open_neuralese_frameworks@1`, có dữ liệu khi thư viện công bố |
 | Workflow | một phần — đọc `open_neuralese_library@2`, phục vụ `agent/silks/…?view=workflow`; có dữ liệu khi thư viện công bố `@2` |
-| Evidence | kế hoạch (phép chiếu đã có ở bizcity-platform, plugin chưa phục vụ) |
-| Failure Knowledge | kế hoạch (phép chiếu đã có ở bizcity-platform, plugin chưa phục vụ) |
+| Evidence | đã có — `agent/evidence`; đọc `open_neuralese_evidence@1` (5 phiếu kiểm chứng mới nhất mỗi kind + scope; trạng thái là lời khai của repo nguồn, thư viện không chứng nhận) |
+| Failure Knowledge | plugin đã có — `agent/failure-maps`; đọc `open_neuralese_failure@1`. Chưa có dữ liệu: bizcity-platform chỉ có fixture test, open-ketoan chờ nhóm kế toán |
 
 - `/open-library/` liệt kê API công khai (hàm, kiểu, hằng) theo từng bản phát hành. Trang dùng shortcode `[bizcity_open_library]`, chuyển từ bizcity-web sang.
 - `/open-library/<library>/<kind>/<name>/` là trang tra cứu của từng symbol, theo kiểu developer.wordpress.org/reference: chữ ký, dòng import, link mã nguồn, lịch sử theo bản và bình luận. `/open-library/<library>/<kind>/` liệt kê một loại theo A–Z. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
