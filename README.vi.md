@@ -4,6 +4,21 @@
 
 Plugin WordPress thêm phần theo dõi cộng đồng cho [Bizcity Open Library](https://bizcity.vn/open-library/). Plugin nhận webhook GitHub và không bao giờ ghi ngược lại, kiểm mọi bản dữ liệu trước khi đồng bộ, rồi hiện kết quả thành các trang dựng lại được.
 
+<!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS — owner direction 2026-12-15: Open Library is the AI Knowledge & Capability Library; text from opensilk-growth brand/messaging.json › openLibrary / openNeuralese -->
+**Open Library là Thư viện tri thức và năng lực cho AI của OpenSilk.** Nơi agent tìm, hiểu, dùng lại, kiểm chứng và phát triển tri thức, năng lực đã có qua Open Neuralese. Mỗi tài sản giữ định danh, nguồn gốc, phiên bản, nguồn, trạng thái tin cậy và quan hệ; repo nguồn vẫn là bên có thẩm quyền và chia sẻ cần sự đồng ý của người đóng góp. Hiện có: function và symbol hợp đồng công khai của các bản OpenSilk, và Business Silk được chia sẻ có đồng ý.
+
+Việc lâu dài là phục vụ đủ bảy loại tài sản của [Open Neuralese](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/OPEN-NEURALESE-v1.md) (chuẩn bản nháp). Plugin này phục vụ thứ bizcity-platform đã công bố và ký; nó không bao giờ thành bên có thẩm quyền của một tài sản.
+
+| Loại tài sản | Trạng thái (theo chuẩn Open Neuralese; plugin này phục vụ phép chiếu Silk và bản ghi function) |
+| --- | --- |
+| Business Silk | đã có |
+| Function | đã có |
+| Contract | một phần |
+| Framework | kế hoạch |
+| Workflow | kế hoạch |
+| Evidence | kế hoạch |
+| Failure Knowledge | kế hoạch |
+
 - `/open-library/` liệt kê API công khai (hàm, kiểu, hằng) theo từng bản phát hành. Trang dùng shortcode `[bizcity_open_library]`, chuyển từ bizcity-web sang.
 - `/open-library/<library>/<kind>/<name>/` là trang tra cứu của từng symbol, theo kiểu developer.wordpress.org/reference: chữ ký, dòng import, link mã nguồn, lịch sử theo bản và bình luận. `/open-library/<library>/<kind>/` liệt kê một loại theo A–Z. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
 - `/open-library/vi/impact/` cho biết thư viện đã chứng minh được gì, ở bản nào, lượt test nào chứng minh; điều chưa đo thì ghi là chưa đo. Bản tiếng Anh: `/open-library/impact/`. <!-- [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27 -->
@@ -29,11 +44,11 @@ GitHub là nguồn sự thật, còn [bizcity-platform](https://github.com/hoang
 > - **Less Rewriting:** dùng lại năng lực đã có trong Open Library.
 > - **Less Rediscovery:** dùng lại tri thức nghiệp vụ qua Silk Thread.
 >
-> **Repo này — Less Rewriting:** theo dõi việc dùng lại từ Open Library.
+> **Repo này — Less Rewriting:** phục vụ function và Business Silk cho agent qua Open Neuralese.
 >
 > [Thử AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [Xem benchmark](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
 >
-> Nền tảng mã nguồn mở để cùng AI xây dựng phần mềm doanh nghiệp liên thông kế toán. Sổ đúng. Dữ liệu của mình.
+> Framework mã nguồn mở để AI xây dựng phần mềm doanh nghiệp liên thông kế toán, kèm Open Neuralese, chuẩn mở (bản nháp) giúp agent AI tìm và dùng lại tri thức, năng lực nghiệp vụ. Sổ đúng. Dữ liệu của mình.
 <!-- opensilk:value:end -->
 
 ## Cách chạy

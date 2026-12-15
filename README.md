@@ -4,6 +4,21 @@
 
 WordPress plugin that adds community tracking to the [Bizcity Open Library](https://bizcity.vn/open-library/). It receives GitHub webhooks, never writes back, verifies every snapshot it syncs and shows the result as rebuildable pages.
 
+<!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS — owner direction 2026-12-15: Open Library is the AI Knowledge & Capability Library; text from opensilk-growth brand/messaging.json › openLibrary / openNeuralese -->
+**Open Library is the AI Knowledge & Capability Library of OpenSilk.** Where agents discover, understand, reuse, verify and evolve existing knowledge and capabilities through Open Neuralese. Every asset keeps its identity, provenance, version, source, trust status and relationships; the source repository stays the authority and sharing needs the contributor's consent. Today: public functions and contract symbols of OpenSilk releases, and Business Silks shared with consent.
+
+Its long-term job is to serve all seven asset types of [Open Neuralese](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/OPEN-NEURALESE-v1.md) (a draft standard). This plugin serves what bizcity-platform has published and signed; it never becomes the authority for an asset.
+
+| Asset type | Status (Open Neuralese standard; this plugin serves Silk projections and function records) |
+| --- | --- |
+| Business Silk | implemented |
+| Function | implemented |
+| Contract | partial |
+| Framework | planned |
+| Workflow | planned |
+| Evidence | planned |
+| Failure Knowledge | planned |
+
 - `/open-library/` lists the public API (functions, types, constants) per release. It uses the `[bizcity_open_library]` shortcode, moved here from bizcity-web.
 - `/open-library/<library>/<kind>/<name>/` is a reference page per symbol, like developer.wordpress.org/reference: signature, import line, source link, history per release and comments. `/open-library/<library>/<kind>/` lists a kind A–Z. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
 - `/open-library/impact/` shows what the library has proven, on which release, and which test run proves it; unmeasured items say so. Vietnamese: `/open-library/vi/impact/`. <!-- [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27 -->
@@ -29,11 +44,11 @@ GitHub is the source of truth and [bizcity-platform](https://github.com/hoanganh
 > - **Less Rewriting:** reuse capabilities from Open Library.
 > - **Less Rediscovery:** reuse business knowledge through Silk Threads.
 >
-> **This repo — Less Rewriting:** community tracking of what is reused from Open Library.
+> **This repo — Less Rewriting:** serves functions and Business Silks to agents through Open Neuralese.
 >
 > [Try AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [See the benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
 >
-> An open-source foundation for building accounting-connected business software with AI. Correct books. Your own data.
+> An open-source framework for AI-built, accounting-connected business software, with Open Neuralese, a draft open standard that helps AI agents find and reuse business knowledge and capabilities. Correct books. Your own data.
 <!-- opensilk:value:end -->
 
 ## How it works

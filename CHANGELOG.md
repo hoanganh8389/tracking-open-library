@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Docs
+- <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS --> README positions Open Library as the AI Knowledge & Capability Library (owner direction 2026-12-15): role, what it serves today, the seven Open Neuralese asset types with status, consent and source authority. Value block regenerated. No code change.
+
 ## [0.17.1] — 2026-12-15
 
 ### Fixed

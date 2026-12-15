@@ -52,3 +52,5 @@ Changes to the webhook, sync, worker or projection: run the Docker multisite smo
 - Identifiers are in English. Comments and user messages are in Vietnamese with diacritics; public docs are in English with a Vietnamese README.
 - Change stamps: `[YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <CODE> — <what changed>`. Take the time from the clock and never name an agent or model.
 - Commits and PRs carry no AI attribution lines.
+
+15. **Open Library serves Open Neuralese assets; it never owns them.** <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS --> Every asset keeps its identity, provenance, version, source, trust status and relationships as published by bizcity-platform. Do not add an asset type the signed manifest does not carry, do not raise a status, and do not show content beyond the contributor's consent.
