@@ -93,6 +93,7 @@ final class TOL_Neuralese {
 		foreach ( $d['items'] as $it ) {
 			if ( ! self::item_ok( $it, $d['repo'], $d['source_sha'], $v2 ) || isset( $out[ $it['ref'] ] ) ) return null;
 			if ( ! $v2 ) $it['workflow'] = null; // [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — mục @1 không có workflow
+			$it['library_schema'] = $d['schema_version']; // [2026-12-15 07:50 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 HOTFIX — nhớ khuôn của tệp để đầu Markdown ghi đúng
 			list( $owner, $repo ) = explode( '/', $d['repo'] );
 			$out[ $it['ref'] ] = array_merge( $it, array( 'owner' => $owner, 'repo' => $repo ) );
 		}
@@ -156,7 +157,8 @@ final class TOL_Neuralese {
 	 */
 	public static function markdown( $it, $sel ) {
 		$need = null === $sel['minimum_required_budget'] ? '-' : '~' . (int) $sel['minimum_required_budget'] . ' token (utf8_bytes/4, ước lượng)';
-		$out  = array( '<!-- ' . self::SCHEMA . ' · ' . $it['ref'] . ' · ' . ( $sel['level'] ? $sel['level'] : '-' ) . ' · ' . $sel['status'] . ' · ' . $need . ' · ' . $it['url'] . ' -->', '> ' . self::NOTICE, '' );
+		// [2026-12-15 07:50 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 HOTFIX — ghi khuôn thật của tệp (@1 / @2), không ghi hằng
+		$out  = array( '<!-- ' . ( isset( $it['library_schema'] ) ? $it['library_schema'] : self::SCHEMA ) . ' · ' . $it['ref'] . ' · ' . ( $sel['level'] ? $sel['level'] : '-' ) . ' · ' . $sel['status'] . ' · ' . $need . ' · ' . $it['url'] . ' -->', '> ' . self::NOTICE, '' );
 		if ( 'INVALID' === $sel['status'] ) {
 			$out[] = '> **INVALID** — mức phải là card · essence · context.';
 		} elseif ( 'BUDGET_TOO_SMALL' === $sel['status'] ) {

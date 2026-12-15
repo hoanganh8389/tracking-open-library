@@ -818,6 +818,9 @@ else {
 		$m2 = TOL_Neuralese::merge( array( $b2 ) ); $wv = TOL_Neuralese::workflow_view( $m2['o/r:pricing.demo'] );
 		if ( 'o/r:pricing.demo#luong' !== $wv['ref'] || false === strpos( TOL_Neuralese::markdown( $wv, TOL_Neuralese::select( $wv, 'essence', null ) ), 'nhap → duyet' ) ) $bad[] = 'markdown của workflow';
 		$row = TOL_Neuralese::card_row( $m2['o/r:pricing.demo'] ); if ( true !== $row['workflow'] ) $bad[] = 'card_row báo có luồng';
+		// [2026-12-15 07:50 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 HOTFIX — đầu Markdown ghi đúng khuôn của tệp
+		if ( 0 !== strpos( TOL_Neuralese::markdown( $wv, TOL_Neuralese::select( $wv, 'card', null ) ), '<!-- open_neuralese_library@2 · ' ) ) $bad[] = 'đầu Markdown @2';
+		if ( $base && 0 !== strpos( TOL_Neuralese::markdown( $base[0], TOL_Neuralese::select( $base[0], 'card', null ) ), '<!-- open_neuralese_library@1 · ' ) ) $bad[] = 'đầu Markdown @1';
 		$ll = implode( "\n", TOL_Neuralese::llms_lines( $m2, 'https://x/wp-json/tol/v1/' ) );
 		if ( false === strpos( $ll, 'view=workflow' ) || false === strpos( $ll, 'o/r:pricing.demo](' ) || false === strpos( $ll, '· có luồng' ) ) $bad[] = 'llms.txt chỉ cách đọc luồng';
 	}
