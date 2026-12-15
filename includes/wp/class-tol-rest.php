@@ -48,7 +48,7 @@ class TOL_Rest {
 		$lvl = array( 'type' => 'string', 'enum' => array( 'card', 'essence', 'core', 'context' ), 'default' => 'essence' );
 		$bud = array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 1000000 );
 		$route( '/agent/silks', array( __CLASS__, 'agent_silks' ), array( 'q' => array_merge( $q, array( 'required' => true ) ), 'limit' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 20, 'default' => 5 ) ) );
-		$route( '/agent/silks/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/(?P<id>[a-z0-9][a-z0-9.-]{0,99})', array( __CLASS__, 'agent_silk' ), array( 'level' => $lvl, 'budget' => $bud, 'format' => array( 'type' => 'string', 'enum' => array( 'json', 'md' ), 'default' => 'json' ) ) ); // [2026-12-15 04:34 PM Johnny Chu - Chu Hoàng Anh] ON-05 — format=md
+		$route( '/agent/silks/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/(?P<id>[a-z0-9][a-z0-9.-]{0,99})', array( __CLASS__, 'agent_silk' ), array( 'level' => $lvl, 'budget' => $bud, 'format' => array( 'type' => 'string', 'enum' => array( 'json', 'md' ), 'default' => 'json' ), 'view' => array( 'type' => 'string', 'enum' => array( 'silk', 'workflow' ), 'default' => 'silk' ) ) ); // [2026-12-15 04:34 PM Johnny Chu - Chu Hoàng Anh] ON-05 — format=md · [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — view=workflow
 		add_filter( 'rest_pre_serve_request', array( __CLASS__, 'serve_md' ), 10, 3 );
 	}
 
@@ -282,9 +282,14 @@ class TOL_Rest {
 		if ( ! TOL_Store::active() ) return self::no_data();
 		$all = self::neuralese(); $ref = "{$r['owner']}/{$r['repo']}:{$r['id']}";
 		if ( ! isset( $all[ $ref ] ) ) return self::err( 'tol_unknown_silk', 'Không có phép chiếu cho sợi này (chưa công bố hoặc chưa có đồng ý).', 404 );
-		$it = $all[ $ref ]; $sel = TOL_Neuralese::select( $it, (string) $r['level'], null === $r['budget'] ? null : (int) $r['budget'] );
+		$it = $all[ $ref ];
+		if ( 'workflow' === $r['view'] ) { // [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — khung nhìn mục Luồng; sợi không có Luồng ⇒ 404, không trả sợi thay
+			$it = TOL_Neuralese::workflow_view( $it );
+			if ( null === $it ) return self::err( 'tol_no_workflow', 'Sợi này không có mục Luồng (hoặc thư viện chưa công bố khung nhìn luồng).', 404 );
+		}
+		$sel = TOL_Neuralese::select( $it, (string) $r['level'], null === $r['budget'] ? null : (int) $r['budget'] );
 		if ( 'md' === $r['format'] ) return new WP_REST_Response( TOL_Neuralese::markdown( $it, $sel ), 200 ); // [2026-12-15 04:34 PM Johnny Chu - Chu Hoàng Anh] ON-05 — Markdown, cùng select()
-		return array( 'notice' => TOL_Neuralese::NOTICE, 'data' => array_merge( TOL_Neuralese::card_row( $it ), array( 'constraints' => $it['constraints'], 'source_digest' => $it['source_digest'], 'sources_pinned_at' => $it['sources_pinned_at'], 'concepts' => $it['concepts'], 'aliases' => $it['aliases'], 'delivery' => $sel ) ) );
+		return array( 'notice' => TOL_Neuralese::NOTICE, 'data' => array_merge( TOL_Neuralese::card_row( $it ), array( 'asset_type' => 'workflow' === $r['view'] ? 'workflow' : 'business-silk', 'constraints' => $it['constraints'], 'source_digest' => $it['source_digest'], 'sources_pinned_at' => $it['sources_pinned_at'], 'concepts' => $it['concepts'], 'aliases' => $it['aliases'], 'delivery' => $sel ) ) );
 	}
 	public static function agent_asset( WP_REST_Request $r ) {
 		$v = self::view( $r['library'], $r['release'] ); if ( is_wp_error( $v ) ) return $v;

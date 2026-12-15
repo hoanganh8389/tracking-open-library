@@ -14,10 +14,10 @@ Việc lâu dài là phục vụ đủ bảy loại tài sản của [Open Neura
 | Business Silk | đã có |
 | Function | đã có |
 | Contract | một phần |
-| Framework | kế hoạch |
-| Workflow | kế hoạch |
-| Evidence | kế hoạch |
-| Failure Knowledge | kế hoạch |
+| Framework | kế hoạch (phép chiếu đã có ở bizcity-platform, plugin chưa phục vụ) |
+| Workflow | một phần — đọc `open_neuralese_library@2`, phục vụ `agent/silks/…?view=workflow`; có dữ liệu khi thư viện công bố `@2` |
+| Evidence | kế hoạch (phép chiếu đã có ở bizcity-platform, plugin chưa phục vụ) |
+| Failure Knowledge | kế hoạch (phép chiếu đã có ở bizcity-platform, plugin chưa phục vụ) |
 
 - `/open-library/` liệt kê API công khai (hàm, kiểu, hằng) theo từng bản phát hành. Trang dùng shortcode `[bizcity_open_library]`, chuyển từ bizcity-web sang.
 - `/open-library/<library>/<kind>/<name>/` là trang tra cứu của từng symbol, theo kiểu developer.wordpress.org/reference: chữ ký, dòng import, link mã nguồn, lịch sử theo bản và bình luận. `/open-library/<library>/<kind>/` liệt kê một loại theo A–Z. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->

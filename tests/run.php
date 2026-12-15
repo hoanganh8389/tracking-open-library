@@ -802,4 +802,27 @@ exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __DIR__ . '/serve-md.
 if ( 0 !== $rc ) $bad[] = trim( implode( ' ', $o ) );
 $out( 'T24 serve(): format=md đi thẳng (không array_merge đối tượng), ETag/304, JSON giữ schema_version', $bad );
 
+// T25 [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — thư viện @2: khoá workflow (vector Node cases2 / select2), @1 vẫn đọc, khung nhìn Luồng, llms.txt
+$bad = array();
+if ( ! isset( $N['base2'], $N['cases2'], $N['select2'] ) ) $bad[] = 'vector @2 chưa có (cần bizcity-platform sau ON-09 bước 1)';
+else {
+	foreach ( $N['cases2'] as $c ) { $d = $N['base2']; foreach ( $c['patch'] as $p ) $set( $d, $p[0], $p[1] ); if ( ( null !== TOL_Neuralese::parse( json_encode( $d ) ) ) !== $c['valid'] ) $bad[] = "vector @2 kiểm: {$c['name']}"; }
+	$b2 = TOL_Neuralese::parse( json_encode( $N['base2'] ) );
+	if ( ! $b2 ) $bad[] = 'base2 phải đọc được';
+	else {
+		foreach ( $N['select2'] as $s ) {
+			$v = TOL_Neuralese::workflow_view( $b2[ $s['item'] ] ); $r = TOL_Neuralese::select( $v, $s['level'], $s['budget'] ); $e = $s['expect'];
+			$is = null === $r['payload'] ? null : ( $r['payload'] === $v['card'] ? 'card' : 'essence' );
+			if ( $r['status'] !== $e['status'] || $r['level'] !== $e['level'] || $r['completeness'] !== $e['completeness'] || $r['minimum_required_budget'] !== $e['minimum_required_budget'] || $r['fetch'] !== $e['fetch'] || $is !== $e['payload_is'] ) $bad[] = "vector @2 chọn mức: {$s['name']}";
+		}
+		$m2 = TOL_Neuralese::merge( array( $b2 ) ); $wv = TOL_Neuralese::workflow_view( $m2['o/r:pricing.demo'] );
+		if ( 'o/r:pricing.demo#luong' !== $wv['ref'] || false === strpos( TOL_Neuralese::markdown( $wv, TOL_Neuralese::select( $wv, 'essence', null ) ), 'nhap → duyet' ) ) $bad[] = 'markdown của workflow';
+		$row = TOL_Neuralese::card_row( $m2['o/r:pricing.demo'] ); if ( true !== $row['workflow'] ) $bad[] = 'card_row báo có luồng';
+		$ll = implode( "\n", TOL_Neuralese::llms_lines( $m2, 'https://x/wp-json/tol/v1/' ) );
+		if ( false === strpos( $ll, 'view=workflow' ) || false === strpos( $ll, 'o/r:pricing.demo](' ) || false === strpos( $ll, '· có luồng' ) ) $bad[] = 'llms.txt chỉ cách đọc luồng';
+	}
+}
+if ( $base ) { foreach ( $base as $it ) if ( null !== $it['workflow'] || null !== TOL_Neuralese::workflow_view( $it ) || false !== TOL_Neuralese::card_row( $it )['workflow'] ) $bad[] = 'mục @1: workflow null, không có khung nhìn'; }
+$out( 'T25 thư viện @2: workflow cùng phạm vi đồng ý (vector Node), @1 vẫn đọc, view=workflow, llms.txt', $bad );
+
 exit( $fail ? 1 : 0 );

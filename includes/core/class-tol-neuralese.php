@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'TOL_CLI' ) ) exit;
 
 final class TOL_Neuralese {
 	const SCHEMA  = 'open_neuralese_library@1';
+	// [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — @2 = @1 + khoá workflow trên mỗi mục (khung nhìn mục Luồng của sợi). Đọc cả hai.
+	const SCHEMA2 = 'open_neuralese_library@2';
 	const FILE_RE = '#^library/_silk/_neuralese-[a-z][a-z0-9-]{0,49}\.json$#D';
 	const PIN_RE  = '#^https://github\.com/([\w.-]+/[\w.-]+)/blob/([0-9a-f]{40})/([\w./-]+\.silk\.md)$#D';
 	const RULE_RE = '/^[A-Z]{1,3}\d{1,3}$/D';
@@ -31,8 +33,9 @@ final class TOL_Neuralese {
 	private static function ids( $v, $max ) { if ( ! self::arr( $v, $max ) ) return false; foreach ( $v as $x ) if ( ! is_string( $x ) || ! preg_match( self::RULE_RE, $x ) ) return false; return true; }
 	private static function nat( $v ) { return is_int( $v ) && $v >= 0 && $v <= 1000000; }
 
-	private static function item_ok( $it, $repo, $sha ) {
+	private static function item_ok( $it, $repo, $sha, $v2 = false ) {
 		$want = array( 'ref', 'id', 'url', 'scope', 'version', 'language', 'intent', 'concepts', 'aliases', 'source_digest', 'sources_pinned_at', 'trust', 'constraints', 'tokens', 'card', 'essence' );
+		if ( $v2 ) $want[] = 'workflow'; // [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — @2 bắt buộc có khoá workflow
 		if ( ! self::keys( $it, $want ) ) return false;
 		if ( ! is_string( $it['url'] ) || ! preg_match( self::PIN_RE, $it['url'], $m ) || $m[1] !== $repo || $m[2] !== $sha || false !== strpos( $it['url'], '..' ) ) return false;
 		if ( ! is_string( $it['id'] ) || ! preg_match( '/^[a-z0-9][a-z0-9.-]{0,99}$/D', $it['id'] ) || "$repo:{$it['id']}" !== $it['ref'] ) return false;
@@ -53,17 +56,43 @@ final class TOL_Neuralese {
 		if ( ! self::keys( $k, array( 'card', 'essence', 'context' ) ) || ! self::nat( $k['card'] ) || ! self::nat( $k['context'] ) || ( $full ? ! self::nat( $k['essence'] ) : null !== $k['essence'] ) ) return false;
 		if ( ! self::str( $it['card'], 2000 ) || ( $full ? ! self::str( $it['essence'], 60000 ) : null !== $it['essence'] ) ) return false;
 		if ( $full ) foreach ( $c['rule_ids'] as $r ) if ( false === strpos( $it['essence'], $r ) ) return false;
+		return $v2 ? self::workflow_ok( $it['workflow'], $it, $full ) : true;
+	}
+
+	/**
+	 * Khoá workflow của một mục @2: null, hoặc đúng 5 khoá; cùng phạm vi đồng ý với mục (thẻ-only không mang chữ, không mang mã quy tắc);
+	 * mã quy tắc phải có trong sợi và trong essence. Cùng kết luận với checkLibrary (Node) trên vector cases2.
+	 */
+	private static function workflow_ok( $w, $it, $full ) {
+		// [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — kiểm workflow
+		if ( null === $w ) return true;
+		if ( ! self::keys( $w, array( 'ref', 'card', 'essence', 'tokens', 'rule_ids' ) ) || $it['ref'] . '#luong' !== $w['ref'] || ! self::str( $w['card'], 2000 ) ) return false;
+		$k = $w['tokens'];
+		if ( ! self::keys( $k, array( 'card', 'essence', 'context' ) ) || ! self::nat( $k['card'] ) || ! self::nat( $k['context'] ) ) return false;
+		if ( ! $full ) return null === $w['essence'] && null === $k['essence'] && null === $w['rule_ids'];
+		if ( ! self::nat( $k['essence'] ) || ! self::str( $w['essence'], 60000 ) || ! self::ids( $w['rule_ids'], 60 ) ) return false;
+		foreach ( $w['rule_ids'] as $r ) if ( ! in_array( $r, $it['constraints']['rule_ids'], true ) || false === strpos( $w['essence'], $r ) ) return false;
 		return true;
+	}
+
+	/** Mục ⇒ mục mang phần workflow để select() / markdown() dùng lại (context vẫn là tệp sợi). Không có ⇒ null. */
+	public static function workflow_view( $it ) {
+		// [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — khung nhìn workflow
+		if ( empty( $it['workflow'] ) ) return null;
+		$w = $it['workflow'];
+		return array_merge( $it, array( 'ref' => $w['ref'], 'card' => $w['card'], 'essence' => $w['essence'], 'tokens' => $w['tokens'], 'constraints' => null === $w['rule_ids'] ? null : array( 'rule_ids' => $w['rule_ids'] ) ) );
 	}
 
 	/** Chuỗi JSON ⇒ danh sách mục (thêm owner, repo), hoặc null khi tệp sai khuôn ở bất kỳ đâu. */
 	public static function parse( $json ) {
 		$d = is_string( $json ) ? json_decode( $json, true ) : null;
-		if ( ! self::keys( $d, array( 'schema_version', 'source_sha', 'repo', 'items' ) ) || self::SCHEMA !== $d['schema_version'] ) return null;
+		if ( ! self::keys( $d, array( 'schema_version', 'source_sha', 'repo', 'items' ) ) || ! in_array( $d['schema_version'], array( self::SCHEMA, self::SCHEMA2 ), true ) ) return null;
+		$v2 = self::SCHEMA2 === $d['schema_version']; // [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — đọc @1 và @2
 		if ( ! is_string( $d['source_sha'] ) || ! preg_match( '/^[0-9a-f]{40}$/D', $d['source_sha'] ) || ! is_string( $d['repo'] ) || ! preg_match( '#^[\w.-]+/[\w.-]+$#D', $d['repo'] ) || ! self::arr( $d['items'], 500 ) ) return null;
 		$out = array();
 		foreach ( $d['items'] as $it ) {
-			if ( ! self::item_ok( $it, $d['repo'], $d['source_sha'] ) || isset( $out[ $it['ref'] ] ) ) return null;
+			if ( ! self::item_ok( $it, $d['repo'], $d['source_sha'], $v2 ) || isset( $out[ $it['ref'] ] ) ) return null;
+			if ( ! $v2 ) $it['workflow'] = null; // [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — mục @1 không có workflow
 			list( $owner, $repo ) = explode( '/', $d['repo'] );
 			$out[ $it['ref'] ] = array_merge( $it, array( 'owner' => $owner, 'repo' => $repo ) );
 		}
@@ -100,6 +129,7 @@ final class TOL_Neuralese {
 		return array(
 			'ref' => $it['ref'], 'id' => $it['id'], 'intent' => $it['intent'], 'scope' => $it['scope'], 'url' => $it['url'],
 			'trust' => $it['trust'], 'tokens' => $it['tokens'], 'card' => $it['card'],
+			'workflow' => ! empty( $it['workflow'] ), // [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — có khung nhìn Luồng (?view=workflow)
 		);
 	}
 
@@ -151,11 +181,12 @@ final class TOL_Neuralese {
 			'> ' . self::NOTICE, '',
 			'- Tra theo ý định: ' . $base . 'agent/silks?q=<ý định>',
 			'- Đọc một sợi: ' . $base . 'agent/silks/<owner>/<repo>/<id>?level=card|essence|context&budget=<token>&format=md',
+			'- Luồng của một sợi (dòng có "· có luồng"): thêm &view=workflow — các bước, chuyển trạng thái và đúng quy tắc được dẫn', // [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09
 			'- Thiếu ngân sách ⇒ BUDGET_TOO_SMALL kèm số tối thiểu, không cắt quy tắc. Câu Q còn mở ⇒ hỏi người chỉ đạo. Mâu thuẫn ⇒ báo, không tự chọn.',
 			'',
 		);
 		foreach ( array_slice( array_values( $all ), 0, (int) $limit ) as $it ) {
-			$out[] = '- [' . $it['ref'] . '](' . $base . 'agent/silks/' . $it['owner'] . '/' . $it['repo'] . '/' . $it['id'] . '?level=card&format=md): ' . self::line( $it['intent'] ) . ' (spec ' . $it['trust']['spec'] . ' · ' . $it['trust']['implementation'] . ')';
+			$out[] = '- [' . $it['ref'] . '](' . $base . 'agent/silks/' . $it['owner'] . '/' . $it['repo'] . '/' . $it['id'] . '?level=card&format=md): ' . self::line( $it['intent'] ) . ' (spec ' . $it['trust']['spec'] . ' · ' . $it['trust']['implementation'] . ( empty( $it['workflow'] ) ? '' : ' · có luồng' ) . ')';
 		}
 		if ( count( $all ) > $limit ) $out[] = '- … còn ' . ( count( $all ) - (int) $limit ) . ' sợi: tra bằng agent/silks?q=';
 		$out[] = '';
