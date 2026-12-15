@@ -16,6 +16,10 @@ final class TOL_Neuralese {
 	// [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — @2 = @1 + khoá workflow trên mỗi mục (khung nhìn mục Luồng của sợi). Đọc cả hai.
 	const SCHEMA2 = 'open_neuralese_library@2';
 	const FILE_RE = '#^library/_silk/_neuralese-[a-z][a-z0-9-]{0,49}\.json$#D';
+	// [2026-12-15 08:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 — loại framework: mỗi bản phát hành ổn định của repo lõi một mục (library/_neuralese/frameworks-<repo>.json)
+	const FW_SCHEMA  = 'open_neuralese_frameworks@1';
+	const FW_FILE_RE = '#^library/_neuralese/frameworks-[a-z][a-z0-9-]{0,49}\.json$#D';
+	const FW_ID_RE   = '/^[a-z0-9][a-z0-9.-]{0,99}@\d+\.\d+\.\d+$/D';
 	const PIN_RE  = '#^https://github\.com/([\w.-]+/[\w.-]+)/blob/([0-9a-f]{40})/([\w./-]+\.silk\.md)$#D';
 	const RULE_RE = '/^[A-Z]{1,3}\d{1,3}$/D';
 	const LEVELS  = array( 'card' => 'L0', 'essence' => 'L1', 'context' => 'L2' );
@@ -75,6 +79,54 @@ final class TOL_Neuralese {
 		return true;
 	}
 
+	/**
+	 * Một mục framework: đúng 12 khoá, ref/id/version khớp nhau, url + fetch_url là trang và tệp phát hành của CHÍNH repo, trust không tự chứng nhận.
+	 * Cùng kết luận với checkFrameworks (Node) trên vector frameworks.vectors.json.
+	 */
+	private static function fw_item_ok( $it, $repo ) {
+		// [2026-12-15 08:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 — kiểm mục framework
+		if ( ! self::keys( $it, array( 'ref', 'id', 'version', 'scope', 'url', 'fetch_url', 'source_commit', 'source_digest', 'trust', 'tokens', 'card', 'essence' ) ) ) return false;
+		if ( ! is_string( $it['id'] ) || ! preg_match( self::FW_ID_RE, $it['id'] ) || "$repo:{$it['id']}" !== $it['ref'] || ! is_string( $it['version'] ) || substr( $it['id'], strpos( $it['id'], '@' ) + 1 ) !== $it['version'] ) return false;
+		if ( 'content' !== $it['scope'] ) return false;
+		$base = "https://github.com/$repo/releases";
+		if ( "$base/tag/v{$it['version']}" !== $it['url'] || "$base/download/v{$it['version']}/release-manifest.json" !== $it['fetch_url'] ) return false;
+		if ( ! is_string( $it['source_commit'] ) || ! preg_match( '/^[0-9a-f]{40}$/D', $it['source_commit'] ) || ! is_string( $it['source_digest'] ) || ! preg_match( '/^sha256:[0-9a-f]{64}$/D', $it['source_digest'] ) ) return false;
+		$t = $it['trust'];
+		if ( ! self::keys( $t, array( 'declared_by', 'verification' ) ) || 'source-repo' !== $t['declared_by'] || null !== $t['verification'] ) return false;
+		$k = $it['tokens'];
+		if ( ! self::keys( $k, array( 'card', 'essence', 'context' ) ) || ! self::nat( $k['card'] ) || ! self::nat( $k['essence'] ) || ! self::nat( $k['context'] ) ) return false;
+		if ( ! self::str( $it['card'], 2000 ) || ! self::str( $it['essence'], 60000 ) || false === strpos( $it['essence'], substr( $it['source_commit'], 0, 7 ) ) ) return false;
+		return true;
+	}
+
+	/** Tệp framework ⇒ danh sách mục (thêm owner, repo, library_schema), hoặc null khi sai khuôn ở bất kỳ đâu. */
+	public static function parse_frameworks( $json ) {
+		// [2026-12-15 08:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 — đọc open_neuralese_frameworks@1
+		$d = is_string( $json ) ? json_decode( $json, true ) : null;
+		if ( ! self::keys( $d, array( 'schema_version', 'repo', 'items' ) ) || self::FW_SCHEMA !== $d['schema_version'] ) return null;
+		if ( ! is_string( $d['repo'] ) || ! preg_match( '#^[\w.-]+/[\w.-]+$#D', $d['repo'] ) || ! self::arr( $d['items'], 200 ) ) return null;
+		$out = array(); list( $owner, $repo ) = explode( '/', $d['repo'] );
+		foreach ( $d['items'] as $it ) {
+			if ( ! self::fw_item_ok( $it, $d['repo'] ) || isset( $out[ $it['ref'] ] ) ) return null;
+			$out[ $it['ref'] ] = array_merge( $it, array( 'owner' => $owner, 'repo' => $repo, 'library_schema' => $d['schema_version'] ) );
+		}
+		return array_values( $out );
+	}
+
+	/** Thẻ L0 của một bản framework + số token từng mức. */
+	public static function framework_row( $it ) {
+		return array( 'ref' => $it['ref'], 'id' => $it['id'], 'version' => $it['version'], 'url' => $it['url'], 'source_commit' => $it['source_commit'], 'trust' => $it['trust'], 'tokens' => $it['tokens'], 'card' => $it['card'], 'asset_type' => 'framework' );
+	}
+
+	/** Mục llms.txt: các bản phát hành lõi đã công bố (mới nhất trước). */
+	public static function llms_framework_lines( $fw, $base, $limit = 10 ) {
+		if ( ! $fw ) return array();
+		$out = array( '## Open Library — bản phát hành lõi (framework) cho AI Agent', '', '> ' . self::NOTICE, '', '- Danh sách: ' . $base . 'agent/frameworks', '- Đọc một bản: ' . $base . 'agent/frameworks/<owner>/<repo>/<repo>@<phiên bản>?level=card|essence|context&budget=<token>&format=md', '' );
+		foreach ( array_slice( array_values( $fw ), 0, (int) $limit ) as $it ) $out[] = '- [' . $it['ref'] . '](' . $base . 'agent/frameworks/' . $it['owner'] . '/' . $it['repo'] . '/' . $it['id'] . '?level=card&format=md): bản ổn định ' . $it['version'] . ', ghim commit ' . substr( $it['source_commit'], 0, 7 );
+		$out[] = '';
+		return $out;
+	}
+
 	/** Mục ⇒ mục mang phần workflow để select() / markdown() dùng lại (context vẫn là tệp sợi). Không có ⇒ null. */
 	public static function workflow_view( $it ) {
 		// [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 — khung nhìn workflow
@@ -112,7 +164,7 @@ final class TOL_Neuralese {
 			return array( 'status' => 'BUDGET_TOO_SMALL', 'level' => $card ? 'L0' : null, 'payload' => $card ? $it['card'] : null, 'minimum_required_budget' => $need, 'completeness' => $card ? 'card-only' : 'none', 'fetch' => null );
 		}
 		if ( 'context' === $level ) {
-			$raw = str_replace( '/blob/', '/', str_replace( 'https://github.com/', 'https://raw.githubusercontent.com/', $it['url'] ) );
+			$raw = isset( $it['fetch_url'] ) ? $it['fetch_url'] : str_replace( '/blob/', '/', str_replace( 'https://github.com/', 'https://raw.githubusercontent.com/', $it['url'] ) ); // [2026-12-15 08:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 — framework: tệp phát hành
 			return array( 'status' => 'OK', 'level' => 'L2', 'payload' => null, 'minimum_required_budget' => $need, 'completeness' => 'full', 'fetch' => $raw );
 		}
 		return array( 'status' => 'OK', 'level' => self::LEVELS[ $level ], 'payload' => $it[ $level ], 'minimum_required_budget' => $need, 'completeness' => 'card' === $level ? 'card-only' : 'essence', 'fetch' => null );

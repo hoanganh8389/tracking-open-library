@@ -5,6 +5,13 @@
 ### Docs
 - <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS --> README positions Open Library as the AI Knowledge & Capability Library (owner direction 2026-12-15): role, what it serves today, the seven Open Neuralese asset types with status, consent and source authority. Value block regenerated. No code change.
 
+## [0.19.0] — 2026-12-15
+
+### Added
+- Reads `library/_neuralese/frameworks-<repo>.json` (`open_neuralese_frameworks@1`): one item per stable release of the core repo, checked like bizcity-platform (`frameworks.vectors.json`, 13 validation + 5 level-selection cases). An item must name its own repo's release page and manifest file, never self-certify (`trust.verification` null), and cite the source commit. <!-- [2026-12-15 08:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 -->
+- `agent/frameworks` (newest first) and `agent/frameworks/{owner}/{repo}/{id}` (id like `open-silk@0.9.0`) with the same level and budget rules and `format=md`; the context level points at the release's `release-manifest.json`. `/llms.txt` lists the releases.
+- Nothing changes on the site until bizcity-platform publishes the file (it is in the signed manifest from generation 32); older plugins ignore it.
+
 ## [0.18.1] — 2026-12-15
 
 ### Fixed
