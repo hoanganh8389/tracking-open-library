@@ -48,7 +48,8 @@ class TOL_Rest {
 		$lvl = array( 'type' => 'string', 'enum' => array( 'card', 'essence', 'core', 'context' ), 'default' => 'essence' );
 		$bud = array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 1000000 );
 		$route( '/agent/silks', array( __CLASS__, 'agent_silks' ), array( 'q' => array_merge( $q, array( 'required' => true ) ), 'limit' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 20, 'default' => 5 ) ) );
-		$route( '/agent/silks/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/(?P<id>[a-z0-9][a-z0-9.-]{0,99})', array( __CLASS__, 'agent_silk' ), array( 'level' => $lvl, 'budget' => $bud ) );
+		$route( '/agent/silks/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/(?P<id>[a-z0-9][a-z0-9.-]{0,99})', array( __CLASS__, 'agent_silk' ), array( 'level' => $lvl, 'budget' => $bud, 'format' => array( 'type' => 'string', 'enum' => array( 'json', 'md' ), 'default' => 'json' ) ) ); // [2026-12-15 04:34 PM Johnny Chu - Chu Hoàng Anh] ON-05 — format=md
+		add_filter( 'rest_pre_serve_request', array( __CLASS__, 'serve_md' ), 10, 3 );
 	}
 
 	/** Đọc công khai, không cần đăng nhập (dữ liệu là bản chiếu của repo công khai). Giới hạn tần suất ở serve(). */
@@ -250,6 +251,18 @@ class TOL_Rest {
 		foreach ( TOL_Store::file_paths( (int) $a->id ) as $p ) if ( preg_match( TOL_Neuralese::FILE_RE, $p ) ) $lists[] = TOL_Neuralese::parse( TOL_Store::file( $p ) );
 		return $mem = TOL_Neuralese::merge( $lists );
 	}
+	/** [2026-12-15 04:34 PM Johnny Chu - Chu Hoàng Anh] ON-05 — trả Markdown thô (text/markdown) cho agent/silks/…?format=md; lỗi vẫn là JSON. */
+	public static function serve_md( $served, $result, $request ) {
+		if ( $served || 'md' !== $request->get_param( 'format' ) || 0 !== strpos( (string) $request->get_route(), '/' . self::NS . '/agent/silks/' ) || ! $result instanceof WP_REST_Response || ! is_string( $result->get_data() ) ) return $served;
+		if ( ! headers_sent() ) header( 'Content-Type: text/markdown; charset=utf-8' );
+		echo $result->get_data(); // phpcs:ignore WordPress.Security.EscapeOutput -- văn bản thuần đã kiểm khuôn (TOL_Neuralese::parse).
+		return true;
+	}
+	/** [2026-12-15 04:34 PM Johnny Chu - Chu Hoàng Anh] ON-05 — mục Open Library cho llms.txt của site (open-hub gọi qua filter bizcity_open_hub_llms_sections). */
+	public static function llms_lines( $lines = array() ) {
+		if ( ! TOL_Store::active() ) return $lines;
+		return array_merge( (array) $lines, TOL_Neuralese::llms_lines( self::neuralese(), rest_url( self::NS . '/' ) ) );
+	}
 	public static function agent_silks( WP_REST_Request $r ) {
 		if ( ! TOL_Store::active() ) return self::no_data();
 		$data = TOL_Neuralese::search( TOL_Silk_Page::items(), self::neuralese(), (string) $r['q'], (int) $r['limit'] );
@@ -260,6 +273,7 @@ class TOL_Rest {
 		$all = self::neuralese(); $ref = "{$r['owner']}/{$r['repo']}:{$r['id']}";
 		if ( ! isset( $all[ $ref ] ) ) return self::err( 'tol_unknown_silk', 'Không có phép chiếu cho sợi này (chưa công bố hoặc chưa có đồng ý).', 404 );
 		$it = $all[ $ref ]; $sel = TOL_Neuralese::select( $it, (string) $r['level'], null === $r['budget'] ? null : (int) $r['budget'] );
+		if ( 'md' === $r['format'] ) return new WP_REST_Response( TOL_Neuralese::markdown( $it, $sel ), 200 ); // [2026-12-15 04:34 PM Johnny Chu - Chu Hoàng Anh] ON-05 — Markdown, cùng select()
 		return array( 'notice' => TOL_Neuralese::NOTICE, 'data' => array_merge( TOL_Neuralese::card_row( $it ), array( 'constraints' => $it['constraints'], 'source_digest' => $it['source_digest'], 'sources_pinned_at' => $it['sources_pinned_at'], 'concepts' => $it['concepts'], 'aliases' => $it['aliases'], 'delivery' => $sel ) ) );
 	}
 	public static function agent_asset( WP_REST_Request $r ) {

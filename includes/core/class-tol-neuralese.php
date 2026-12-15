@@ -113,4 +113,52 @@ final class TOL_Neuralese {
 		}
 		return $out;
 	}
+
+	/** Một dòng, tối đa $max ký tự, không xuống dòng (chữ từ repo nguồn là dữ liệu). */
+	private static function line( $s, $max = 160 ) {
+		$s = trim( preg_replace( '/\s+/u', ' ', (string) $s ) );
+		return preg_match( '/^(.{0,' . (int) $max . '})/us', $s, $m ) ? $m[1] : '';
+	}
+
+	/**
+	 * Markdown cho agent: cùng kết quả select(), không cắt nội dung của một mức.
+	 * // [2026-12-15 04:34 PM Johnny Chu - Chu Hoàng Anh] ON-05 — format=md theo ngân sách (R-ON-1: thiếu thì báo thiếu kèm số tối thiểu).
+	 */
+	public static function markdown( $it, $sel ) {
+		$need = null === $sel['minimum_required_budget'] ? '-' : '~' . (int) $sel['minimum_required_budget'] . ' token (utf8_bytes/4, ước lượng)';
+		$out  = array( '<!-- ' . self::SCHEMA . ' · ' . $it['ref'] . ' · ' . ( $sel['level'] ? $sel['level'] : '-' ) . ' · ' . $sel['status'] . ' · ' . $need . ' · ' . $it['url'] . ' -->', '> ' . self::NOTICE, '' );
+		if ( 'INVALID' === $sel['status'] ) {
+			$out[] = '> **INVALID** — mức phải là card · essence · context.';
+		} elseif ( 'BUDGET_TOO_SMALL' === $sel['status'] ) {
+			$out[] = '> **BUDGET_TOO_SMALL** — mức đã chọn cần tối thiểu ' . (int) $sel['minimum_required_budget'] . ' token. Nâng `budget` hoặc đọc mức nhỏ hơn; không làm theo quy tắc chưa đọc.';
+		} elseif ( 'NOT_SHARED' === $sel['status'] ) {
+			$out[] = '> **NOT_SHARED** — repo nguồn chỉ chia sẻ thẻ. Đọc tệp nguồn: ' . $it['url'];
+		} elseif ( $sel['fetch'] ) {
+			$out[] = 'Mức context: đọc nguyên văn tệp nguồn (ghim commit) tại ' . $sel['fetch'];
+		}
+		if ( is_string( $sel['payload'] ) ) {
+			if ( 'OK' !== $sel['status'] ) $out[] = '';
+			$out[] = rtrim( $sel['payload'] );
+		}
+		return implode( "\n", $out ) . "\n";
+	}
+
+	/** Mục llms.txt: cách tra / đọc theo ngân sách và thẻ một dòng của từng sợi đã công bố. $base = rest_url( NS . '/' ). */
+	public static function llms_lines( $all, $base, $limit = 30 ) {
+		if ( ! $all ) return array();
+		$out = array(
+			'## Open Library — quy tắc nghiệp vụ (Silk Thread) cho AI Agent', '',
+			'> ' . self::NOTICE, '',
+			'- Tra theo ý định: ' . $base . 'agent/silks?q=<ý định>',
+			'- Đọc một sợi: ' . $base . 'agent/silks/<owner>/<repo>/<id>?level=card|essence|context&budget=<token>&format=md',
+			'- Thiếu ngân sách ⇒ BUDGET_TOO_SMALL kèm số tối thiểu, không cắt quy tắc. Câu Q còn mở ⇒ hỏi người chỉ đạo. Mâu thuẫn ⇒ báo, không tự chọn.',
+			'',
+		);
+		foreach ( array_slice( array_values( $all ), 0, (int) $limit ) as $it ) {
+			$out[] = '- [' . $it['ref'] . '](' . $base . 'agent/silks/' . $it['owner'] . '/' . $it['repo'] . '/' . $it['id'] . '?level=card&format=md): ' . self::line( $it['intent'] ) . ' (spec ' . $it['trust']['spec'] . ' · ' . $it['trust']['implementation'] . ')';
+		}
+		if ( count( $all ) > $limit ) $out[] = '- … còn ' . ( count( $all ) - (int) $limit ) . ' sợi: tra bằng agent/silks?q=';
+		$out[] = '';
+		return $out;
+	}
 }
