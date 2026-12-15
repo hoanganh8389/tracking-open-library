@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.16.0] — 2026-12-15
+
+### Added
+- Silk Threads for agents: `agent/silks?q=` (cards with tokens per level) and `agent/silks/{owner}/{repo}/{id}?level=&budget=`. Over budget the API says so and returns the card; it never trims rules, open questions or conflicts. Reads the platform's pre-computed `_neuralese-*.json`, validated with the same vectors as the Node side (T22). Older plugins ignore that file. <!-- [2026-12-15 03:31 PM Johnny Chu - Chu Hoàng Anh] ON-05 -->
+
 ## [0.15.0] — 2026-12-14
 
 ### Added
