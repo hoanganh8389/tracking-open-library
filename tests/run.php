@@ -856,6 +856,11 @@ else {
 		if ( $r ) foreach ( $r as $it ) if ( false !== strpos( $it['version'], '-' ) ) $bad[] = 'tệp thật có bản không ổn định: ' . $it['id'];
 	}
 }
+// [2026-12-15 08:56 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 — route phải khớp qua bộ khớp thật của WordPress (@^…$@i), không chỉ khuôn dữ liệu
+$src = (string) file_get_contents( dirname( __DIR__ ) . '/includes/wp/class-tol-rest.php' );
+if ( preg_match( "#'/agent/frameworks/(\\(\\?P<owner>[^']+)'#", $src, $mm ) ) {
+	if ( ! preg_match( '@^' . $mm[1] . '$@i', 'hoanganh8389/open-silk/open-silk@0.9.0' ) ) $bad[] = 'route framework không khớp bằng bộ khớp WordPress (@ chưa thoát?)';
+} else $bad[] = 'không tìm thấy route framework theo id';
 $out( 'T26 framework: khuôn đóng + chọn mức (vector Node), context trỏ tệp phát hành, không tự chứng nhận, llms.txt', $bad );
 
 exit( $fail ? 1 : 0 );

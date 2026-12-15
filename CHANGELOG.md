@@ -5,6 +5,11 @@
 ### Docs
 - <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS --> README positions Open Library as the AI Knowledge & Capability Library (owner direction 2026-12-15): role, what it serves today, the seven Open Neuralese asset types with status, consent and source authority. Value block regenerated. No code change.
 
+## [0.19.1] — 2026-12-15
+
+### Fixed
+- `agent/frameworks/{owner}/{repo}/{id}` returned 404: WordPress matches routes with `@^…$@i`, so the `@` in the id ended the pattern. It is now `\@`. T26 matches the route through the same delimiter.
+
 ## [0.19.0] — 2026-12-15
 
 ### Added
