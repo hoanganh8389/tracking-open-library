@@ -38,7 +38,7 @@ Việc lâu dài là phục vụ đủ bảy loại tài sản của [Open Neura
 GitHub là nguồn sự thật, còn [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) xuất bản dữ liệu. WordPress chỉ giữ **projection**: plugin xoá đi và dựng lại từ sổ sự kiện được bất cứ lúc nào ([ADR-0004](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/adr/ADR-0004-cpt-la-projection-so-su-kien-rieng.md)).
 
 <!-- opensilk:campaign:start -->
-<p align="center"><a href="https://github.com/hoanganh8389/open-silk"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.vi.svg" alt="Bỏ SaaS chỉ trong 10 phút, 90% đã xong, nếu bạn muốn." width="720"></a></p>
+<p align="center"><a href="https://github.com/hoanganh8389/awesome-kill-saas"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.vi.svg" alt="Bỏ SaaS chỉ trong 10 phút, 90% đã xong, nếu bạn muốn." width="720"></a></p>
 
 **Bỏ SaaS chỉ trong 10 phút, 90% đã xong, nếu bạn muốn.**
 
@@ -185,7 +185,7 @@ GPL-2.0-or-later. Xem [LICENSE](LICENSE).
 <!-- opensilk:footer:start -->
 ---
 
-## [Bỏ SaaS chỉ trong 10 phút](https://github.com/hoanganh8389/open-silk)
+## [Bỏ SaaS chỉ trong 10 phút](https://github.com/hoanganh8389/awesome-kill-saas)
 
 **90% đã xong, nếu bạn muốn.**
 
