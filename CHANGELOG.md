@@ -5,6 +5,13 @@
 ### Docs
 - <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS --> README positions Open Library as the AI Knowledge & Capability Library (owner direction 2026-12-15): role, what it serves today, the seven Open Neuralese asset types with status, consent and source authority. Value block regenerated. No code change.
 
+## [0.18.0] — 2026-12-15
+
+### Added
+- Reads `open_neuralese_library@2` as well as `@1`: each item may carry a `workflow` view of the Silk's flow section (steps, state transitions, the rules it cites), checked with the same rules as bizcity-platform (`base2` / `cases2` vectors). Card-only Silks get a card-only workflow. <!-- [2026-12-15 07:07 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-09 -->
+- `agent/silks/{owner}/{repo}/{id}?view=workflow` (JSON and `format=md`) with the same level and budget rules; a Silk without a flow section answers 404 `tol_no_workflow`. Search rows and `/llms.txt` say which Silks have a flow.
+- Nothing changes on the site until bizcity-platform publishes `@2`; `@1` files keep working.
+
 ## [0.17.1] — 2026-12-15
 
 ### Fixed

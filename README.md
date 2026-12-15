@@ -14,10 +14,10 @@ Its long-term job is to serve all seven asset types of [Open Neuralese](https://
 | Business Silk | implemented |
 | Function | implemented |
 | Contract | partial |
-| Framework | planned |
-| Workflow | planned |
-| Evidence | planned |
-| Failure Knowledge | planned |
+| Framework | planned (projection exists in bizcity-platform, not served here yet) |
+| Workflow | partial — reads `open_neuralese_library@2` and serves `agent/silks/…?view=workflow`; live once the library publishes `@2` |
+| Evidence | planned (projection exists in bizcity-platform, not served here yet) |
+| Failure Knowledge | planned (projection exists in bizcity-platform, not served here yet) |
 
 - `/open-library/` lists the public API (functions, types, constants) per release. It uses the `[bizcity_open_library]` shortcode, moved here from bizcity-web.
 - `/open-library/<library>/<kind>/<name>/` is a reference page per symbol, like developer.wordpress.org/reference: signature, import line, source link, history per release and comments. `/open-library/<library>/<kind>/` lists a kind A–Z. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
