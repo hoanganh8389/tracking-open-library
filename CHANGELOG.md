@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.0] — 2026-12-15
+
+### Added
+- `agent/silks/{owner}/{repo}/{id}?format=md`: the same level and budget rules as JSON, as plain Markdown (`text/markdown`) with the source, the reference-data notice and the status in a header. Over budget it says `BUDGET_TOO_SMALL` and the minimum; card-only threads say `NOT_SHARED`; nothing is cut to fit. <!-- [2026-12-15 04:34 PM Johnny Chu - Chu Hoàng Anh] ON-05 -->
+- `/llms.txt`: an Open Library section (how to search and read Silk Threads within a budget, one line per published thread) through the filter `bizcity_open_hub_llms_sections`. Sites without a plugin that applies this filter are unchanged.
+
 ## [0.16.0] — 2026-12-15
 
 ### Added
