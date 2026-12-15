@@ -87,6 +87,16 @@ class TOL_Rest {
 		TOL_Store::maybe_install();
 		$out = call_user_func( $cb, $r );
 		if ( is_wp_error( $out ) ) return $out;
+		// [2026-12-15 04:44 PM Johnny Chu - Chu Hoàng Anh] ON-05 HOTFIX — format=md trả WP_REST_Response (chuỗi Markdown): array_merge với đối tượng ⇒ TypeError ⇒ 500 trên bizcity.vn. Cho đi thẳng, giữ ETag / cache / nosniff.
+		if ( $out instanceof WP_REST_Response ) {
+			$etag = '"' . sha1( (string) $out->get_data() ) . '"';
+			$inm  = (string) $r->get_header( 'if_none_match' );
+			$res  = '' !== $inm && in_array( $etag, array_map( 'trim', explode( ',', $inm ) ), true ) ? new WP_REST_Response( null, 304 ) : $out;
+			$res->header( 'ETag', $etag );
+			$res->header( 'Cache-Control', 'public, max-age=300' );
+			$res->header( 'X-Content-Type-Options', 'nosniff' );
+			return $res;
+		}
 		$body = array_merge( array( 'schema_version' => self::SCHEMA ), $out, array( 'meta' => array_merge( self::meta(), isset( $out['meta'] ) ? $out['meta'] : array() ) ) );
 		$etag = '"' . sha1( wp_json_encode( $body ) ) . '"';
 		$inm = (string) $r->get_header( 'if_none_match' );

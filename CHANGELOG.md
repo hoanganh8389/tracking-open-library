@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.17.1] — 2026-12-15
+
+### Fixed
+- `agent/silks/…?format=md` answered 500: the response wrapper merged the Markdown response object as an array. It now passes through with the same ETag, cache and `nosniff` headers. Regression test T24 (`tests/serve-md.php`). <!-- [2026-12-15 04:44 PM Johnny Chu - Chu Hoàng Anh] ON-05 HOTFIX -->
+
 ## [0.17.0] — 2026-12-15
 
 ### Added
