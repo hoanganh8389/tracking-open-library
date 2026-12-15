@@ -1,7 +1,7 @@
 <?php
 /**
  * [2026-12-11 06:44 PM Johnny Chu - Chu Hoàng Anh] LCL-C05 — REST CHỈ ĐỌC /wp-json/bizcity-library/v1/ (PHASE-005 · 32 §7):
- *   libraries · assets · assets/{id} · assets/{id}/versions · search · activity · metrics · agent/search · agent/assets/{id}
+ *   libraries · assets · assets/{id} · assets/{id}/versions · search · activity · metrics · agent/search · agent/assets/{id} · agent/silks · agent/silks/{owner}/{repo}/{id}
  * Mọi route GET, công khai, mỗi route một permission_callback + khuôn tham số chặt (mẫu / enum / biên số); không route ghi nào ngoài webhook.
  * Dữ liệu chỉ từ thế hệ đang dùng (tệp đã kiểm) và sổ sự kiện đã lọc replay; không đọc bình luận, không tiêu đề bài, không postmeta tự do.
  * Endpoint agent: bộ tuần tự hoá TOL_Agent::asset (11 trường allowlist, chữ làm sạch lại); KHÔNG feed, KHÔNG summary sự kiện, KHÔNG URL.
@@ -44,6 +44,11 @@ class TOL_Rest {
 		$route( '/metrics', array( __CLASS__, 'metrics' ), array( 'window' => $win, 'repo' => $repo ) );
 		$route( '/agent/search', array( __CLASS__, 'agent_search' ), array( 'q' => array_merge( $q, array( 'required' => true ) ), 'library' => $lib, 'release' => $rel, 'kind' => $kind, 'role' => $role, 'package' => $pkg, 'limit' => $lim ) );
 		$route( '/agent/assets/(?P<id>' . self::SLUG . ')', array( __CLASS__, 'agent_asset' ), array( 'library' => $lib, 'release' => $rel ) );
+		// [2026-12-15 03:31 PM Johnny Chu - Chu Hoàng Anh] ON-05 — Silk cho agent: tra theo ý định (thẻ L0 + số token từng mức), lấy một sợi theo mức và ngân sách
+		$lvl = array( 'type' => 'string', 'enum' => array( 'card', 'essence', 'core', 'context' ), 'default' => 'essence' );
+		$bud = array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 1000000 );
+		$route( '/agent/silks', array( __CLASS__, 'agent_silks' ), array( 'q' => array_merge( $q, array( 'required' => true ) ), 'limit' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 20, 'default' => 5 ) ) );
+		$route( '/agent/silks/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/(?P<id>[a-z0-9][a-z0-9.-]{0,99})', array( __CLASS__, 'agent_silk' ), array( 'level' => $lvl, 'budget' => $bud ) );
 	}
 
 	/** Đọc công khai, không cần đăng nhập (dữ liệu là bản chiếu của repo công khai). Giới hạn tần suất ở serve(). */
@@ -234,6 +239,28 @@ class TOL_Rest {
 	public static function agent_search( WP_REST_Request $r ) {
 		$o = self::run_search( $r, true );
 		return is_wp_error( $o ) ? $o : array_merge( array( 'notice' => TOL_Agent::NOTICE ), $o );
+	}
+	// [2026-12-15 03:31 PM Johnny Chu - Chu Hoàng Anh] ON-05 — đọc tệp _neuralese-*.json của thế hệ đang hoạt động; tệp sai khuôn bị bỏ cả tệp (không đọc một phần).
+	private static function neuralese() {
+		static $mem = null;
+		if ( null !== $mem ) return $mem;
+		$a = TOL_Store::active();
+		if ( ! $a ) return $mem = array();
+		$lists = array();
+		foreach ( TOL_Store::file_paths( (int) $a->id ) as $p ) if ( preg_match( TOL_Neuralese::FILE_RE, $p ) ) $lists[] = TOL_Neuralese::parse( TOL_Store::file( $p ) );
+		return $mem = TOL_Neuralese::merge( $lists );
+	}
+	public static function agent_silks( WP_REST_Request $r ) {
+		if ( ! TOL_Store::active() ) return self::no_data();
+		$data = TOL_Neuralese::search( TOL_Silk_Page::items(), self::neuralese(), (string) $r['q'], (int) $r['limit'] );
+		return array( 'notice' => TOL_Neuralese::NOTICE, 'status' => $data ? 'OK' : 'NOT_FOUND', 'data' => $data, 'meta' => array( 'next' => 'agent/silks/{owner}/{repo}/{id}?level=essence&budget=N' ) );
+	}
+	public static function agent_silk( WP_REST_Request $r ) {
+		if ( ! TOL_Store::active() ) return self::no_data();
+		$all = self::neuralese(); $ref = "{$r['owner']}/{$r['repo']}:{$r['id']}";
+		if ( ! isset( $all[ $ref ] ) ) return self::err( 'tol_unknown_silk', 'Không có phép chiếu cho sợi này (chưa công bố hoặc chưa có đồng ý).', 404 );
+		$it = $all[ $ref ]; $sel = TOL_Neuralese::select( $it, (string) $r['level'], null === $r['budget'] ? null : (int) $r['budget'] );
+		return array( 'notice' => TOL_Neuralese::NOTICE, 'data' => array_merge( TOL_Neuralese::card_row( $it ), array( 'constraints' => $it['constraints'], 'source_digest' => $it['source_digest'], 'sources_pinned_at' => $it['sources_pinned_at'], 'concepts' => $it['concepts'], 'aliases' => $it['aliases'], 'delivery' => $sel ) ) );
 	}
 	public static function agent_asset( WP_REST_Request $r ) {
 		$v = self::view( $r['library'], $r['release'] ); if ( is_wp_error( $v ) ) return $v;

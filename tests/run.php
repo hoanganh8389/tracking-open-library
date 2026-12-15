@@ -30,6 +30,7 @@ require TOL_DIR . 'includes/core/class-tol-reference.php'; // [2026-12-11 10:04 
 require TOL_DIR . 'includes/core/class-tol-impact.php'; // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — T15
 require TOL_DIR . 'includes/core/class-tol-repos.php'; // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — T16
 require TOL_DIR . 'includes/core/class-tol-silk.php'; // [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — T18
+require TOL_DIR . 'includes/core/class-tol-neuralese.php'; // [2026-12-15 03:31 PM Johnny Chu - Chu Hoàng Anh] ON-05 — T22
 require TOL_DIR . 'includes/core/class-tol-receipts.php'; // [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] — T17
 define( 'ABSPATH', '/nonexistent/' ); // chỉ để nạp lớp WP có phần thuần (gate / judge); không gọi hàm WP
 require TOL_DIR . 'includes/wp/class-tol-webhook.php';
@@ -737,5 +738,35 @@ if ( '1' !== TOL_Silk::reuse_total( $got, 'en' ) ) $bad[] = 'một lượt, hai 
 if ( false === strpos( TOL_Silk::render_asset( $got[0], 'vi' ), 'không chạy lại test' ) ) $bad[] = 'phải nói rõ thư viện không chạy lại test';
 if ( 'Unknown' !== TOL_Silk::reuse_total( $good, 'en' ) ) $bad[] = 'chưa có lượt nào phải là Unknown, không phải 0';
 $out( 'T21 dùng lại có phiếu test: khuôn đóng (vector Node), không đếm trùng, không ghi 0', $bad );
+
+// T22 [2026-12-15 03:31 PM Johnny Chu - Chu Hoàng Anh] ON-05 — Open Neuralese: cùng vector với Node (kiểm khuôn + chọn mức), tệp thật đọc đủ, thẻ-only không lộ quy tắc, tra dùng lại TOL_Silk::search
+$bad = array(); $N = json_decode( (string) file_get_contents( $P . 'schema/open-neuralese/library.vectors.json' ), true );
+$set = function ( &$o, $path, $val ) { $k = explode( '.', $path ); $x = &$o; foreach ( array_slice( $k, 0, -1 ) as $s ) $x = &$x[ $s ]; $x[ end( $k ) ] = $val; };
+foreach ( $N['cases'] as $c ) { $d = $N['base']; foreach ( $c['patch'] as $p ) $set( $d, $p[0], $p[1] ); if ( ( null !== TOL_Neuralese::parse( json_encode( $d ) ) ) !== $c['valid'] ) $bad[] = "vector kiểm: {$c['name']}"; }
+$base = TOL_Neuralese::parse( json_encode( $N['base'] ) );
+if ( ! $base ) $bad[] = 'base phải đọc được';
+else foreach ( $N['select'] as $s ) {
+	$r = TOL_Neuralese::select( $base[ $s['item'] ], $s['level'], $s['budget'] ); $e = $s['expect'];
+	$is = null === $r['payload'] ? null : ( $r['payload'] === $base[ $s['item'] ]['card'] ? 'card' : 'essence' );
+	if ( $r['status'] !== $e['status'] || $r['level'] !== $e['level'] || $r['completeness'] !== $e['completeness'] || $r['minimum_required_budget'] !== $e['minimum_required_budget'] || $r['fetch'] !== $e['fetch'] || $is !== $e['payload_is'] ) $bad[] = "vector chọn mức: {$s['name']}";
+}
+foreach ( array( null, '', '{', '[]', '{"schema_version":"open_neuralese_library@2","source_sha":"","repo":"","items":[]}' ) as $j ) if ( null !== TOL_Neuralese::parse( $j ) ) $bad[] = 'tệp rỗng / khuôn khác ⇒ null';
+$lists = array(); foreach ( glob( $P . 'library/_silk/_neuralese-*.json' ) as $f ) {
+	$r = TOL_Neuralese::parse( (string) file_get_contents( $f ) ); if ( null === $r ) $bad[] = 'tệp thật sai khuôn: ' . basename( $f ); else $lists[] = $r;
+	$rel = 'library/_silk/' . basename( $f ); if ( ! preg_match( TOL_Neuralese::FILE_RE, $rel ) || preg_match( TOL_Silk::FILE_RE, $rel ) || preg_match( TOL_Silk::PEOPLE_RE, $rel ) ) $bad[] = 'tên tệp: plugin cũ phải bỏ qua, plugin mới phải nhận';
+}
+$by = TOL_Neuralese::merge( $lists ); if ( ! $by ) $bad[] = 'chưa có phép chiếu thật';
+if ( $by && isset( $real ) && $real ) {
+	$hit = TOL_Neuralese::search( $real, $by, 'FEFO', 5 ); if ( ! $hit || 'inventory.fefo-picking' !== $hit[0]['id'] || isset( $hit[0]['essence'] ) ) $bad[] = 'tra FEFO ⇒ thẻ, không kèm L1';
+	if ( TOL_Neuralese::search( $real, $by, 'khong-co-tu-nay', 5 ) ) $bad[] = 'không khớp ⇒ rỗng';
+	$p = isset( $by['hoanganh8389/open-ketoan:pricing.fixed-selling-price'] ) ? $by['hoanganh8389/open-ketoan:pricing.fixed-selling-price'] : null;
+	if ( ! $p ) $bad[] = 'thiếu ca vàng giá bán cố định';
+	else {
+		$r = TOL_Neuralese::select( $p, 'essence', null ); foreach ( array( 'R01', 'R02', 'R06', 'R10', 'Q8', 'Mâu thuẫn chưa giải' ) as $need ) if ( false === strpos( (string) $r['payload'], $need ) ) $bad[] = "ca vàng thiếu $need";
+		$t = TOL_Neuralese::select( $p, 'essence', $p['tokens']['essence'] - 1 ); if ( 'BUDGET_TOO_SMALL' !== $t['status'] || false !== strpos( (string) $t['payload'], 'R02' ) ) $bad[] = 'ca vàng: thiếu ngân sách phải báo, không cắt';
+		if ( 'proposed' !== $p['trust']['spec'] || 'source-repo' !== $p['trust']['declared_by'] || 8 !== count( $p['trust']['open_decisions'] ) ) $bad[] = 'ca vàng: trạng thái chép nguyên';
+	}
+}
+$out( 'T22 Open Neuralese: khuôn đóng + chọn mức (vector Node), thiếu ngân sách không cắt, plugin cũ bỏ qua tệp', $bad );
 
 exit( $fail ? 1 : 0 );
