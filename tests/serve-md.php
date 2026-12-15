@@ -31,7 +31,7 @@ try {
 	// [2026-12-15 08:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-10 — serve_md nhận cả route silk lẫn route framework, bỏ qua route khác
 	$rq = function ( $route, $fmt ) { return new class( $route, $fmt ) extends WP_REST_Request { private $ro; private $fm; public function __construct( $ro, $fm ) { $this->ro = $ro; $this->fm = $fm; } public function get_route() { return $this->ro; } public function get_param( $k ) { return 'format' === $k ? $this->fm : null; } }; };
 	$ns = '/' . TOL_Rest::NS;
-	foreach ( array( '/agent/silks/o/r/x' => true, '/agent/frameworks/o/r/r@1.0.0' => true, '/agent/assets/x' => false, '/agent/frameworks' => false ) as $path => $want ) {
+	foreach ( array( '/agent/silks/o/r/x' => true, '/agent/frameworks/o/r/r@1.0.0' => true, '/agent/contracts/o/r/spine/app-lock' => true, '/agent/contracts' => false, '/agent/assets/x' => false, '/agent/frameworks' => false ) as $path => $want ) {
 		ob_start(); $served = TOL_Rest::serve_md( false, new WP_REST_Response( "# md\n", 200 ), $rq( $ns . $path, 'md' ) ); $out = ob_get_clean();
 		if ( $want !== $served || ( $want && "# md\n" !== $out ) ) $bad[] = "serve_md $path: mong " . ( $want ? 'văn bản thuần' : 'bỏ qua' );
 	}

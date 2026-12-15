@@ -13,7 +13,7 @@ Việc lâu dài là phục vụ đủ bảy loại tài sản của [Open Neura
 | --- | --- |
 | Business Silk | đã có |
 | Function | đã có |
-| Contract | một phần |
+| Contract | đã có cho schema JSON ở commit ghim — `agent/contracts`; đọc `open_neuralese_contracts@1` (bizcity-platform, open-silk) |
 | Framework | đã có cho bản phát hành ổn định của repo lõi — `agent/frameworks`; đọc `open_neuralese_frameworks@1`, có dữ liệu khi thư viện công bố |
 | Workflow | một phần — đọc `open_neuralese_library@2`, phục vụ `agent/silks/…?view=workflow`; có dữ liệu khi thư viện công bố `@2` |
 | Evidence | kế hoạch (phép chiếu đã có ở bizcity-platform, plugin chưa phục vụ) |
