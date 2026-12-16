@@ -231,17 +231,49 @@ class TOL_Silk {
 		return null;
 	}
 
-	/** Mọi từ của câu tìm phải có trong id, tiêu đề, ý định hoặc từ khoá. */
+	/**
+	 * Tra theo ý định — cùng luật với `find` của bizcity-platform (tools/silk.mjs), để agent tra trên bizcity.vn ra đúng như tra tại chỗ:
+	 * bỏ dấu (đ → d), tách từ theo chữ số / chữ cái, bỏ từ 1 ký tự; từ khớp id / tiêu đề / từ khoá được 2 điểm, khớp ý định được 1;
+	 * giữ sợi khớp ít nhất một nửa số từ; xếp theo điểm, cùng điểm giữ thứ tự cũ.
+	 * // [2026-12-16 03:15 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-C10 — trước đây đòi đủ mọi từ, so nguyên dấu: tra không dấu ("chon lo het han truoc") ra rỗng trên bizcity.vn dù Node tra được
+	 */
 	public static function search( $items, $q ) {
-		$low = function ( $s ) { return function_exists( 'mb_strtolower' ) ? mb_strtolower( $s, 'UTF-8' ) : strtolower( $s ); };
-		$words = preg_split( '/\s+/u', trim( $low( $q ) ), -1, PREG_SPLIT_NO_EMPTY );
+		$words = array_values( array_unique( array_filter( self::tokens( $q ), function ( $w ) { return strlen( $w ) > 1; } ) ) );
 		if ( ! $words ) return $items;
-		return array_values( array_filter( $items, function ( $it ) use ( $words, $low ) {
-			$hay = $low( implode( ' ', array_merge( array( $it['id'], $it['title'], $it['intent'] ), $it['keywords'] ) ) );
-			foreach ( $words as $w ) if ( false === strpos( $hay, $w ) ) return false;
-			return true;
-		} ) );
+		$hits = array();
+		foreach ( array_values( $items ) as $i => $it ) {
+			$strong = array_flip( self::tokens( implode( ' ', array_merge( array( $it['id'], $it['title'] ), (array) $it['keywords'] ) ) ) );
+			$weak   = array_flip( self::tokens( $it['intent'] ) );
+			$hit = 0; $score = 0;
+			foreach ( $words as $w ) { if ( isset( $strong[ $w ] ) ) { $hit++; $score += 2; } elseif ( isset( $weak[ $w ] ) ) { $hit++; $score += 1; } }
+			if ( $hit && $hit * 2 >= count( $words ) ) $hits[] = array( $score, $i, $it );
+		}
+		usort( $hits, function ( $a, $b ) { return $b[0] <=> $a[0] ?: $a[1] <=> $b[1]; } );
+		return array_map( function ( $h ) { return $h[2]; }, $hits );
 	}
+
+	/** Bỏ dấu tiếng Việt (và dấu kết hợp khác nếu có intl), chữ thường, tách theo ký tự không phải a-z0-9. */
+	public static function fold( $s ) {
+		$s = (string) $s;
+		if ( class_exists( 'Normalizer' ) ) { $n = Normalizer::normalize( $s, Normalizer::FORM_D ); if ( false !== $n ) $s = preg_replace( '/[\x{0300}-\x{036f}]/u', '', $n ); }
+		$s = strtr( $s, self::VI_FOLD );
+		return function_exists( 'mb_strtolower' ) ? mb_strtolower( $s, 'UTF-8' ) : strtolower( $s );
+	}
+	private static function tokens( $s ) { return preg_split( '/[^a-z0-9]+/', self::fold( $s ), -1, PREG_SPLIT_NO_EMPTY ); }
+	const VI_FOLD = array(
+		'à' => 'a', 'á' => 'a', 'ả' => 'a', 'ã' => 'a', 'ạ' => 'a', 'ă' => 'a', 'ằ' => 'a', 'ắ' => 'a', 'ẳ' => 'a', 'ẵ' => 'a', 'ặ' => 'a', 'â' => 'a', 'ầ' => 'a', 'ấ' => 'a', 'ẩ' => 'a', 'ẫ' => 'a', 'ậ' => 'a',
+		'è' => 'e', 'é' => 'e', 'ẻ' => 'e', 'ẽ' => 'e', 'ẹ' => 'e', 'ê' => 'e', 'ề' => 'e', 'ế' => 'e', 'ể' => 'e', 'ễ' => 'e', 'ệ' => 'e',
+		'ì' => 'i', 'í' => 'i', 'ỉ' => 'i', 'ĩ' => 'i', 'ị' => 'i',
+		'ò' => 'o', 'ó' => 'o', 'ỏ' => 'o', 'õ' => 'o', 'ọ' => 'o', 'ô' => 'o', 'ồ' => 'o', 'ố' => 'o', 'ổ' => 'o', 'ỗ' => 'o', 'ộ' => 'o', 'ơ' => 'o', 'ờ' => 'o', 'ớ' => 'o', 'ở' => 'o', 'ỡ' => 'o', 'ợ' => 'o',
+		'ù' => 'u', 'ú' => 'u', 'ủ' => 'u', 'ũ' => 'u', 'ụ' => 'u', 'ư' => 'u', 'ừ' => 'u', 'ứ' => 'u', 'ử' => 'u', 'ữ' => 'u', 'ự' => 'u',
+		'ỳ' => 'y', 'ý' => 'y', 'ỷ' => 'y', 'ỹ' => 'y', 'ỵ' => 'y', 'đ' => 'd',
+		'À' => 'a', 'Á' => 'a', 'Ả' => 'a', 'Ã' => 'a', 'Ạ' => 'a', 'Ă' => 'a', 'Ằ' => 'a', 'Ắ' => 'a', 'Ẳ' => 'a', 'Ẵ' => 'a', 'Ặ' => 'a', 'Â' => 'a', 'Ầ' => 'a', 'Ấ' => 'a', 'Ẩ' => 'a', 'Ẫ' => 'a', 'Ậ' => 'a',
+		'È' => 'e', 'É' => 'e', 'Ẻ' => 'e', 'Ẽ' => 'e', 'Ẹ' => 'e', 'Ê' => 'e', 'Ề' => 'e', 'Ế' => 'e', 'Ể' => 'e', 'Ễ' => 'e', 'Ệ' => 'e',
+		'Ì' => 'i', 'Í' => 'i', 'Ỉ' => 'i', 'Ĩ' => 'i', 'Ị' => 'i',
+		'Ò' => 'o', 'Ó' => 'o', 'Ỏ' => 'o', 'Õ' => 'o', 'Ọ' => 'o', 'Ô' => 'o', 'Ồ' => 'o', 'Ố' => 'o', 'Ổ' => 'o', 'Ỗ' => 'o', 'Ộ' => 'o', 'Ơ' => 'o', 'Ờ' => 'o', 'Ớ' => 'o', 'Ở' => 'o', 'Ỡ' => 'o', 'Ợ' => 'o',
+		'Ù' => 'u', 'Ú' => 'u', 'Ủ' => 'u', 'Ũ' => 'u', 'Ụ' => 'u', 'Ư' => 'u', 'Ừ' => 'u', 'Ứ' => 'u', 'Ử' => 'u', 'Ữ' => 'u', 'Ự' => 'u',
+		'Ỳ' => 'y', 'Ý' => 'y', 'Ỷ' => 'y', 'Ỹ' => 'y', 'Ỵ' => 'y', 'Đ' => 'd',
+	);
 
 	// ── dựng HTML (thuần, mọi chữ đi qua $e) ────────────────────────────────────
 	public static function e( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' ); }
