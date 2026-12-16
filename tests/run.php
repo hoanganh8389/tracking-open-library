@@ -683,11 +683,24 @@ if ( $real ) {
 	$url = function ( $x ) { return '/s/' . $x['id']; };
 	$list = TOL_Silk::render_list( $real, 'en', '', '/a', $url ); foreach ( $real as $it ) if ( false === strpos( $list, '/s/' . $it['id'] ) ) $bad[] = "danh sách thiếu {$it['id']}";
 	$f = TOL_Silk::search( $real, 'FEFO' ); if ( ! $f || 'inventory.fefo-picking' !== $f[0]['id'] ) $bad[] = 'tìm FEFO';
-	if ( TOL_Silk::search( $real, 'khong-co-tu-nay' ) ) $bad[] = 'không khớp ⇒ rỗng';
+	if ( TOL_Silk::search( $real, 'zzqxw-vvbkt' ) ) $bad[] = 'không khớp ⇒ rỗng';
+	// [2026-12-16 03:15 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-C10 — cùng bộ câu có nhãn với Node (schema/silk-library/silk-queries.vectors.json), cùng ngưỡng: tra không dấu / tiếng Anh trên bizcity.vn phải ra như tra tại chỗ
+	$qv = json_decode( (string) @file_get_contents( $P . 'schema/silk-library/silk-queries.vectors.json' ), true );
+	if ( ! is_array( $qv ) || empty( $qv['cases'] ) ) $bad[] = 'thiếu bộ câu silk-queries của bizcity-platform';
+	else {
+		$by = array( 'exact' => array( 0, 0 ), 'ambiguous' => array( 0, 0 ), 'none' => array( 0, 0 ) ); $miss = array();
+		foreach ( $qv['cases'] as $c ) {
+			$got = array_map( function ( $x ) { return $x['id']; }, array_slice( TOL_Silk::search( $real, $c['q'] ), 0, isset( $qv['limit'] ) ? (int) $qv['limit'] : 3 ) );
+			$ok = 'none' === $c['kind'] ? ! $got : ( 'exact' === $c['kind'] ? ( $got && $got[0] === $c['want'][0] ) : ! array_diff( $c['want'], $got ) );
+			$by[ $c['kind'] ][1]++; if ( $ok ) $by[ $c['kind'] ][0]++; else $miss[] = $c['q'];
+		}
+		foreach ( $by as $k => $n ) if ( $n[1] && $n[0] / $n[1] < ( isset( $qv['thresholds'][ $k ] ) ? $qv['thresholds'][ $k ] : 1 ) ) $bad[] = "bộ câu $k: {$n[0]}/{$n[1]} dưới ngưỡng (" . implode( ' · ', $miss ) . ')';
+		if ( 'inventory.fefo-picking' !== ( TOL_Silk::search( $real, 'chon lo het han truoc' )[0]['id'] ?? '' ) ) $bad[] = 'tra không dấu "chon lo het han truoc" phải ra FEFO';
+	}
 }
 foreach ( TOL_Silk::TEXT as $k => $x ) if ( empty( $x['en'] ) || empty( $x['vi'] ) ) $bad[] = "chữ giao diện thiếu en / vi: $k";
 foreach ( array( 'silk', 'silks' ) as $l ) if ( TOL_Reference::valid_lib( $l ) ) $bad[] = "tên thư viện cấm: $l";
-$out( 'T18 sợi nghiệp vụ: khuôn đóng (vector Node), chữ được thoát, chỉ thẻ khi chưa đồng ý nội dung', $bad );
+$out( 'T18 sợi nghiệp vụ: khuôn đóng (vector Node), chữ được thoát, chỉ thẻ khi chưa đồng ý nội dung, tra cùng bộ câu với Node', $bad );
 
 // T19 [2026-12-14 05:03 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — người được ghi công và portfolio: cùng vector với Node, chỉ sợi đang công bố, không điểm không hạng
 $bad = array();
@@ -758,7 +771,7 @@ $lists = array(); foreach ( glob( $P . 'library/_silk/_neuralese-*.json' ) as $f
 $by = TOL_Neuralese::merge( $lists ); if ( ! $by ) $bad[] = 'chưa có phép chiếu thật';
 if ( $by && isset( $real ) && $real ) {
 	$hit = TOL_Neuralese::search( $real, $by, 'FEFO', 5 ); if ( ! $hit || 'inventory.fefo-picking' !== $hit[0]['id'] || isset( $hit[0]['essence'] ) ) $bad[] = 'tra FEFO ⇒ thẻ, không kèm L1';
-	if ( TOL_Neuralese::search( $real, $by, 'khong-co-tu-nay', 5 ) ) $bad[] = 'không khớp ⇒ rỗng';
+	if ( TOL_Neuralese::search( $real, $by, 'zzqxw-vvbkt', 5 ) ) $bad[] = 'không khớp ⇒ rỗng';
 	$p = isset( $by['hoanganh8389/open-ketoan:pricing.fixed-selling-price'] ) ? $by['hoanganh8389/open-ketoan:pricing.fixed-selling-price'] : null;
 	if ( ! $p ) $bad[] = 'thiếu ca vàng giá bán cố định';
 	else {

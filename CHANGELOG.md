@@ -5,6 +5,11 @@
 ### Docs
 - <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS --> README positions Open Library as the AI Knowledge & Capability Library (owner direction 2026-12-15): role, what it serves today, the seven Open Neuralese asset types with status, consent and source authority. Value block regenerated. No code change.
 
+## [0.21.1] — 2026-12-16
+
+### Fixed
+- <!-- [2026-12-16 03:19 PM Johnny Chu - Chu Hoàng Anh] MAT-14 ON-C10 --> Silk search on the site (`agent/silks?q=`, the Silk list filter) now follows the same rule as `find` in bizcity-platform: Vietnamese diacritics folded (đ → d), whole-word match, a Silk is kept when it matches at least half the words, id / title / keywords score above intent. Before, every word had to appear with its exact diacritics, so an agent typing without accents ("chon lo het han truoc") got NOT_FOUND although the local tool found the Silk. T18 now runs the labelled query set `schema/silk-library/silk-queries.vectors.json` with the same thresholds as Node.
+
 ## [0.21.0] — 2026-12-15
 
 ### Added
