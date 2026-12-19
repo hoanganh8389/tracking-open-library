@@ -55,6 +55,8 @@ GitHub is the source of truth and [bizcity-platform](https://github.com/hoanganh
 <!-- opensilk:campaign:end -->
 
 <!-- opensilk:value:start -->
+> **AI has intelligence. Silks give it experience.**
+>
 > **Agent Less. Build More.** Why pay AI to solve the same problem twice?
 >
 > - **Less Rebuilding:** reuse the OpenSilk foundation.
@@ -65,7 +67,7 @@ GitHub is the source of truth and [bizcity-platform](https://github.com/hoanganh
 >
 > [Try AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [See the benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
 >
-> **OpenSilk — The open-source Neuralese framework for AI-built, accounting-connected business software.** Open Neuralese, our open semantic standard for helping AI agents find and reuse business knowledge and capabilities, is a draft today. Correct books. Your own data.
+> **OpenSilk — The open-source Neuralese framework for accumulating real-world business expertise for AI-built, accounting-connected software.** Open Neuralese, our open semantic standard for helping AI agents find and reuse business knowledge and capabilities, is a draft today. Correct books. Your own data.
 <!-- opensilk:value:end -->
 
 ## How it works
