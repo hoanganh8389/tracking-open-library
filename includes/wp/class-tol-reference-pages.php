@@ -1,5 +1,6 @@
 <?php
 /**
+ * [2026-12-22 01:52 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA — tên hiển thị Open BA (tên cũ Open Library), chủ chốt 2026-12-22; slug, REST, shortcode, bảng, khoá giữ nguyên.
  * [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — trang tra cứu kiểu Reference (PHASE-005 · 32 B.2 LCL-REF, chủ duyệt đường dẫn 2026-12-11):
  *   <gốc>/                         trang chủ tra cứu (gốc = trang đã đăng có [bizcity_open_library], hoặc BOL_LIBRARY_PATH)
  *   <gốc>/<thư viện>/              trang thư viện
@@ -166,7 +167,7 @@ class TOL_Reference_Pages {
 		$c = self::current(); if ( ! $c ) return '';
 		if ( '' !== $c['name'] ) return $c['name'] . ( 'function' === $c['kind'] ? '()' : '' ) . ' — ' . TOL_Reference::KINDS[ $c['kind'] ][1] . ' ' . $c['lib'];
 		if ( '' !== $c['kind'] ) return TOL_Reference::KINDS[ $c['kind'] ][0] . ' — ' . $c['lib'];
-		return $c['lib'] . ' — Open Library';
+		return $c['lib'] . ' — Open BA';
 	}
 	public static function title_filter( $t, $id = 0 ) {
 		if ( ! $id || (int) $id !== self::page_id() || is_admin() ) return $t;
@@ -181,7 +182,7 @@ class TOL_Reference_Pages {
 
 	// ── dựng ────────────────────────────────────────────────────────────────────────────────────
 	private static function crumbs( $items ) {
-		$h = array( '<a href="' . esc_url( self::base_url() ) . '">Open Library</a>' );
+		$h = array( '<a href="' . esc_url( self::base_url() ) . '">Open BA</a>' );
 		foreach ( $items as $x ) $h[] = isset( $x[1] ) ? '<a href="' . esc_url( $x[1] ) . '">' . esc_html( $x[0] ) . '</a>' : '<span>' . esc_html( $x[0] ) . '</span>';
 		return '<nav class="bol-crumbs" aria-label="Đường dẫn">' . implode( ' › ', $h ) . '</nav>';
 	}

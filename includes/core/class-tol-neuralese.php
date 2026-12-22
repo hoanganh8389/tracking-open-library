@@ -1,5 +1,6 @@
 <?php
 /**
+ * [2026-12-22 01:52 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA — tên hiển thị Open BA (tên cũ Open Library), chủ chốt 2026-12-22; slug, REST, shortcode, bảng, khoá giữ nguyên.
  * Open Neuralese trong Open Library — đọc phép chiếu ĐÃ TÍNH SẴN (library/_silk/_neuralese-<repo>.json) và chọn mức theo ngân sách.
  * Không chiếu lại: bộ chiếu duy nhất là bizcity-platform tools/lib/silk-neuralese.mjs#projectSilk (ADR-0007).
  * Cùng luật và cùng vector với #checkLibrary và #selectLevel (schema/open-neuralese/library.vectors.json). Thuần PHP, không cần WordPress.
@@ -134,7 +135,7 @@ final class TOL_Neuralese {
 	/** Mục llms.txt: các bản phát hành lõi đã công bố (mới nhất trước). */
 	public static function llms_framework_lines( $fw, $base, $limit = 10 ) {
 		if ( ! $fw ) return array();
-		$out = array( '## Open Library — bản phát hành lõi (framework) cho AI Agent', '', '> ' . self::NOTICE, '', '- Danh sách: ' . $base . 'agent/frameworks', '- Đọc một bản: ' . $base . 'agent/frameworks/<owner>/<repo>/<repo>@<phiên bản>?level=card|essence|context&budget=<token>&format=md', '' );
+		$out = array( '## Open BA — bản phát hành lõi (framework) cho AI Agent', '', '> ' . self::NOTICE, '', '- Danh sách: ' . $base . 'agent/frameworks', '- Đọc một bản: ' . $base . 'agent/frameworks/<owner>/<repo>/<repo>@<phiên bản>?level=card|essence|context&budget=<token>&format=md', '' );
 		foreach ( array_slice( array_values( $fw ), 0, (int) $limit ) as $it ) $out[] = '- [' . $it['ref'] . '](' . $base . 'agent/frameworks/' . $it['owner'] . '/' . $it['repo'] . '/' . $it['id'] . '?level=card&format=md): bản ổn định ' . $it['version'] . ', ghim commit ' . substr( $it['source_commit'], 0, 7 );
 		$out[] = '';
 		return $out;
@@ -191,7 +192,7 @@ final class TOL_Neuralese {
 	public static function llms_asset_lines( $kind, $xs, $base, $limit = 10 ) {
 		if ( ! $xs || ! isset( self::ASSET_KINDS[ $kind ] ) ) return array();
 		$K = self::ASSET_KINDS[ $kind ]; $r = 'agent/' . $K['route'];
-		$out = array( '## Open Library — ' . $K['label'] . ' cho AI Agent', '', '> ' . self::NOTICE, '', '- Danh sách (' . count( $xs ) . ' mục): ' . $base . $r, '- Đọc một mục: ' . $base . $r . '/<owner>/<repo>/<mã>?level=card|essence|context&budget=<token>&format=md', '' );
+		$out = array( '## Open BA — ' . $K['label'] . ' cho AI Agent', '', '> ' . self::NOTICE, '', '- Danh sách (' . count( $xs ) . ' mục): ' . $base . $r, '- Đọc một mục: ' . $base . $r . '/<owner>/<repo>/<mã>?level=card|essence|context&budget=<token>&format=md', '' );
 		foreach ( array_slice( array_values( $xs ), 0, (int) $limit ) as $it ) $out[] = '- [' . $it['ref'] . '](' . $base . $r . '/' . $it['owner'] . '/' . $it['repo'] . '/' . $it['id'] . '?level=card&format=md): ghim commit ' . substr( $it['source_sha'], 0, 7 );
 		$out[] = '';
 		return $out;
@@ -200,7 +201,7 @@ final class TOL_Neuralese {
 	/** Mục llms.txt: hợp đồng đã công bố (ref tăng dần). */
 	public static function llms_contract_lines( $ct, $base, $limit = 10 ) {
 		if ( ! $ct ) return array();
-		$out = array( '## Open Library — hợp đồng dữ liệu (schema JSON) cho AI Agent', '', '> ' . self::NOTICE, '', '- Danh sách (' . count( $ct ) . ' hợp đồng): ' . $base . 'agent/contracts', '- Đọc một hợp đồng: ' . $base . 'agent/contracts/<owner>/<repo>/<mã>?level=card|essence|context&budget=<token>&format=md', '' );
+		$out = array( '## Open BA — hợp đồng dữ liệu (schema JSON) cho AI Agent', '', '> ' . self::NOTICE, '', '- Danh sách (' . count( $ct ) . ' hợp đồng): ' . $base . 'agent/contracts', '- Đọc một hợp đồng: ' . $base . 'agent/contracts/<owner>/<repo>/<mã>?level=card|essence|context&budget=<token>&format=md', '' );
 		foreach ( array_slice( array_values( $ct ), 0, (int) $limit ) as $it ) $out[] = '- [' . $it['ref'] . '](' . $base . 'agent/contracts/' . $it['owner'] . '/' . $it['repo'] . '/' . $it['id'] . '?level=card&format=md): ghim commit ' . substr( $it['source_sha'], 0, 7 );
 		$out[] = '';
 		return $out;
@@ -310,7 +311,7 @@ final class TOL_Neuralese {
 	public static function llms_lines( $all, $base, $limit = 30 ) {
 		if ( ! $all ) return array();
 		$out = array(
-			'## Open Library — quy tắc nghiệp vụ (Silk Thread) cho AI Agent', '',
+			'## Open BA — quy tắc nghiệp vụ (Silk Thread) cho AI Agent', '',
 			'> ' . self::NOTICE, '',
 			'- Tra theo ý định: ' . $base . 'agent/silks?q=<ý định>',
 			'- Đọc một sợi: ' . $base . 'agent/silks/<owner>/<repo>/<id>?level=card|essence|context&budget=<token>&format=md',

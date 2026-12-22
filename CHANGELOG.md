@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.21.2] — 2026-12-22
+
+### Changed
+- <!-- [2026-12-22 01:52 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA --> Display name **Open BA** (Open Business Analysis), formerly Open Library (owner 2026-12-22; repository hoanganh8389/open-ba). Page titles, breadcrumbs, Markdown headings for agents, the admin screen label and the CPT label say Open BA. **Unchanged:** plugin slug and folder, `/open-library/…` and `/tracking-open-library/…` paths, REST `/wp-json/bizcity-library/v1`, shortcode `[bizcity_open_library]`, `bol_*` tables, options, webhook HMAC, trusted keys, sync source (bizcity-platform). Moving the signed publisher to open-ba is a later release (bizcity-platform ADR-0008, open-ba docs/CUTOVER.md C4).
+
 ### Docs
 - <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS --> README positions Open Library as the AI Knowledge & Capability Library (owner direction 2026-12-15): role, what it serves today, the seven Open Neuralese asset types with status, consent and source authority. Value block regenerated. No code change.
 

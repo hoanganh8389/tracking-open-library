@@ -1,5 +1,6 @@
 <?php
 /**
+ * [2026-12-22 01:52 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA — tên hiển thị Open BA (tên cũ Open Library), chủ chốt 2026-12-22; slug, REST, shortcode, bảng, khoá giữ nguyên.
  * [2026-12-11 05:19 PM Johnny Chu - Chu Hoàng Anh] LCL-C03 — màn trạng thái (Công cụ → Tracking Open Library): chỉ xem + hai nút có nonce và quyền manage_options.
  * Không có ô sửa cấu hình / khoá / bí mật (chỉ ở wp-config.php). Không hiện thân webhook.
  */
@@ -8,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 class TOL_Admin {
 	public static function register() {
 		add_action( 'admin_menu', function () {
-			add_management_page( 'Tracking Open Library', 'Tracking Open Library', 'manage_options', 'tracking-open-library', array( __CLASS__, 'page' ) );
+			add_management_page( 'Tracking Open BA', 'Tracking Open BA', 'manage_options', 'tracking-open-library', array( __CLASS__, 'page' ) );
 		} );
 		add_action( 'admin_post_tol_sync', array( __CLASS__, 'act_sync' ) );
 		add_action( 'admin_post_tol_worker', array( __CLASS__, 'act_worker' ) );
@@ -49,7 +50,7 @@ class TOL_Admin {
 		TOL_Store::maybe_install();
 		$a = TOL_Store::active(); $last = get_option( 'tol_last_sync' ); $proj = get_option( 'tol_projection' );
 		$notice = get_transient( 'tol_notice_' . get_current_user_id() );
-		echo '<div class="wrap"><h1>Tracking Open Library</h1>';
+		echo '<div class="wrap"><h1>Tracking Open BA</h1>';
 		if ( $notice ) { delete_transient( 'tol_notice_' . get_current_user_id() ); echo '<div class="notice notice-info"><p>' . esc_html( $notice ) . '</p></div>'; }
 		echo '<table class="widefat striped" style="max-width:900px"><tbody>';
 		$row = function ( $k, $v ) { echo '<tr><th style="width:240px">' . esc_html( $k ) . '</th><td>' . $v . '</td></tr>'; };

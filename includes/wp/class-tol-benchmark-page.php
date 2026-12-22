@@ -1,5 +1,6 @@
 <?php
 /**
+ * [2026-12-22 01:52 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA — tên hiển thị Open BA (tên cũ Open Library), chủ chốt 2026-12-22; slug, REST, shortcode, bảng, khoá giữ nguyên.
  * [2026-12-13 12:46 AM Johnny Chu - Chu Hoàng Anh] LCL — trang số đo: <gốc>/benchmark/ (en), <gốc>/vi/benchmark/. Chỉ số đo đã ghi trong thế hệ đã kiểm: tra cứu (ba bộ câu, KỂ CẢ bộ khó nhất), kiểm chứng, SilkBench.
  * SilkBench: token / chi phí chỉ hiện khi nhánh có đủ lượt đạt; chưa đủ thì nói chưa đủ.
  */
@@ -53,14 +54,14 @@ class TOL_Benchmark_Page {
 	}
 	public static function lang() { $l = did_action( 'parse_query' ) ? get_query_var( self::QV ) : ''; return in_array( $l, array( 'en', 'vi' ), true ) ? $l : ''; }
 	public static function url( $lang ) { return TOL_Reference_Pages::base_url() . ( 'vi' === $lang ? 'vi/' : '' ) . 'benchmark/'; }
-	public static function title() { return self::T['title'][ 'vi' === self::lang() ? 'vi' : 'en' ] . ' — Open Library'; }
+	public static function title() { return self::T['title'][ 'vi' === self::lang() ? 'vi' : 'en' ] . ' — Open BA'; }
 
 	private static function json( $path ) { $b = TOL_Store::file( $path ); $d = null === $b ? null : json_decode( $b, true ); return is_array( $d ) ? $d : array(); }
 	private static function pct( $v ) { return is_int( $v ) || is_float( $v ) ? esc_html( str_replace( '.0', '', number_format( (float) $v, 1 ) ) . '%' ) : '—'; }
 
 	public static function render() {
 		$l = self::lang(); $o = 'vi' === $l ? 'en' : 'vi';
-		$h = TOL_Community::css() . '<div class="bol bol-ref" lang="' . esc_attr( $l ) . '"><nav class="bol-crumbs" aria-label="Breadcrumb"><a href="' . esc_url( TOL_Reference_Pages::base_url() ) . '">Open Library</a> › <span>' . self::t( 'title', $l ) . '</span>'
+		$h = TOL_Community::css() . '<div class="bol bol-ref" lang="' . esc_attr( $l ) . '"><nav class="bol-crumbs" aria-label="Breadcrumb"><a href="' . esc_url( TOL_Reference_Pages::base_url() ) . '">Open BA</a> › <span>' . self::t( 'title', $l ) . '</span>'
 			. ' · <a href="' . esc_url( self::url( $o ) ) . '" hreflang="' . esc_attr( $o ) . '" lang="' . esc_attr( $o ) . '">' . self::t( 'other', $l ) . '</a></nav><p class="bol-lead">' . self::t( 'lead', $l ) . '</p>';
 		$r = self::json( 'library/_agent/eval/report.json' );
 		$h .= '<h2>' . self::t( 'search', $l ) . '</h2>';

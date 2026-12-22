@@ -2,10 +2,10 @@
 
 **English** · [Tiếng Việt](README.vi.md)
 
-WordPress plugin that adds community tracking to the [Bizcity Open Library](https://bizcity.vn/open-library/). It receives GitHub webhooks, never writes back, verifies every snapshot it syncs and shows the result as rebuildable pages.
+WordPress plugin that serves [Open BA](https://github.com/hoanganh8389/open-ba) (Open Business Analysis, formerly Bizcity Open Library) on [bizcity.vn/open-library/](https://bizcity.vn/open-library/) and adds community tracking. <!-- [2026-12-22 01:52 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA — owner 2026-12-22: Open Library renamed Open BA; plugin slug, paths, REST, shortcode, tables and keys unchanged --> It receives GitHub webhooks, never writes back, verifies every snapshot it syncs and shows the result as rebuildable pages.
 
 <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS — owner direction 2026-12-15: Open Library is the AI Knowledge & Capability Library; text from opensilk-growth brand/messaging.json › openLibrary / openNeuralese -->
-**Open Library is the AI Knowledge & Capability Library of OpenSilk.** Where agents discover, understand, reuse, verify and evolve existing knowledge and capabilities through Open Neuralese. Every asset keeps its identity, provenance, version, source, trust status and relationships; the source repository stays the authority and sharing needs the contributor's consent. Today: public functions and contract symbols of OpenSilk releases, and Business Silks shared with consent.
+**Open BA is the open-source business analysis library of OpenSilk.** Where developers and agents look up business logic that is already solved (intents, workflows, rules, exceptions, controls) and the Business Silks, Trust Silks, functions and contracts behind it, through Open Neuralese, so nobody pays to rediscover it. Every asset keeps its identity, provenance, version, source, trust status and relationships; the source repository stays the authority and sharing needs the contributor's consent. Today: a 20-domain business map with draft playbooks in [open-ba](https://github.com/hoanganh8389/open-ba), Business Silks shared with consent, and public functions and contract symbols of OpenSilk releases. Aiming for thousands of business cases; current counts come from the open-ba scoreboard. Names, URLs and the API keep "open-library" so existing links do not break.
 
 Its long-term job is to serve all seven asset types of [Open Neuralese](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/OPEN-NEURALESE-v1.md) (a draft standard). This plugin serves what bizcity-platform has published and signed; it never becomes the authority for an asset.
 
@@ -60,12 +60,12 @@ GitHub is the source of truth and [bizcity-platform](https://github.com/hoanganh
 > **Agent Less. Build More.** Why pay AI to solve the same problem twice?
 >
 > - **Less Rebuilding:** reuse the OpenSilk foundation.
-> - **Less Rewriting:** reuse capabilities from Open Library.
+> - **Less Rewriting:** reuse capabilities from Open BA.
 > - **Less Rediscovery:** reuse business knowledge through Silk Threads.
 >
-> **This repo — Less Rewriting:** serves functions and Business Silks to agents through Open Neuralese.
+> **This repo — Less Rewriting:** serves Open BA functions and Business Silks to agents through Open Neuralese.
 >
-> [Try AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [See the benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
+> [Try AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open BA](https://bizcity.vn/open-library/) · [See the benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
 >
 > **OpenSilk — The open-source Neuralese framework for accumulating real-world business expertise for AI-built, accounting-connected software.** Open Neuralese, our open semantic standard for helping AI agents find and reuse business knowledge and capabilities, is a draft today. Correct books. Your own data.
 <!-- opensilk:value:end -->
@@ -98,7 +98,7 @@ Requires WordPress 6.0+ and PHP 7.4+ (sodium is bundled with WordPress).
 
    The public key `bizcity-library-2026` is built in, so `BOL_TRUSTED_KEYS` is optional. Set it only to replace or revoke keys. <!-- [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 -->
 
-3. Run `wp tol sync` (or use **Tools → Tracking Open Library → Sync now**).
+3. Run `wp tol sync` (or use **Tools → Tracking Open BA → Sync now**).
 4. Create a page at `/open-library/` (any path works; the plugin finds the published page that holds the shortcode, or set `BOL_LIBRARY_PATH`) with the content `[bizcity_open_library]`, and a page at `/tracking-open-library/` with `[tracking_open_library]`.
 5. In GitHub, point a webhook (content type `application/json`, the same secret, events *Pull requests* and *Pull request reviews*) at `https://<site>/wp-json/bizcity-library/v1/github`.
 
