@@ -67,6 +67,8 @@ final class TOL_Impact {
 		$pass = (bool) $tests; $rows = array();
 		foreach ( $tests as $t ) {
 			$run = self::get( $t, 'run_id' ); $ts = self::get( $t, 'state' ); $f = self::get( $t, 'file' );
+			// [2026-12-22 08:29 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-UX — bản mới chưa có lượt chạy: Platform ghi bằng chứng cũ (STALE, `evidence_release`) không kèm `state`/`run_id` của từng test; vẫn nhận, không bao giờ tính là PASS.
+			if ( null === $ts && 'STALE' === $state ) $ts = 'STALE';
 			if ( ! self::str( $f, TOL_Reference::PATH_RE ) || false !== strpos( $f, '..' ) || ! self::text( self::get( $t, 'name' ), 300 ) || ! in_array( $ts, self::STATES, true ) ) return null;
 			if ( null !== $run && ! self::str( $run, self::RUN_RE ) ) return null;
 			if ( 'PASS' !== $ts || null === $run || ! isset( $runs[ $run ] ) || ! self::usable( $runs[ $run ] ) ) $pass = false;

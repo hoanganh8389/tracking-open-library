@@ -223,10 +223,15 @@ class TOL_Reference_Pages {
 	}
 	private static function page_arg() { return max( 1, (int) TOL_Library_Shortcode::arg( 'lib_page', '/^[0-9]{1,4}$/D' ) ); }
 	private static function q_arg() { return TOL_Library_Shortcode::arg( 'lib_q', '/^[^<>"]{1,80}$/uD' ); }
-	private static function search_form( $action, $q, $hidden = array(), $placeholder = 'Tìm tên hàm, kiểu, hằng…' ) {
-		$h = '<form class="bol-filter" method="get" action="' . esc_url( $action ) . '" role="search">';
+	/** [2026-12-22 08:29 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-UX — bản /en/ (Transposh dịch máy nên "Hàm" thành "Jaw"): trang chủ tra cứu tự có chữ tiếng Anh và được đánh dấu no_translate. */
+	public static function is_en() { $p = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ) : ''; return 1 === preg_match( '#^/en(/|$)#', $p ); }
+	public static function tx( $vi, $en ) { return self::is_en() ? $en : $vi; }
+	private static function kind_label( $k ) { $en = array( 'function' => 'Functions', 'class' => 'Classes', 'interface' => 'Interfaces', 'type' => 'Types', 'const' => 'Constants' ); return self::is_en() && isset( $en[ $k ] ) ? $en[ $k ] : TOL_Reference::KINDS[ $k ][0]; }
+	private static function search_form( $action, $q, $hidden = array(), $placeholder = '' ) {
+		if ( '' === $placeholder ) $placeholder = self::tx( 'Tìm hàm, kiểu, hằng…', 'Search functions, types, constants…' );
+		$h = '<form class="bol-filter bol-search" method="get" action="' . esc_url( $action ) . '" role="search">';
 		foreach ( $hidden as $k => $v ) $h .= '<input type="hidden" name="' . esc_attr( $k ) . '" value="' . esc_attr( $v ) . '">';
-		return $h . '<input type="search" name="lib_q" value="' . esc_attr( $q ) . '" placeholder="' . esc_attr( $placeholder ) . '" aria-label="Tìm"> <button type="submit">Tìm</button></form>';
+		return $h . '<input type="search" name="lib_q" value="' . esc_attr( $q ) . '" placeholder="' . esc_attr( $placeholder ) . '" aria-label="' . esc_attr( self::tx( 'Tìm', 'Search' ) ) . '"> <button type="submit">' . esc_html( self::tx( 'Tìm', 'Search' ) ) . '</button></form>';
 	}
 
 	/** Shortcode gọi khi đang ở tuyến Reference. */
@@ -240,7 +245,7 @@ class TOL_Reference_Pages {
 	/** Trang chủ tra cứu (gốc, không tham số). */
 	public static function render_landing( $index_html ) {
 		$q = self::q_arg(); $libs = self::libs();
-		$h = '<div class="bol bol-ref"><p class="bol-lead">Tài sản mã công khai của hệ sinh thái Bizcity Open — hàm, kiểu, hằng mà ứng dụng của bạn dùng được, theo từng bản phát hành. Tra ở đây trước khi viết lại.</p>';
+		$h = '<div class="bol bol-ref' . ( self::is_en() ? ' no_translate' : '' ) . '"><p class="bol-lead">' . esc_html( self::tx( 'Tài sản mã công khai của hệ sinh thái Bizcity Open — hàm, kiểu, hằng mà ứng dụng của bạn dùng được, theo từng bản phát hành. Tra ở đây trước khi viết lại.', 'Public code assets of the Bizcity Open ecosystem: the functions, types and constants your application can use, per release. Look them up here before you write them again.' ) ) . '</p>';
 		$h .= self::search_form( self::base_url(), $q );
 		if ( '' !== $q ) {
 			foreach ( $libs as $lib ) {
@@ -249,18 +254,18 @@ class TOL_Reference_Pages {
 				if ( count( $rows ) > 50 ) $h .= '<p class="bol-meta"><a href="' . esc_url( self::url_lib( $lib, array( 'lib_q' => $q ) ) ) . '">Xem cả ' . count( $rows ) . ' kết quả trong ' . esc_html( $lib ) . '</a></p>';
 			}
 		}
-		$h .= '<p><a href="' . esc_url( TOL_Impact_Page::url( 'vi' ) ) . '">Tác động và kiểm chứng</a>: điều thư viện đã chứng minh, điều chưa, và lượt test đứng sau.</p>';
-		$h .= '<p><a href="' . esc_url( TOL_Benchmark_Page::url( 'vi' ) ) . '">Số đo</a>: tìm đúng hàm, kiểm chứng và SilkBench, kể cả kết quả yếu.</p>'; // [2026-12-13 12:46 AM Johnny Chu - Chu Hoàng Anh] // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27
-		if ( $n = count( TOL_Silk_Page::items() ) ) $h .= '<p><a href="' . esc_url( TOL_Silk_Page::url( 'vi' ) ) . '">Sợi nghiệp vụ (Silk)</a>: ' . (int) $n . ' năng lực đã công bố kèm trạng thái thật.</p>'; // [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3
-		if ( $n = count( TOL_Repos_Page::repos() ) ) $h .= '<p><a href="' . esc_url( TOL_Repos_Page::url( 'vi' ) ) . '">Repo của cộng đồng</a>: ' . (int) $n . ' dự án công khai xây trên OpenSilk, do chủ repo chọn liệt kê.</p>'; // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e
+		$h .= '<p><a href="' . esc_url( TOL_Impact_Page::url( 'vi' ) ) . '">' . esc_html( self::tx( 'Tác động và kiểm chứng', 'Impact and verification' ) ) . '</a>: ' . esc_html( self::tx( 'điều thư viện đã chứng minh, điều chưa, và lượt test đứng sau.', 'what the library has proven, what it has not yet, and the tests behind it.' ) ) . '</p>';
+		$h .= '<p><a href="' . esc_url( TOL_Benchmark_Page::url( 'vi' ) ) . '">' . esc_html( self::tx( 'Số đo', 'Measurements' ) ) . '</a>: ' . esc_html( self::tx( 'tìm đúng hàm, kiểm chứng và SilkBench, kể cả kết quả yếu.', 'finding the right function, verification and SilkBench, weak results included.' ) ) . '</p>'; // [2026-12-13 12:46 AM Johnny Chu - Chu Hoàng Anh] // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27
+		if ( $n = count( TOL_Silk_Page::items() ) ) $h .= '<p><a href="' . esc_url( TOL_Silk_Page::url( 'vi' ) ) . '">' . esc_html( self::tx( 'Sợi nghiệp vụ (Silk)', 'Business Silks' ) ) . '</a>: ' . (int) $n . ' ' . esc_html( self::tx( 'năng lực đã công bố kèm trạng thái thật.', 'published capabilities with their real status.' ) ) . '</p>'; // [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3
+		if ( $n = count( TOL_Repos_Page::repos() ) ) $h .= '<p><a href="' . esc_url( TOL_Repos_Page::url( 'vi' ) ) . '">' . esc_html( self::tx( 'Repo của cộng đồng', 'Community repos' ) ) . '</a>: ' . (int) $n . ' ' . esc_html( self::tx( 'dự án công khai xây trên OpenSilk, do chủ repo chọn liệt kê.', 'public projects built on OpenSilk, listed by their owners.' ) ) . '</p>'; // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e
 		$h .= '<div class="bol-cards">';
 		foreach ( $libs as $lib ) {
 			$e = self::entry( $lib ); $cn = TOL_Reference::counts( self::rows( $lib ) );
-			$h .= '<div class="bol-card"><h3><a href="' . esc_url( self::url_lib( $lib ) ) . '">' . esc_html( $lib ) . '</a></h3><p class="bol-meta">Bản ' . esc_html( $e['release'] ) . ' · ' . (int) array_sum( $cn ) . ' symbol công khai</p><ul>';
-			foreach ( TOL_Reference::KINDS as $k => $lab ) if ( $cn[ $k ] ) $h .= '<li><a href="' . esc_url( self::url_kind( $lib, $k ) ) . '">' . esc_html( $lab[0] ) . '</a> <span class="bol-n2">' . (int) $cn[ $k ] . '</span></li>';
+			$h .= '<div class="bol-card"><h3><a href="' . esc_url( self::url_lib( $lib ) ) . '">' . esc_html( $lib ) . '</a></h3><p class="bol-meta">' . esc_html( self::tx( 'Bản', 'Version' ) ) . ' ' . esc_html( $e['release'] ) . ' · ' . (int) array_sum( $cn ) . ' ' . esc_html( self::tx( 'symbol công khai', 'public symbols' ) ) . '</p><ul>';
+			foreach ( TOL_Reference::KINDS as $k => $lab ) if ( $cn[ $k ] ) $h .= '<li><a href="' . esc_url( self::url_kind( $lib, $k ) ) . '">' . esc_html( self::kind_label( $k ) ) . '</a> <span class="bol-n2">' . (int) $cn[ $k ] . '</span></li>';
 			$h .= '</ul></div>';
 		}
-		return $h . '</div><h3>Các bản phát hành</h3></div>' . $index_html;
+		return $h . '</div><h3' . ( self::is_en() ? ' class="no_translate"' : '' ) . '>' . esc_html( self::tx( 'Các bản phát hành', 'Releases' ) ) . '</h3></div>' . $index_html;
 	}
 
 	private static function render_library( $c ) {
