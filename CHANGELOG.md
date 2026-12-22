@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.21.3] — 2026-12-22
+
+### Fixed
+- <!-- [2026-12-22 08:29 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-UX --> Search box on the reference landing page and repo pages fills the row (was shrunk to the placeholder width and cut off); the button matches its height.
+- <!-- [2026-12-22 08:29 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-UX --> `/en/` landing page: own English text (labels, links, index table headers) marked `no_translate`, so the Transposh machine translation no longer turns "Hàm" into "Jaw" and "Hằng" into "Hang". Vietnamese output is unchanged. Detail pages (function, class, impact tables) still pass through Transposh.
+
 ## [0.21.2] — 2026-12-22
 
 ### Changed

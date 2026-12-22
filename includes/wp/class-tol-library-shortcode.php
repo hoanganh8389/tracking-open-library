@@ -93,8 +93,8 @@ class TOL_Library_Shortcode {
 
 	public static function render_index( $index, $url ) {
 		if ( ! is_array( $index ) || empty( $index['repos'] ) ) return '<p class="bol-empty">Chưa có dữ liệu thư viện đã kiểm (chưa đồng bộ). Thử lại sau.</p>';
-		$h = '<div class="bol"><p class="bol-lead">Tài sản mã công khai của hệ sinh thái Bizcity Open: hàm, kiểu, hằng mà ứng dụng của bạn dùng được — theo từng bản phát hành. Tra ở đây trước khi viết lại.</p>';
-		$h .= '<table class="bol-table"><thead><tr><th>Repo</th><th>Bản mới nhất</th><th>Symbol công khai</th><th>Có mô tả</th><th>Có vai trò</th><th>Các bản</th></tr></thead><tbody>';
+		$h = '<div class="bol' . ( TOL_Reference_Pages::is_en() ? ' no_translate' : '' ) . '"><p class="bol-lead">' . esc_html( TOL_Reference_Pages::tx( 'Tài sản mã công khai của hệ sinh thái Bizcity Open: hàm, kiểu, hằng mà ứng dụng của bạn dùng được — theo từng bản phát hành. Tra ở đây trước khi viết lại.', 'Public code assets of the Bizcity Open ecosystem: the functions, types and constants your application can use, per release. Look them up here before you write them again.' ) ) . '</p>';
+		$h .= '<table class="bol-table"><thead><tr><th>Repo</th><th>' . esc_html( TOL_Reference_Pages::tx( 'Bản mới nhất', 'Latest version' ) ) . '</th><th>' . esc_html( TOL_Reference_Pages::tx( 'Symbol công khai', 'Public symbols' ) ) . '</th><th>' . esc_html( TOL_Reference_Pages::tx( 'Có mô tả', 'Documented' ) ) . '</th><th>' . esc_html( TOL_Reference_Pages::tx( 'Có vai trò', 'Has role' ) ) . '</th><th>' . esc_html( TOL_Reference_Pages::tx( 'Các bản', 'Versions' ) ) . '</th></tr></thead><tbody>';
 		foreach ( $index['repos'] as $repo => $r ) {
 			$rels = isset( $r['releases'] ) && is_array( $r['releases'] ) ? $r['releases'] : array();
 			$last = end( $rels );
@@ -102,7 +102,7 @@ class TOL_Library_Shortcode {
 			$links = array();
 			foreach ( array_reverse( $rels ) as $x ) $links[] = '<a href="' . esc_url( add_query_arg( array( 'lib_repo' => $repo, 'lib_release' => $x['release'] ), $url ) ) . '">' . esc_html( $x['release'] ) . '</a>';
 			$community = home_url( '/' . TOL_Projection::BASE . '/' . $repo . '/' );
-			$h .= '<tr><td><strong>' . esc_html( $repo ) . '</strong> <a class="bol-meta" href="' . esc_url( $community ) . '">cộng đồng</a></td><td>' . esc_html( isset( $r['latest'] ) ? (string) $r['latest'] : '—' ) . '</td><td>' . (int) $c['symbols'] . '</td><td>'
+			$h .= '<tr><td><strong>' . esc_html( $repo ) . '</strong> <a class="bol-meta" href="' . esc_url( $community ) . '">' . esc_html( TOL_Reference_Pages::tx( 'cộng đồng', 'community' ) ) . '</a></td><td>' . esc_html( isset( $r['latest'] ) ? (string) $r['latest'] : '—' ) . '</td><td>' . (int) $c['symbols'] . '</td><td>'
 				. esc_html( self::pct( (int) $c['with_summary'], (int) $c['symbols'] ) ) . '</td><td>' . esc_html( self::pct( (int) $c['with_role'], (int) $c['symbols'] ) ) . '</td><td>' . implode( ' · ', $links ) . '</td></tr>';
 		}
 		return $h . '</tbody></table></div>';
@@ -161,6 +161,8 @@ class TOL_Library_Shortcode {
 			. '.bol-table th{text-transform:none;letter-spacing:0}.bol-sig{font-size:12px;word-break:break-word}.bol-unk{color:#6b7280}.bol-meta{color:#4b5563;font-size:14px}'
 			. '.bol-badge{display:inline-block;padding:1px 6px;border-radius:4px;background:#f3f4f6;font-size:12px}'
 			. '.bol-filter{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.bol-filter select,.bol-filter input{width:auto;margin:0}.bol-filter button{text-transform:none;letter-spacing:0;margin:0}'
+			// [2026-12-22 08:29 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-UX — ô tìm kiếm giãn hết chiều ngang, nút cùng chiều cao
+			. '.bol-filter.bol-search{flex-wrap:nowrap;align-items:stretch;gap:8px;margin:14px 0 18px}.bol-filter.bol-search input[type=search]{flex:1 1 auto;width:100%;min-width:0;box-sizing:border-box;padding:12px 16px;font-size:16px;line-height:1.3;border:1px solid #d1d5db;border-radius:8px}.bol-filter.bol-search input[type=search]:focus{outline:2px solid #b50916;outline-offset:0;border-color:#b50916}.bol-filter.bol-search button{flex:0 0 auto;padding:0 24px;border-radius:8px;font-size:16px;cursor:pointer;white-space:nowrap}'
 			// [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — trang Reference
 			. '.bol-crumbs{font-size:14px;margin:0 0 8px}.bol-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:12px 0}.bol-card{border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px}.bol-card ul{margin:8px 0 0 18px}'
 			. '.bol-n2{color:#6b7280;font-size:12px}.bol-tabs a,.bol-tabs strong,.bol-tabs span{margin-right:12px}.bol-az a,.bol-az strong,.bol-az span{display:inline-block;min-width:1.4em;text-align:center}'

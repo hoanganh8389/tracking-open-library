@@ -563,10 +563,13 @@ else {
 		if ( 'approved' !== $M['profile_status'] ) $bad[] = 'hồ sơ yêu cầu phải là approved';
 		if ( $M['totals']['claims'] !== array( $raw['totals']['required_claims_verified']['numerator'], $raw['totals']['required_claims_verified']['denominator'] ) ) $bad[] = 'tổng tuyên bố tính lại lệch Node';
 		if ( TOL_Impact::parse_matrix( $mj, 'open-silk', '9.9.9' ) || TOL_Impact::parse_matrix( $mj, 'open-kiot', $rel ) ) $bad[] = 'tệp của bản / thư viện khác phải bị bỏ';
-		$mut = function ( $f ) use ( $raw, $rel ) { $d = $raw; $f( $d ); return TOL_Impact::parse_matrix( json_encode( $d ), 'open-silk', $rel ); };
+		// [2026-12-22 08:29 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-UX — bản mới nhất chưa có lượt chạy (bằng chứng STALE, không PASS): các phép thử đột biến lấy bản gần nhất CÓ lượt chạy; tệp bản mới nhất vẫn phải đọc được (kiểm ở trên).
+		$rawm = $raw; $relm = $rel;
+		if ( empty( $raw['runs'] ) ) foreach ( array_reverse( $S['libraries']['open-silk']['releases'] ) as $r2 ) { $d2 = json_decode( (string) file_get_contents( $P . 'library/_impact/open-silk/' . $r2 . '.json' ), true ); if ( ! empty( $d2['runs'] ) ) { $rawm = $d2; $relm = $r2; break; } }
+		$mut = function ( $f ) use ( $rawm, $relm ) { $d = $rawm; $f( $d ); return TOL_Impact::parse_matrix( json_encode( $d ), 'open-silk', $relm ); };
 		$at = null; $un = null; // [năng lực, tuyên bố] đầu tiên PASS / UNKNOWN
-		foreach ( $raw['capabilities'] as $i => $c ) foreach ( $c['claims'] as $j => $x ) { if ( ! $at && 'PASS' === $x['state'] ) $at = array( $i, $j ); if ( ! $un && 'UNKNOWN' === $x['state'] ) $un = array( $i, $j ); }
-		$dirty = null; foreach ( $raw['runs'] as $r ) if ( $r['dirty'] ) $dirty = $r['run_id'];
+		foreach ( $rawm['capabilities'] as $i => $c ) foreach ( $c['claims'] as $j => $x ) { if ( ! $at && 'PASS' === $x['state'] ) $at = array( $i, $j ); if ( ! $un && 'UNKNOWN' === $x['state'] ) $un = array( $i, $j ); }
+		$dirty = null; foreach ( $rawm['runs'] as $r ) if ( $r['dirty'] ) $dirty = $r['run_id'];
 		if ( ! $mut( function ( &$d ) {} ) ) $bad[] = 'vòng mã hoá lại không được làm hỏng tệp';
 		$evil = array(
 			'PASS tự khai, không test'        => function ( &$d ) use ( $un ) { $d['capabilities'][ $un[0] ]['claims'][ $un[1] ]['state'] = 'PASS'; },
