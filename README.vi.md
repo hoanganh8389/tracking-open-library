@@ -2,10 +2,10 @@
 
 [English](README.md) · **Tiếng Việt**
 
-Plugin WordPress thêm phần theo dõi cộng đồng cho [Bizcity Open Library](https://bizcity.vn/open-library/). Plugin nhận webhook GitHub và không bao giờ ghi ngược lại, kiểm mọi bản dữ liệu trước khi đồng bộ, rồi hiện kết quả thành các trang dựng lại được.
+Plugin WordPress phục vụ [Open BA](https://github.com/hoanganh8389/open-ba) (Open Business Analysis, tên cũ Bizcity Open Library) trên [bizcity.vn/open-library/](https://bizcity.vn/open-library/) và thêm phần theo dõi cộng đồng. <!-- [2026-12-22 01:52 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA — chủ chốt 2026-12-22: Open Library đổi tên Open BA; slug plugin, đường dẫn, REST, shortcode, bảng, khoá giữ nguyên --> Plugin nhận webhook GitHub và không bao giờ ghi ngược lại, kiểm mọi bản dữ liệu trước khi đồng bộ, rồi hiện kết quả thành các trang dựng lại được.
 
 <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS — owner direction 2026-12-15: Open Library is the AI Knowledge & Capability Library; text from opensilk-growth brand/messaging.json › openLibrary / openNeuralese -->
-**Open Library là Thư viện tri thức và năng lực cho AI của OpenSilk.** Nơi agent tìm, hiểu, dùng lại, kiểm chứng và phát triển tri thức, năng lực đã có qua Open Neuralese. Mỗi tài sản giữ định danh, nguồn gốc, phiên bản, nguồn, trạng thái tin cậy và quan hệ; repo nguồn vẫn là bên có thẩm quyền và chia sẻ cần sự đồng ý của người đóng góp. Hiện có: function và symbol hợp đồng công khai của các bản OpenSilk, và Business Silk được chia sẻ có đồng ý.
+**Open BA là thư viện BA mã nguồn mở của OpenSilk.** Nơi dev và agent tra nghiệp vụ đã có người giải (ý định, quy trình, quy tắc, ngoại lệ, kiểm soát) cùng Business Silk, Trust Silk, function và hợp đồng đứng sau, qua Open Neuralese, để không ai phải trả tiền nghiên cứu lại. Mỗi tài sản giữ định danh, nguồn gốc, phiên bản, nguồn, trạng thái tin cậy và quan hệ; repo nguồn vẫn là bên có thẩm quyền và chia sẻ cần sự đồng ý của người đóng góp. Hiện có: bản đồ 20 nhóm nghiệp vụ kèm playbook nháp ở [open-ba](https://github.com/hoanganh8389/open-ba), Business Silk được chia sẻ có đồng ý, function và symbol hợp đồng công khai của các bản OpenSilk. Hướng tới hàng ngàn tình huống nghiệp vụ; số hiện có lấy từ scoreboard của open-ba. Tên, đường dẫn và API giữ "open-library" để liên kết cũ không gãy.
 
 Việc lâu dài là phục vụ đủ bảy loại tài sản của [Open Neuralese](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/OPEN-NEURALESE-v1.md) (chuẩn bản nháp). Plugin này phục vụ thứ bizcity-platform đã công bố và ký; nó không bao giờ thành bên có thẩm quyền của một tài sản.
 
@@ -60,12 +60,12 @@ GitHub là nguồn sự thật, còn [bizcity-platform](https://github.com/hoang
 > **Agent Less. Build More.** Tại sao phải trả tiền cho AI để giải quyết lại một vấn đề đã được giải quyết?
 >
 > - **Less Rebuilding:** dùng lại nền tảng OpenSilk.
-> - **Less Rewriting:** dùng lại năng lực đã có trong Open Library.
+> - **Less Rewriting:** dùng lại năng lực đã có trong Open BA.
 > - **Less Rediscovery:** dùng lại tri thức nghiệp vụ qua Silk Thread.
 >
-> **Repo này — Less Rewriting:** phục vụ function và Business Silk cho agent qua Open Neuralese.
+> **Repo này — Less Rewriting:** phục vụ function và Business Silk của Open BA cho agent qua Open Neuralese.
 >
-> [Thử AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [Xem benchmark](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
+> [Thử AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open BA](https://bizcity.vn/open-library/) · [Xem benchmark](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
 >
 > **OpenSilk — Framework Neuralese mã nguồn mở tích lũy kinh nghiệm thực tế để AI xây phần mềm doanh nghiệp liên thông kế toán.** Open Neuralese, chuẩn ngữ nghĩa mở giúp agent AI tìm và dùng lại tri thức, năng lực nghiệp vụ, hiện là bản nháp. Sổ đúng. Dữ liệu của mình.
 <!-- opensilk:value:end -->
@@ -98,7 +98,7 @@ Cần WordPress 6.0+ và PHP 7.4+ (WordPress có sẵn sodium).
 
    Khoá công khai `bizcity-library-2026` đã nhúng sẵn trong plugin, nên `BOL_TRUSTED_KEYS` không bắt buộc. Chỉ đặt khi cần thay hoặc thu hồi khoá. <!-- [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 -->
 
-3. Chạy `wp tol sync` (hoặc vào **Công cụ → Tracking Open Library → Đồng bộ ngay**).
+3. Chạy `wp tol sync` (hoặc vào **Công cụ → Tracking Open BA → Đồng bộ ngay**).
 4. Tạo trang `/open-library/` (đường nào cũng được: plugin tự tìm trang đã đăng có shortcode, hoặc đặt `BOL_LIBRARY_PATH`) với nội dung `[bizcity_open_library]`, và trang `/tracking-open-library/` với `[tracking_open_library]`.
 5. Trên GitHub, tạo webhook (content type `application/json`, cùng bí mật, chọn sự kiện *Pull requests* và *Pull request reviews*) trỏ về `https://<site>/wp-json/bizcity-library/v1/github`.
 

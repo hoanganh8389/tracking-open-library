@@ -1,5 +1,6 @@
 <?php
 /**
+ * [2026-12-22 01:52 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA — tên hiển thị Open BA (tên cũ Open Library), chủ chốt 2026-12-22; slug, REST, shortcode, bảng, khoá giữ nguyên.
  * [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — danh sách repo của cộng đồng: <gốc>/repos/ (tiếng Anh, ngôn ngữ gốc) và <gốc>/vi/repos/.
  * Cùng trang gốc với Reference; dữ liệu từ thế hệ đã kiểm đang dùng (TOL_Repos). Link ra repo của người khác: rel="ugc nofollow".
  */
@@ -30,7 +31,7 @@ class TOL_Repos_Page {
 
 	public static function lang() { $l = did_action( 'parse_query' ) ? get_query_var( self::QV ) : ''; return in_array( $l, array( 'en', 'vi' ), true ) ? $l : ''; }
 	public static function url( $lang ) { return TOL_Reference_Pages::base_url() . ( 'vi' === $lang ? 'vi/' : '' ) . 'repos/'; }
-	public static function title() { return TOL_Repos::t( 'title', self::lang() ) . ' — Open Library'; }
+	public static function title() { return TOL_Repos::t( 'title', self::lang() ) . ' — Open BA'; }
 	/** Repo đang được hiện; chưa có dữ liệu đã kiểm ⇒ mảng rỗng. */
 	public static function repos() {
 		static $m = null;
@@ -49,7 +50,7 @@ class TOL_Repos_Page {
 	public static function render() {
 		$l = self::lang(); $o = 'vi' === $l ? 'en' : 'vi'; $repos = self::repos();
 		$h = TOL_Community::css() . '<style>.bol-repos{list-style:none;margin:24px 0;padding:0}.bol-repos>li{border-top:1px solid #e5e7eb;padding:16px 0;margin:0}.bol-repos h2{font-size:18px;margin:0 0 4px;overflow-wrap:anywhere}.bol-repos p{margin:4px 0}</style>'
-			. '<div class="bol bol-ref" lang="' . esc_attr( $l ) . '"><nav class="bol-crumbs" aria-label="Breadcrumb"><a href="' . esc_url( TOL_Reference_Pages::base_url() ) . '">Open Library</a> › <span>' . self::e( 'title', $l ) . '</span>'
+			. '<div class="bol bol-ref" lang="' . esc_attr( $l ) . '"><nav class="bol-crumbs" aria-label="Breadcrumb"><a href="' . esc_url( TOL_Reference_Pages::base_url() ) . '">Open BA</a> › <span>' . self::e( 'title', $l ) . '</span>'
 			. ' · <a href="' . esc_url( self::url( $o ) ) . '" hreflang="' . esc_attr( $o ) . '" lang="' . esc_attr( $o ) . '">' . self::e( 'other', $l ) . '</a></nav>'
 			. '<p class="bol-lead">' . self::e( 'lead', $l ) . '</p><p class="bol-meta">' . self::e( 'scope', $l ) . '</p>';
 		list( $rows, $page, $pages ) = TOL_Repos::page( $repos, TOL_Library_Shortcode::arg( 'lib_page', '/^[0-9]{1,4}$/D' ) ); // [2026-12-12 07:01 PM Johnny Chu - Chu Hoàng Anh] MAT-10h — phân trang

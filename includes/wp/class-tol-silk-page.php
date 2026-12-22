@@ -1,5 +1,6 @@
 <?php
 /**
+ * [2026-12-22 01:52 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA — tên hiển thị Open BA (tên cũ Open Library), chủ chốt 2026-12-22; slug, REST, shortcode, bảng, khoá giữ nguyên.
  * [2026-12-14 12:28 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — trang sợi nghiệp vụ, cùng trang gốc với Reference:
  *   <gốc>/silks/                        danh sách, tìm theo ý định / từ khoá      (và <gốc>/vi/silks/)
  *   <gốc>/silk/<owner>/<repo>/<id>/     trang tài sản của một sợi                 (và <gốc>/vi/silk/…)
@@ -98,7 +99,7 @@ class TOL_Silk_Page {
 		return 'person' === $v[0] ? '@' . $v[1]['login'] : $v[1][0] . '/' . $v[1][1];
 	}
 	public static function canonical() { return self::view_url( self::view(), self::lang() ); }
-	public static function title() { $n = self::view_name( self::view() ); return ( $n ? $n . ' — ' : '' ) . TOL_Silk::t( 'title', self::lang() ) . ' — Open Library'; }
+	public static function title() { $n = self::view_name( self::view() ); return ( $n ? $n . ' — ' : '' ) . TOL_Silk::t( 'title', self::lang() ) . ' — Open BA'; }
 
 	/** Đường trỏ thứ không có (chưa công bố, đã rút) ⇒ 404 thật. */
 	public static function route() {
@@ -119,7 +120,7 @@ class TOL_Silk_Page {
 		if ( false === $v ) return '';
 		list( $kind, $data ) = $v;
 		$leaf = 'item' === $kind ? $data['id'] : self::view_name( $v );
-		$h = TOL_Community::css() . TOL_Silk::css() . '<div class="bol bol-silk" lang="' . esc_attr( $l ) . '"><nav class="bol-crumbs" aria-label="Breadcrumb"><a href="' . esc_url( TOL_Reference_Pages::base_url() ) . '">Open Library</a> › '
+		$h = TOL_Community::css() . TOL_Silk::css() . '<div class="bol bol-silk" lang="' . esc_attr( $l ) . '"><nav class="bol-crumbs" aria-label="Breadcrumb"><a href="' . esc_url( TOL_Reference_Pages::base_url() ) . '">Open BA</a> › '
 			. ( 'list' === $kind ? '<span>' . esc_html( TOL_Silk::t( 'title', $l ) ) . '</span>' : '<a href="' . esc_url( self::url( $l ) ) . '">' . esc_html( TOL_Silk::t( 'title', $l ) ) . '</a> › <span>' . esc_html( $leaf ) . '</span>' )
 			. ' · <a href="' . esc_url( self::view_url( $v, $o ) ) . '" hreflang="' . esc_attr( $o ) . '" lang="' . esc_attr( $o ) . '">' . esc_html( TOL_Silk::t( 'other', $l ) ) . '</a></nav>';
 		$person = function ( $login ) use ( $l ) { return self::url_person( $login, $l ); };

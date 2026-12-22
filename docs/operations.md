@@ -51,7 +51,7 @@ After updating the plugin, the rewrite rules and tables upgrade on the next requ
 
 ## Comment moderation
 
-- The queue is WordPress's own **Comments → Pending** screen. **Tools → Tracking Open Library** shows the pending count and the latest moderation log entries.
+- The queue is WordPress's own **Comments → Pending** screen. **Tools → Tracking Open BA** shows the pending count and the latest moderation log entries.
 - Comments come only from logged-in users and are stored as plain text (HTML removed, no automatic links, up to 2000 characters, valid UTF-8 only). Pingbacks and trackbacks are refused.
 - A reported comment returns to *pending* once `BOL_REPORT_HOLD` distinct users have reported it. Each report needs a per-user nonce.
 - Comments are community opinion. They are never evidence, never counted in metrics and never shown to agents.
@@ -85,7 +85,7 @@ After updating the plugin, the rewrite rules and tables upgrade on the next requ
 
 | Symptom | Check | Action |
 |---|---|---|
-| Pages show stale data | **Tools → Tracking Open Library**, list of sync attempts | Read the `errors` column. Network or CDN errors fix themselves on the next run. `R-LM-5` means bizcity-platform published a manifest that does not match its files; report it there. |
+| Pages show stale data | **Tools → Tracking Open BA**, list of sync attempts | Read the `errors` column. Network or CDN errors fix themselves on the next run. `R-LM-5` means bizcity-platform published a manifest that does not match its files; report it there. |
 | Status `UNSIGNED_REFUSED` on production | Expected while Q-LCL-12 is open | Do not set `WP_ENVIRONMENT_TYPE` to anything other than `production` on the live site to get around it. |
 | `BAD_SIGNATURE`, `UNTRUSTED_KEY`, `REVOKED_KEY`, `WRONG_PUBLISHER` | Compare `BOL_TRUSTED_KEYS` (or the built-in key, [configuration.md](configuration.md#trusted-keys)) with the platform's published key | Treat the data as untrusted. The last good generation stays active; do not force it. |
 | `quarantined` rows in the webhook list | `last_error` | `R-LA-10`: two different bodies for one delivery or one key. Investigate the source and keep both rows as evidence. |

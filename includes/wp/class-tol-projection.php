@@ -1,5 +1,6 @@
 <?php
 /**
+ * [2026-12-22 01:52 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA — tên hiển thị Open BA (tên cũ Open Library), chủ chốt 2026-12-22; slug, REST, shortcode, bảng, khoá giữ nguyên.
  * [2026-12-11 05:19 PM Johnny Chu - Chu Hoàng Anh] LCL-C03 — CPT là PROJECTION của sổ (ADR-0004): dựng lại từ replay bất cứ lúc nào, không phải nguồn sự thật.
  *   bol_library   /tracking-open-library/<library>/            một repo: PR, bản phát hành, tài sản, dùng lại
  *   bol_asset     /tracking-open-library/<library>/<asset>/    một tài sản (định danh gói#tên) — đường chuẩn dùng chung với /developers/ (Q-LCL-10)
@@ -22,7 +23,7 @@ class TOL_Projection {
 			'capabilities' => array( 'create_posts' => 'do_not_allow' ), 'supports' => array( 'title' ), 'rewrite' => false,
 		);
 		register_post_type( 'bol_library', array_merge( $common, array(
-			'label' => 'Thư viện (Open Library)', 'public' => true, 'publicly_queryable' => true, 'query_var' => 'bol_library',
+			'label' => 'Thư viện (Open BA)', 'public' => true, 'publicly_queryable' => true, 'query_var' => 'bol_library',
 			'supports' => array( 'title', 'comments' ), 'has_archive' => false, 'rewrite' => array( 'slug' => self::BASE, 'with_front' => false, 'feeds' => false, 'pages' => false ),
 		) ) );
 		register_post_type( 'bol_asset', array_merge( $common, array( 'label' => 'Tài sản thư viện', 'public' => true, 'publicly_queryable' => true, 'query_var' => 'bol_asset', 'supports' => array( 'title', 'comments' ) ) ) );
@@ -212,7 +213,7 @@ class TOL_Projection {
 		$mine = array_values( array_filter( self::live_events(), function ( $e ) use ( $d ) { return $e->repo_slug === $d->repo_slug; } ) );
 		usort( $mine, function ( $a, $b ) { return strcmp( $b->occurred_at, $a->occurred_at ) ?: strcmp( $b->event_id, $a->event_id ); } );
 		$h .= '<h3>Hoạt động gần đây</h3>' . self::events_table( $mine );
-		return $h . '<p class="bol-meta"><a href="' . esc_url( home_url( '/' . self::BASE . '/' ) ) . '">← Cộng đồng Open Library</a></p></div>';
+		return $h . '<p class="bol-meta"><a href="' . esc_url( home_url( '/' . self::BASE . '/' ) ) . '">← Cộng đồng Open BA</a></p></div>';
 	}
 
 	public static function render_asset( $d ) {

@@ -1,5 +1,6 @@
 <?php
 /**
+ * [2026-12-22 01:52 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA — tên hiển thị Open BA (tên cũ Open Library), chủ chốt 2026-12-22; slug, REST, shortcode, bảng, khoá giữ nguyên.
  * [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — agent và công việc đã ký: <gốc>/agents/ (en), <gốc>/vi/agents/; ?lib_agent=oa_… xem một agent.
  * Dữ liệu từ thế hệ đã kiểm (TOL_Receipts, lọc theo TOL_Repos). Không xếp hạng.
  */
@@ -30,7 +31,7 @@ class TOL_Agents_Page {
 
 	public static function lang() { $l = did_action( 'parse_query' ) ? get_query_var( self::QV ) : ''; return in_array( $l, array( 'en', 'vi' ), true ) ? $l : ''; }
 	public static function url( $lang, $args = array() ) { return add_query_arg( $args, TOL_Reference_Pages::base_url() . ( 'vi' === $lang ? 'vi/' : '' ) . 'agents/' ); }
-	public static function title() { return TOL_Receipts::t( 'title', self::lang() ) . ' — Open Library'; }
+	public static function title() { return TOL_Receipts::t( 'title', self::lang() ) . ' — Open BA'; }
 	private static function agent_arg() { return TOL_Library_Shortcode::arg( 'lib_agent', TOL_Receipts::AGENT_RE ); }
 	public static function rows() {
 		static $m = null;
@@ -54,7 +55,7 @@ class TOL_Agents_Page {
 	public static function render() {
 		$l = self::lang(); $o = 'vi' === $l ? 'en' : 'vi'; $rows = self::rows(); $agents = TOL_Receipts::agents( $rows ); $want = self::agent_arg();
 		$h = TOL_Community::css() . '<style>.bol-agents{list-style:none;margin:24px 0;padding:0}.bol-agents>li{border-top:1px solid #e5e7eb;padding:14px 0;margin:0}.bol-agents p{margin:4px 0}.bol-agents code{overflow-wrap:anywhere}</style>'
-			. '<div class="bol bol-ref" lang="' . esc_attr( $l ) . '"><nav class="bol-crumbs" aria-label="Breadcrumb"><a href="' . esc_url( TOL_Reference_Pages::base_url() ) . '">Open Library</a> › <span>' . self::e( 'title', $l ) . '</span>'
+			. '<div class="bol bol-ref" lang="' . esc_attr( $l ) . '"><nav class="bol-crumbs" aria-label="Breadcrumb"><a href="' . esc_url( TOL_Reference_Pages::base_url() ) . '">Open BA</a> › <span>' . self::e( 'title', $l ) . '</span>'
 			. ' · <a href="' . esc_url( self::url( $o, $want ? array( 'lib_agent' => $want ) : array() ) ) . '" hreflang="' . esc_attr( $o ) . '" lang="' . esc_attr( $o ) . '">' . self::e( 'other', $l ) . '</a></nav>'
 			. '<p class="bol-lead">' . self::e( 'lead', $l ) . '</p><p class="bol-meta">' . self::e( 'scope', $l ) . '</p>';
 		if ( ! $agents ) return $h . '<p class="bol-unk">' . self::e( 'empty', $l ) . '</p></div>';
