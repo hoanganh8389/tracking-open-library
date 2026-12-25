@@ -215,7 +215,12 @@ class TOL_Ba {
 			. '.bol-ba .b-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:8px;margin:0 0 10px}.bol-ba .b-kpi{border:1px solid var(--b-line);border-radius:6px;padding:8px 10px}.bol-ba .b-kpi b{font-size:18px;display:block}'
 			. '.bol-ba .b-kpi.t-warn,.bol-ba .b-kpi.t-bad,.bol-ba .b-kpi.t-info,.bol-ba .b-kpi.t-ok{background:#fff;color:#111;border-left-width:4px}.bol-ba .b-kpi.t-warn{border-left-color:var(--b-warn)}.bol-ba .b-kpi.t-bad{border-left-color:var(--b-bad)}.bol-ba .b-kpi.t-info{border-left-color:var(--b-info)}.bol-ba .b-kpi.t-ok{border-left-color:var(--b-ok)}'
 			. '.bol-ba .b-note{font-size:13px;color:var(--b-soft);background:#f8f9fb;border-left:3px solid var(--b-line);padding:6px 10px;margin:6px 0}.bol-ba .b-empty{text-align:center;padding:32px 16px;border:1px dashed var(--b-line);border-radius:8px}'
-			. '.bol-ba .b-foot{font-size:13px;color:var(--b-soft);border-top:1px solid var(--b-line);margin-top:28px;padding-top:12px}.wp-prose:has(.bol-ba),.entry-content:has(.bol-ba){max-width:none}</style>';
+			. '.bol-ba .b-foot{font-size:13px;color:var(--b-soft);border-top:1px solid var(--b-line);margin-top:28px;padding-top:12px}.wp-prose:has(.bol-ba),.entry-content:has(.bol-ba){max-width:none}'
+			// [2026-12-25 09:39 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bố cục — mọi bảng chủ đề cùng bề rộng cột (table-layout fixed), chủ đề có trang nổi bật, chủ đề chưa có trang chữ thường; bảng sổ có cột cố định
+			. '.bol-ba table.b-topics,.bol-ba table.b-ledger{table-layout:fixed}.bol-ba .b-topics .c1{width:62%}.bol-ba .b-topics .c2{width:20%}.bol-ba .b-topics .c3{width:18%}.bol-ba .b-topics td{vertical-align:middle}'
+			. '.bol-ba .b-topics tr.b-none a{font-weight:400;color:#111;text-decoration:none}.bol-ba .b-topics tr.b-none a:hover{color:var(--b-accent);text-decoration:underline}.bol-ba .b-topics tr.b-has a{font-weight:600;color:var(--b-accent)}.bol-ba .b-topics tr.b-has td{background:#fffafa}'
+			. '.bol-ba .b-ledger .c1{width:20%}.bol-ba .b-ledger .c2{width:22%}.bol-ba .b-ledger .c3{width:44%}.bol-ba .b-ledger .c4{width:14%}.bol-ba .b-ledger td{word-break:normal;overflow-wrap:anywhere}'
+			. '@media(max-width:640px){.bol-ba table.b-topics,.bol-ba table.b-ledger{table-layout:auto}.bol-ba .b-topics col,.bol-ba .b-ledger col{width:auto}.bol-ba .b-topics th:nth-child(3),.bol-ba .b-topics td:nth-child(3){display:none}}</style>';
 	}
 
 	private static function badge( $text, $tone ) { return '<span class="b-badge t-' . self::e( in_array( $tone, self::TONES, true ) ? $tone : 'mute' ) . '">' . self::e( $text ) . '</span>'; }
@@ -244,10 +249,10 @@ class TOL_Ba {
 		}
 		$h .= '</div>';
 		foreach ( $doms as $d ) {
-			$h .= '<h2 id="ba-' . self::e( $d['id'] ) . '">' . self::e( $d[ $l ] ) . '</h2><div class="b-tw"><table><thead><tr><th scope="col">' . self::e( self::t( 'col_topic', $l ) ) . '</th><th scope="col">' . self::e( self::t( 'col_page', $l ) ) . '</th><th scope="col">' . self::e( self::t( 'col_silk', $l ) ) . '</th></tr></thead><tbody>';
+			$h .= '<h2 id="ba-' . self::e( $d['id'] ) . '">' . self::e( $d[ $l ] ) . '</h2><div class="b-tw"><table class="b-topics"><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><thead><tr><th scope="col">' . self::e( self::t( 'col_topic', $l ) ) . '</th><th scope="col">' . self::e( self::t( 'col_page', $l ) ) . '</th><th scope="col">' . self::e( self::t( 'col_silk', $l ) ) . '</th></tr></thead><tbody>';
 			foreach ( $d['topics'] as $t ) {
 				$s = isset( $stats[ $t['topic'] ] ) ? $stats[ $t['topic'] ] : null;
-				$h .= '<tr><td>' . self::a( $url( $d['id'], $t['slug'] ), $t[ $l ] ) . '</td><td>' . ( $t['page'] ? self::badge( self::t( 'has_page', $l ), 'ok' ) : self::e( self::t( 'no_page', $l ) ) ) . '</td><td>'
+				$h .= '<tr class="' . ( $t['page'] ? 'b-has' : 'b-none' ) . '"><td>' . self::a( $url( $d['id'], $t['slug'] ), $t[ $l ] ) . '</td><td>' . ( $t['page'] ? self::badge( self::t( 'has_page', $l ), 'ok' ) : '<span class="b-soft">' . self::e( self::t( 'no_page', $l ) ) . '</span>' ) . '</td><td>'
 					. ( $s ? self::e( sprintf( self::t( 'silk_n', $l ), $s[0], $s[1] ) ) : '—' ) . '</td></tr>';
 			}
 			$h .= '</tbody></table></div>';
@@ -341,7 +346,7 @@ class TOL_Ba {
 		if ( $p['ledgers'] ) {
 			$h .= '<h2>' . self::e( self::t( 'h_ledgers', $l ) ) . '</h2>';
 			foreach ( $p['ledgers'] as $g ) {
-				$h .= '<h3' . $vb . '>' . self::e( $g['title'] ) . '</h3><div class="b-tw"><table><thead><tr>';
+				$h .= '<h3' . $vb . '>' . self::e( $g['title'] ) . '</h3><div class="b-tw"><table class="b-ledger"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr>';
 				foreach ( array( 'col_case', 'col_docs', 'col_entry', 'col_basis' ) as $c ) $h .= '<th scope="col">' . self::e( self::t( $c, $l ) ) . '</th>';
 				$h .= '</tr></thead><tbody>';
 				foreach ( $g['rows'] as $r ) $h .= '<tr' . $vb . '><td>' . self::e( $r['case'] ) . '</td><td>' . self::e( $r['documents'] ) . '</td><td>' . self::e( $r['entry'] ) . self::rules( $r['rules'], $l, $silk_items ) . '</td><td>' . self::badge( $r['basis_label'][ $l ], 'silk' === $r['basis'] ? 'info' : 'mute' ) . '</td></tr>';

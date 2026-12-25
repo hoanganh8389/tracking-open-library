@@ -1036,6 +1036,7 @@ $ix2 = $ix; $ix2['pages'] = 2; if ( TOL_Ba::parse_index( $J( $ix2 ) ) ) $bad[] =
 $ix3 = $ix; $ix3['domains'][0]['topics'][1]['page'] = '/khac/'; if ( TOL_Ba::parse_index( $J( $ix3 ) ) ) $bad[] = 'đường trang lệch chủ đề phải bị từ chối';
 if ( $idx ) {
 	$land = TOL_Ba::render_landing( $idx, array( 'multi.internal' => array( 3, 1 ) ), 'vi', function ( $a, $b ) { return "/open-ba/$a/$b/"; }, array( 46, $sha, 'VERIFIED' ) );
+	if ( false === strpos( $land, '<tr class="b-has"><td><a href="/open-ba/multi/internal/"' ) || false === strpos( $land, '<tr class="b-none"><td><a href="/open-ba/multi/org-tree/"' ) || false === strpos( $land, '<col class="c1">' ) ) $bad[] = 'trang gốc: hàng có / chưa có trang phân biệt, cột cố định'; // [2026-12-25 09:39 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bố cục
 	if ( false === strpos( $land, 'href="/open-ba/multi/internal/"' ) || false === strpos( $land, '3 (1 công khai)' ) || false === strpos( $land, 'href="/open-ba/multi/org-tree/"' ) ) $bad[] = 'trang gốc: liệt kê chủ đề, đếm Silk';
 }
 if ( false === strpos( TOL_Ba::render_landing( null, array(), 'vi', function () { return ''; }, null ), 'Chưa có dữ liệu Open BA' ) ) $bad[] = 'không có library/_ba/ ⇒ báo, không lỗi';

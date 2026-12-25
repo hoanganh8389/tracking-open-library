@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.23.1] — 2026-12-25
+
+### Fixed
+- <!-- [2026-12-25 09:39 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bố cục --> `/open-ba/`: every topic table has the same fixed column widths (62 / 20 / 18 %), so the 20 domain tables line up. Topics with a page are bold red on a light row; topics without one are plain text, so the real pages stand out. "No page yet" is muted. Ledger tables on a topic page have fixed columns too. On phones the Silk column is hidden and tables size to content.
+
 ## [0.23.0] — 2026-12-25
 
 ### Added

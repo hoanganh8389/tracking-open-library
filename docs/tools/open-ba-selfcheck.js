@@ -28,8 +28,8 @@
   add('Trang gốc: không thẻ / link lạ', lp && !unsafe(lp) && !safeLinks(lp).length ? 'PASS' : 'FAIL', base, safeLinks(lp).slice(0, 2).join(' ') || 'chỉ link trong site và GitHub');
 
   // tìm một chủ đề có trang và một chủ đề chưa có trang từ bảng của trang gốc
-  const topicRe = new RegExp('<tr><td><a href="(' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[a-z][a-z0-9-]*/[a-z0-9][a-z0-9-]*/)">[^<]*</a></td><td>(<span class="b-badge t-ok">|[^<]*</td>)', 'g');
-  const topics = [...lp.matchAll(topicRe)].map((m) => ({ url: m[1].replace(/&amp;/g, '&'), page: m[2].startsWith('<span') }));
+  const topicRe = new RegExp('<tr[^>]*><td><a href="(' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[a-z][a-z0-9-]*/[a-z0-9][a-z0-9-]*/)">[^<]*</a></td><td>(<span class="b-badge t-ok">|<span class="b-soft">|[^<]*</td>)', 'g'); // [2026-12-25 09:39 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bố cục — hàng có class b-has / b-none
+  const topics = [...lp.matchAll(topicRe)].map((m) => ({ url: m[1].replace(/&amp;/g, '&'), page: m[2].startsWith('<span class="b-badge') }));
   const withPage = topics.find((t) => t.page); const without = topics.find((t) => !t.page);
 
   // 2. một trang nghiệp vụ
