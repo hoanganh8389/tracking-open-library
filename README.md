@@ -26,6 +26,7 @@ Its long-term job is to serve all seven asset types of [Open Neuralese](https://
 - `/open-library/agents/` shows agents and the work they signed. Vietnamese: `/open-library/vi/agents/`. <!-- [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] MAT-10e -->
 - `/open-library/silks/` lists Silk Threads (business knowledge) with intent search; `/open-library/silk/<owner>/<repo>/<id>/` is one thread. Content appears only when the contributor's consent covers it; verified reuse is shown as unknown and business value as not measured. Vietnamese: add `/vi`. <!-- [2026-12-14 05:14 PM Johnny Chu - Chu Hoàng Anh] POS-012 -->
 - `/open-library/portfolio/<login>/` (noindex) and `/open-library/repos/<owner>/<repo>/` are contributor and repository portfolios: counts and honest statuses only, no score and no rank. Vietnamese: add `/vi`. <!-- [2026-12-14 05:40 PM Johnny Chu - Chu Hoàng Anh] POS-012 -->
+- `/open-ba/` lists business domains and topics; `/open-ba/<domain>/<topic>/` is one business page built from the signed `library/_ba/` of open-ba: flow, ledgers, screens by role and progress derived from evidence, with sample data only. A topic without a page answers `200` with how to write one; an unknown topic is `404`. Needs a published page holding `[open_ba]` (or `BOL_BA_PATH`). English: `/en/open-ba/…` through the site's translation plugin (labels in English, content in Vietnamese, noindex). Self-check: [docs/tools/open-ba-selfcheck.js](docs/tools/open-ba-selfcheck.js). <!-- [2026-12-25 09:27 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bước 3 -->
 - `/tracking-open-library/` is the community page (`[tracking_open_library]`). It shows data freshness, Today / 7 days / 30 days / All tabs, filters, counters, an activity feed with source links, and rankings by category with no composite score ([docs/ranking.md](docs/ranking.md)).
 - `/tracking-open-library/<library>/` shows a library's pull requests, releases, API coverage and recent activity.
 - `/tracking-open-library/<library>/<asset>/` now redirects (`301`) to the symbol page under `/open-library/`. <!-- [2026-12-11 10:15 PM Johnny Chu - Chu Hoàng Anh] LCL-REF -->
@@ -125,7 +126,7 @@ php tests/run.php          # needs bizcity-platform next to this repo, or BIZCIT
 docker run --rm -v "$PWD:/p" -v "$PWD/../bizcity-platform:/bp" -e BIZCITY_PLATFORM_DIR=/bp php:8.2-cli php /p/tests/run.php
 ```
 
-`tests/run.php` checks fourteen things against bizcity-platform:
+`tests/run.php` checks fourteen things against bizcity-platform (T15–T29 cover later features; T29 reads open-ba's `library/_ba/` from `BIZCITY_OPEN_BA_DIR` or `../open-ba` when present):
 
 1. The schema is identical to the platform's copy.
 2. All 64 contract vectors pass.

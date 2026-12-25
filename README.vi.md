@@ -24,6 +24,7 @@ Việc lâu dài là phục vụ đủ bảy loại tài sản của [Open Neura
 - `/open-library/vi/impact/` cho biết thư viện đã chứng minh được gì, ở bản nào, lượt test nào chứng minh; điều chưa đo thì ghi là chưa đo. Bản tiếng Anh: `/open-library/impact/`. <!-- [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27 -->
 - `/open-library/vi/repos/` liệt kê các repo công khai do chính chủ repo chọn đưa lên. Bản tiếng Anh: `/open-library/repos/`. <!-- [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e -->
 - `/open-library/vi/agents/` cho xem các agent và phần việc đã ký. Bản tiếng Anh: `/open-library/agents/`. <!-- [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] MAT-10e -->
+- `/open-ba/` liệt kê miền và chủ đề nghiệp vụ; `/open-ba/<miền>/<chủ đề>/` là một trang nghiệp vụ dựng từ `library/_ba/` có ký của open-ba: luồng, sổ sách, màn theo vai và tiến độ suy từ bằng chứng, chỉ dùng số liệu mẫu. Chủ đề chưa có trang trả `200` kèm cách viết; mã lạ trả `404`. Cần một trang đã đăng có `[open_ba]` (hoặc `BOL_BA_PATH`). Tiếng Anh: `/en/open-ba/…` qua plugin dịch của site (nhãn tiếng Anh, nội dung tiếng Việt, noindex). Tự kiểm: [docs/tools/open-ba-selfcheck.js](docs/tools/open-ba-selfcheck.js). <!-- [2026-12-25 09:27 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bước 3 -->
 - `/open-library/vi/silks/` là danh sách sợi nghiệp vụ (Silk Thread) có tìm theo ý định; `/open-library/vi/silk/<owner>/<repo>/<id>/` là trang một sợi. Chỉ hiện nội dung khi người đóng góp đã đồng ý; tái sử dụng đã xác minh ghi là chưa biết, giá trị nghiệp vụ ghi là chưa đo. Bản tiếng Anh: bỏ `/vi`. <!-- [2026-12-14 05:14 PM Johnny Chu - Chu Hoàng Anh] POS-012 -->
 - `/open-library/vi/portfolio/<login>/` (noindex) và `/open-library/vi/repos/<owner>/<repo>/` là portfolio người được ghi công và repo: chỉ số đếm và trạng thái thật, không điểm, không xếp hạng. Bản tiếng Anh: bỏ `/vi`. <!-- [2026-12-14 05:40 PM Johnny Chu - Chu Hoàng Anh] POS-012 -->
 - `/tracking-open-library/` là trang cộng đồng (`[tracking_open_library]`): độ tươi dữ liệu, tab Hôm nay / 7 ngày / 30 ngày / Tất cả, bộ lọc, bộ đếm, dòng hoạt động có link nguồn, xếp hạng theo hạng mục và không có điểm tổng hợp ([docs/ranking.md](docs/ranking.md)).
@@ -124,7 +125,7 @@ wp tol claims remove <mã>  # gỡ liên kết gh:<mã> (quản trị)
 php tests/run.php          # cần bizcity-platform nằm cạnh repo này, hoặc đặt BIZCITY_PLATFORM_DIR
 ```
 
-`tests/run.php` kiểm mười bốn điều so với bizcity-platform:
+`tests/run.php` kiểm mười bốn điều so với bizcity-platform (T15–T29 cho các tính năng sau; T29 đọc `library/_ba/` của open-ba từ `BIZCITY_OPEN_BA_DIR` hoặc `../open-ba` nếu có):
 
 1. Khuôn trùng với bản của platform.
 2. Đạt cả 64 vector hợp đồng.
