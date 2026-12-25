@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.23.0] — 2026-12-25
+
+### Added
+- <!-- [2026-12-25 09:27 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bước 3 --> `/open-ba/` business pages (open-ba `docs/TRANG-NGHIEP-VU.md`, step 3), read from the signed `library/_ba/` of the active generation. `/open-ba/` lists the domains and topics; `/open-ba/<domain>/<topic>/` renders one `open_ba_page@1`: Silks underneath (a Silk without consent shows name, repo and role only), flow with rule codes (rule text of a public Silk comes from the synced `library/_silk/`), ledgers, screens by role, progress with status derived from evidence, next steps and pinned sources. A topic without a page answers `200` with how to write one; an unknown topic answers `404` without a redirect.
+- <!-- [2026-12-25 09:27 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bước 3 --> The page model is checked against a closed allowlist (`TOL_Ba::parse_page`): only `kpi`, `table`, `note`, `steps` blocks; table cells are text, `{badge, tone}` or `{button}` with no link; every text is escaped; links are GitHub URLs pinned to a commit. A file that does not match shows "page could not be read" instead of a partial page.
+- <!-- [2026-12-25 09:27 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bước 3 --> Shortcode `[open_ba]` and constant `BOL_BA_PATH` choose the root page. English through the site's `/en/` translation prefix: English labels marked `no_translate`, Vietnamese content marked `lang="vi"` with a notice, noindex until the page source has an English version.
+- <!-- [2026-12-25 09:27 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bước 3 --> Admin status row "Trang Open BA"; test T29 (hostile models, escaping, real `library/_ba/`); read-only browser self-check `docs/tools/open-ba-selfcheck.js`.
+
 ## [0.22.0] — 2026-12-25
 
 ### Changed

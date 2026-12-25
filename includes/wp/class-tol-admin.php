@@ -57,6 +57,9 @@ class TOL_Admin {
 		$row( 'Phiên bản plugin', esc_html( TOL_VERSION ) );
 		$row( 'Nguồn', '<code>' . esc_html( TOL_Config::source_base() . TOL_Config::source_ref() . '/' . TOL_Sync::MANIFEST ) . '</code>' );
 		$row( 'Thế hệ đang dùng', $a ? esc_html( "thế hệ {$a->generation} @ " . substr( $a->source_sha, 0, 12 ) . " · {$a->signature_state} · {$a->created_at} UTC" ) . ( 'UNSIGNED' === $a->signature_state ? ' <strong>— chưa ký: chỉ kiểm nguyên vẹn, chưa chứng minh nguồn</strong>' : '' ) : '<em>chưa có — bấm Đồng bộ</em>' );
+		// [2026-12-25 09:11 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bước 3 — trang gốc Open BA và dữ liệu library/_ba/
+		$bi = TOL_Ba_Page::index();
+		$row( 'Trang Open BA', ( TOL_Ba_Page::page_id() ? '<a href="' . esc_url( TOL_Ba_Page::base_url() ) . '">' . esc_html( TOL_Ba_Page::base_url() ) . '</a>' : '<em>chưa có — tạo trang đã đăng có shortcode [open_ba] (ví dụ đường /open-ba/)</em>' ) . ' · ' . ( $bi ? esc_html( "library/_ba/: {$bi['topics']} chủ đề, {$bi['pages']} trang" ) : esc_html( 'library/_ba/: không có hoặc sai khuôn trong thế hệ đang dùng' ) ) );
 		$row( 'Lần đồng bộ gần nhất', $last ? esc_html( wp_date( 'Y-m-d H:i', $last['at'] ) . " · {$last['status']} · {$last['message']}" ) : '—' );
 		$row( 'Projection', $proj ? esc_html( substr( $proj['hash'], 0, 23 ) . '… · ' . wp_json_encode( $proj['counts'] ) ) : '—' );
 		$q = TOL_Store::queue_counts(); $parts = array(); foreach ( $q as $k => $n ) $parts[] = "$k $n";

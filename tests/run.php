@@ -31,6 +31,7 @@ require TOL_DIR . 'includes/core/class-tol-impact.php'; // [2026-12-12 02:43 PM 
 require TOL_DIR . 'includes/core/class-tol-repos.php'; // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — T16
 require TOL_DIR . 'includes/core/class-tol-silk.php'; // [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — T18
 require TOL_DIR . 'includes/core/class-tol-neuralese.php'; // [2026-12-15 03:31 PM Johnny Chu - Chu Hoàng Anh] ON-05 — T22
+require TOL_DIR . 'includes/core/class-tol-ba.php'; // [2026-12-25 09:11 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES — T29
 require TOL_DIR . 'includes/core/class-tol-receipts.php'; // [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] — T17
 define( 'ABSPATH', '/nonexistent/' ); // chỉ để nạp lớp WP có phần thuần (gate / judge); không gọi hàm WP
 require TOL_DIR . 'includes/wp/class-tol-webhook.php';
@@ -963,5 +964,89 @@ foreach ( $routes as $name => $cases ) {
 	}
 }
 $out( 'T28 evidence + bản đồ lỗi: khuôn đóng + chọn mức (vector Node), tên tệp không lẫn loại, không tự chứng nhận, route qua bộ khớp WordPress, llms.txt', $bad );
+
+// T29 [2026-12-25 09:11 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bước 3 — trang nghiệp vụ /open-ba/: khuôn đóng, chỉ khối cho phép, mọi chữ thoát, link chỉ GitHub ghim commit
+$bad = array();
+$R = 'hoanganh8389/open-ketoan'; $sha = str_repeat( 'a', 40 );
+$mini = array(
+	'schema' => 'open_ba_page@1', 'topic' => 'multi.internal', 'path' => '/open-ba/multi/internal/', 'language' => 'vi',
+	'domain' => array( 'id' => 'multi', 'vi' => 'Đa đơn vị', 'en' => 'Multi-unit' ), 'topic_title' => array( 'vi' => 'Nội bộ', 'en' => 'Internal' ),
+	'title' => 'A & "B" \'C\'', 'summary' => 'Tóm tắt.', 'sample_data' => true,
+	'silks' => array(
+		array( 'ref' => "$R:inventory.stock-transfer", 'repo' => $R, 'id' => 'inventory.stock-transfer', 'role' => 'Vai', 'public' => true, 'version_source' => '0.3.0', 'title' => 'Chuyển kho', 'intent' => 'Ý định.', 'version_published' => '0.2.0', 'url' => "https://github.com/$R/blob/$sha/docs/silk/inventory.stock-transfer.silk.md", 'consent' => array( "https://github.com/$R/blob/$sha/docs/silk/CONSENT.md" ), 'stale' => true ),
+		array( 'ref' => "$R:cash.internal-transfer", 'repo' => $R, 'id' => 'cash.internal-transfer', 'role' => 'Vai kín', 'public' => false, 'version_source' => '0.2.0' ),
+	),
+	'flow' => array( array( 'id' => 's1', 'actor' => 'Kho', 'action' => 'Lập phiếu.', 'result' => 'Đang chuyển.', 'rules' => array( array( 'ref' => "$R:inventory.stock-transfer", 'rule' => 'R01', 'public' => true ), array( 'ref' => "$R:cash.internal-transfer", 'rule' => 'R04', 'public' => false ) ) ) ),
+	'ledgers' => array( array( 'id' => 'noi-bo', 'title' => 'Sổ nội bộ', 'rows' => array( array( 'case' => 'Cùng đơn vị', 'documents' => 'Phiếu', 'entry' => 'Ghi.', 'basis' => 'template', 'basis_label' => array( 'vi' => 'Theo tài liệu mẫu', 'en' => 'From the template document' ), 'rules' => array() ) ) ) ),
+	'screens' => array( array( 'id' => 'ban', 'role' => 'Kế toán', 'title' => 'Bàn làm việc', 'kind' => 'proposed', 'kind_label' => array( 'vi' => 'Màn mẫu đề xuất', 'en' => 'Proposed sample screen' ), 'evidence' => null, 'blocks' => array(
+		array( 'type' => 'kpi', 'items' => array( array( 'value' => '4 phiếu', 'label' => 'Quá hạn', 'tone' => 'warn' ) ) ),
+		array( 'type' => 'table', 'title' => 'Bảng', 'columns' => array( 'A', 'B', 'C' ), 'rows' => array( array( 'x', array( 'badge' => 'Khớp', 'tone' => 'ok' ), array( 'button' => 'Nhận' ) ) ) ),
+		array( 'type' => 'note', 'text' => 'Ghi chú.' ), array( 'type' => 'steps', 'items' => array( 'Một', 'Hai' ) ) ) ) ),
+	'progress' => array( array( 'id' => 'p1', 'item' => 'Mục', 'detail' => 'Chi tiết.', 'evidence' => array( 'code' => "$R:apps/web/src/X.tsx" ), 'status' => 'CODE', 'status_label' => array( 'vi' => 'Có mã, chưa có Silk', 'en' => 'Code exists, no Silk yet' ), 'why' => 'Tệp có.' ) ),
+	'next' => array( 'Việc sau.' ),
+	'sources' => array( array( 'label' => 'Nguồn', 'url' => "https://github.com/$R/blob/$sha/docs/a.md" ) ),
+	'built_from' => array( 'page_source' => 'trang/multi.internal.json', 'page_source_sha256' => str_repeat( 'b', 64 ), 'snapshot_generated_at' => '2026-12-25T13:00:20Z', 'publisher' => array( 'repo' => 'hoanganh8389/bizcity-platform', 'commit' => $sha, 'generation' => 42, 'signature_state' => 'VERIFIED' ), 'sources' => array( array( 'repo' => $R, 'commit' => $sha ) ) ),
+);
+$J = function ( $a ) { return json_encode( $a, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); };
+$p = TOL_Ba::parse_page( $J( $mini ), 'multi.internal' );
+if ( ! $p ) $bad[] = 'trang mẫu đúng khuôn mà bị từ chối';
+$mut = function ( $f ) use ( $mini, $J ) { $m = $mini; $f( $m ); return TOL_Ba::parse_page( $J( $m ), 'multi.internal' ); };
+$hostile = array(
+	'thẻ HTML trong tiêu đề'        => function ( &$m ) { $m['title'] = '<script>alert(1)</script>'; },
+	'link javascript: ở nguồn'      => function ( &$m ) { $m['sources'][0]['url'] = 'javascript:alert(1)'; },
+	'link ngoài GitHub ở nguồn'     => function ( &$m ) { $m['sources'][0]['url'] = 'https://evil.example/x'; },
+	'link không ghim commit'        => function ( &$m ) { $m['silks'][0]['url'] = "https://github.com/hoanganh8389/open-ketoan/blob/main/x.silk.md"; },
+	'khối lạ'                       => function ( &$m ) { $m['screens'][0]['blocks'][] = array( 'type' => 'html', 'text' => 'x' ); },
+	'ô bảng có href'                => function ( &$m ) { $m['screens'][0]['blocks'][1]['rows'][0][2] = array( 'button' => 'Nhận', 'href' => 'https://x' ); },
+	'tone lạ'                       => function ( &$m ) { $m['screens'][0]['blocks'][1]['rows'][0][1]['tone'] = 'red;background:url(x)'; },
+	'hàng lệch số cột'              => function ( &$m ) { $m['screens'][0]['blocks'][1]['rows'][0][] = 'thừa'; },
+	'khoá thừa ở đầu'               => function ( &$m ) { $m['html'] = 'x'; },
+	'trạng thái gõ tay lạ'          => function ( &$m ) { $m['progress'][0]['status'] = 'DONE'; },
+	'bằng chứng hai dạng'           => function ( &$m ) { $m['progress'][0]['evidence'] = array( 'plan' => true, 'code' => 'a/b:c' ); },
+	'đường mã có ..'                => function ( &$m ) { $m['progress'][0]['evidence'] = array( 'code' => 'a/b:../x' ); },
+	'không phải số mẫu'             => function ( &$m ) { $m['sample_data'] = false; },
+	'đường lệch chủ đề'             => function ( &$m ) { $m['path'] = '/open-ba/multi/other/'; },
+	'màn existing không bằng chứng' => function ( &$m ) { $m['screens'][0]['kind'] = 'existing'; },
+	'Silk kín lộ ý định'            => function ( &$m ) { $m['silks'][1]['intent'] = 'lộ'; },
+);
+foreach ( $hostile as $why => $f ) if ( null !== $mut( $f ) ) $bad[] = "phải từ chối: $why";
+if ( null !== TOL_Ba::parse_page( $J( $mini ), 'multi.other' ) ) $bad[] = 'tệp của chủ đề khác phải bị từ chối';
+if ( $p ) {
+	$items = array( array( 'owner' => 'hoanganh8389', 'repo' => 'open-ketoan', 'id' => 'inventory.stock-transfer', 'content' => array( 'rules' => array( array( 'id' => 'R01', 'type' => null, 'text' => 'Quy tắc <một> & "hai"', 'sources' => array() ) ) ) ) );
+	$d = array( 'id' => 'multi', 'vi' => 'Đa đơn vị', 'en' => 'Multi-unit' ); $t = array( 'topic' => 'multi.internal', 'slug' => 'internal', 'vi' => 'Nội bộ', 'en' => 'Internal', 'page' => true );
+	$vi = TOL_Ba::render_page( $p, $d, $t, 'vi', '/open-ba/', $items, function ( $it ) { return '/open-library/vi/silk/x/'; }, array( 'en', '/en/open-ba/multi/internal/' ), array( 46, $sha, 'VERIFIED' ) );
+	$en = TOL_Ba::render_page( $p, $d, $t, 'en', '/en/open-ba/', $items, null, array( 'vi', '/open-ba/multi/internal/' ), null );
+	if ( false === strpos( $vi, 'A &amp; &quot;B&quot; &#039;C&#039;' ) ) $bad[] = 'tiêu đề không được thoát';
+	if ( false === strpos( $vi, 'Quy tắc &lt;một&gt; &amp; &quot;hai&quot;' ) ) $bad[] = 'chữ quy tắc lấy từ Silk đã đồng bộ, phải thoát';
+	if ( false === strpos( $vi, 'internal-transfer#R04 (chưa công khai)' ) || false !== strpos( $vi, 'Vai kín</span><br><span' ) ) $bad[] = 'Silk kín: chỉ tên, vai và mã quy tắc';
+	if ( false === strpos( $vi, 'href="/open-library/vi/silk/x/"' ) || false === strpos( $en, 'href="https://github.com/hoanganh8389/open-ketoan/blob/' ) ) $bad[] = 'Silk công khai: trang Silk của site khi có, không thì GitHub ghim';
+	if ( false === strpos( $vi, 'Bản thư viện 0.2.0 cũ hơn nguồn 0.3.0' ) ) $bad[] = 'Silk cũ hơn nguồn phải báo';
+	foreach ( array( 'Màn mẫu đề xuất', 'Số liệu minh hoạ', 'Có mã, chưa có Silk', 'Theo tài liệu mẫu', 'class="b-btn">Nhận', 't-ok">Khớp', 'b-kpi t-warn', 'Thế hệ thư viện 46 @ aaaaaaaa' ) as $s ) if ( false === strpos( $vi, $s ) ) $bad[] = "bản vi thiếu: $s";
+	if ( preg_match( '/<(script|iframe|form|input|img)\b/i', $vi . $en ) || preg_match( '/\son\w+=/i', $vi . $en ) ) $bad[] = 'có thẻ hay sự kiện ngoài danh sách cho phép';
+	if ( 1 !== preg_match_all( '/<a href="https:\/\/github\.com\/[^"]+" rel="noopener">Nguồn<\/a>/', $vi ) || preg_match( '/<a [^>]*href="(?!https:\/\/github\.com\/|\/|#)/', $vi . $en ) ) $bad[] = 'link chỉ là GitHub hoặc đường trong site';
+	if ( false === strpos( $en, 'no_translate' ) || false === strpos( $en, 'Proposed sample screen' ) || false === strpos( $en, 'content is written in Vietnamese' ) || false === strpos( $en, '<h1 lang="vi">' ) ) $bad[] = 'bản en: nhãn tiếng Anh, no_translate, nội dung đánh dấu lang="vi" kèm thông báo';
+	$miss = TOL_Ba::render_missing( $d, $t, 'vi', '/open-ba/' );
+	if ( false === strpos( $miss, 'Chưa có trang nghiệp vụ' ) || false === strpos( $miss, 'trang/multi.internal.json' ) ) $bad[] = 'chủ đề chưa có trang: hướng dẫn viết nguồn';
+}
+$ix = array( 'schema' => 'open_ba_pages_index@1', 'pages' => 1, 'topics' => 2, 'domains' => array( array( 'id' => 'multi', 'vi' => 'Đa đơn vị', 'en' => 'Multi-unit', 'topics' => array(
+	array( 'topic' => 'multi.internal', 'vi' => 'Nội bộ', 'en' => 'Internal', 'page' => '/open-ba/multi/internal/' ), array( 'topic' => 'multi.org-tree', 'vi' => 'Cây', 'en' => 'Tree', 'page' => null ) ) ) ) );
+$idx = TOL_Ba::parse_index( $J( $ix ) );
+if ( ! $idx || ! TOL_Ba::find( $idx, 'multi', 'org-tree' ) || TOL_Ba::find( $idx, 'multi', 'khong-co' ) || TOL_Ba::find( $idx, 'gl', 'internal' ) ) $bad[] = 'mục lục: tìm đúng chủ đề, mã lạ ⇒ không có (404)';
+$ix2 = $ix; $ix2['pages'] = 2; if ( TOL_Ba::parse_index( $J( $ix2 ) ) ) $bad[] = 'mục lục đếm lệch phải bị từ chối';
+$ix3 = $ix; $ix3['domains'][0]['topics'][1]['page'] = '/khac/'; if ( TOL_Ba::parse_index( $J( $ix3 ) ) ) $bad[] = 'đường trang lệch chủ đề phải bị từ chối';
+if ( $idx ) {
+	$land = TOL_Ba::render_landing( $idx, array( 'multi.internal' => array( 3, 1 ) ), 'vi', function ( $a, $b ) { return "/open-ba/$a/$b/"; }, array( 46, $sha, 'VERIFIED' ) );
+	if ( false === strpos( $land, 'href="/open-ba/multi/internal/"' ) || false === strpos( $land, '3 (1 công khai)' ) || false === strpos( $land, 'href="/open-ba/multi/org-tree/"' ) ) $bad[] = 'trang gốc: liệt kê chủ đề, đếm Silk';
+}
+if ( false === strpos( TOL_Ba::render_landing( null, array(), 'vi', function () { return ''; }, null ), 'Chưa có dữ liệu Open BA' ) ) $bad[] = 'không có library/_ba/ ⇒ báo, không lỗi';
+// dữ liệu thật của open-ba (nếu có BIZCITY_OPEN_BA_DIR hoặc ../open-ba)
+$OBD = rtrim( getenv( 'BIZCITY_OPEN_BA_DIR' ) ?: dirname( TOL_DIR ) . '/open-ba', '/\\' ) . '/';
+if ( is_file( $OBD . 'library/_ba/index.json' ) ) {
+	$ri = TOL_Ba::parse_index( (string) file_get_contents( $OBD . 'library/_ba/index.json' ) );
+	if ( ! $ri ) $bad[] = 'library/_ba/index.json thật sai khuôn';
+	else foreach ( $ri['domains'] as $dd ) foreach ( $dd['topics'] as $tt ) if ( $tt['page'] && ! TOL_Ba::parse_page( (string) @file_get_contents( $OBD . TOL_Ba::file_of( $tt['topic'] ) ), $tt['topic'] ) ) $bad[] = 'trang thật sai khuôn: ' . $tt['topic'];
+	echo '  · dữ liệu thật: ' . ( $ri ? count( $ri['domains'] ) . " miền, {$ri['topics']} chủ đề, {$ri['pages']} trang" : 'không đọc được' ) . "\n";
+} else echo "  · không thấy open-ba/library/_ba — bỏ ca dữ liệu thật (đặt BIZCITY_OPEN_BA_DIR)\n";
+$out( 'T29 trang nghiệp vụ /open-ba/: khuôn đóng, khối cho phép, chữ thoát, link GitHub ghim, Silk kín chỉ hiện tên, bản en', $bad );
 
 exit( $fail ? 1 : 0 );
