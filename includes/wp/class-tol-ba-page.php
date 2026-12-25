@@ -118,7 +118,7 @@ class TOL_Ba_Page {
 		if ( false === $v ) return '';
 		if ( ! $v ) {
 			$idx = self::index(); $stats = array();
-			if ( $idx ) foreach ( $idx['domains'] as $d ) foreach ( $d['topics'] as $t ) if ( $t['page'] && ( $p = self::page( $t['topic'] ) ) ) $stats[ $t['topic'] ] = array( count( $p['silks'] ), count( array_filter( $p['silks'], function ( $s ) { return $s['public']; } ) ) );
+			if ( $idx ) foreach ( $idx['domains'] as $d ) foreach ( $d['topics'] as $t ) if ( $t['page'] && ( $p = self::page( $t['topic'] ) ) ) $stats[ $t['topic'] ] = array( count( $p['silks'] ), count( array_filter( $p['silks'], function ( $s ) { return $s['public']; } ) ), $p['origin'] ); // [2026-12-25 10:28 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES chắt từ Silk — origin cho nhãn "Chắt từ Silk"
 			$out = TOL_Ba::render_landing( $idx, $stats, $l, function ( $d, $s ) use ( $l ) { return self::url( $d, $s, $l ); }, self::gen() );
 		} else {
 			list( $d, $t ) = $v; $home = self::lang_url( self::base_url(), $l );

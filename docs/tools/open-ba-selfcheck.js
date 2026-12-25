@@ -28,9 +28,10 @@
   add('Trang gốc: không thẻ / link lạ', lp && !unsafe(lp) && !safeLinks(lp).length ? 'PASS' : 'FAIL', base, safeLinks(lp).slice(0, 2).join(' ') || 'chỉ link trong site và GitHub');
 
   // tìm một chủ đề có trang và một chủ đề chưa có trang từ bảng của trang gốc
-  const topicRe = new RegExp('<tr[^>]*><td><a href="(' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[a-z][a-z0-9-]*/[a-z0-9][a-z0-9-]*/)">[^<]*</a></td><td>(<span class="b-badge t-ok">|<span class="b-soft">|[^<]*</td>)', 'g'); // [2026-12-25 09:39 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bố cục — hàng có class b-has / b-none
-  const topics = [...lp.matchAll(topicRe)].map((m) => ({ url: m[1].replace(/&amp;/g, '&'), page: m[2].startsWith('<span class="b-badge') }));
-  const withPage = topics.find((t) => t.page); const without = topics.find((t) => !t.page);
+  const topicRe = new RegExp('<tr[^>]*><td><a href="(' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[a-z][a-z0-9-]*/[a-z0-9][a-z0-9-]*/)">[^<]*</a></td><td>(<span class="b-badge t-(?:ok|info)">|<span class="b-soft">|[^<]*</td>)', 'g'); // [2026-12-25 09:39 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bố cục — hàng có class b-has / b-none
+  const topics = [...lp.matchAll(topicRe)].map((m) => ({ url: m[1].replace(/&amp;/g, '&'), page: m[2].startsWith('<span class="b-badge'), src: m[2].startsWith('<span class="b-badge t-ok') }));
+  // [2026-12-25 10:28 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES chắt từ Silk — ưu tiên trang viết tay (có luồng, bảng sổ); trang chắt kiểm riêng
+  const withPage = topics.find((t) => t.page && t.src) || topics.find((t) => t.page); const distilled = topics.find((t) => t.page && !t.src); const without = topics.find((t) => !t.page);
 
   // 2. một trang nghiệp vụ
   if (!withPage) add('Trang chủ đề có trang', 'SKIP', base, 'mục lục chưa có chủ đề nào có trang');
@@ -44,6 +45,16 @@
     add('Trang chủ đề: không thẻ / link lạ', pp && !unsafe(pp) && !safeLinks(pp).length ? 'PASS' : 'FAIL', withPage.url, safeLinks(pp).slice(0, 2).join(' ') || 'chỉ link trong site và GitHub');
     const canon = (P.html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
     add('Canonical đúng đường chủ đề', canon ? (canon === withPage.url ? 'PASS' : 'FAIL') : 'SKIP', withPage.url, canon || 'theme / SEO plugin không in canonical');
+  }
+
+  // 2b. một trang chắt từ Silk ([2026-12-25 10:28 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES chắt từ Silk)
+  if (!distilled) add('Trang chắt từ Silk', 'SKIP', base, 'chưa có chủ đề nào chỉ có Silk');
+  else {
+    const D = await get(distilled.url); const dp = part(D.html);
+    const need = ['<h1', 'Silk làm nền', 'Trang chắt tự động từ Silk', 'Nội dung từ Silk'];
+    const miss = need.filter((s) => !dp.includes(s)); const rules = (dp.match(/<table class="b-rules">/g) || []).length;
+    add('Trang chắt từ Silk 200 + đủ phần', D.status === 200 && !miss.length ? 'PASS' : 'FAIL', distilled.url, `HTTP ${D.status}${miss.length ? ', thiếu: ' + miss.join(', ') : `, ${rules} bảng quy tắc`}`);
+    add('Trang chắt: không thẻ / link lạ', dp && !unsafe(dp) && !safeLinks(dp).length ? 'PASS' : 'FAIL', distilled.url, safeLinks(dp).slice(0, 2).join(' ') || 'chỉ link trong site và GitHub');
   }
 
   // 3. chủ đề chưa có trang ⇒ 200 kèm hướng dẫn
