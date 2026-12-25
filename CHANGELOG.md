@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.22.0] — 2026-12-25
+
+### Changed
+- <!-- [2026-12-25 08:46 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-CUTOVER C4 --> Default source is now [open-ba](https://github.com/hoanganh8389/open-ba) (ADR-0008, cutover step C4): `BOL_SOURCE_BASE` `https://raw.githubusercontent.com/hoanganh8389/open-ba`, `BOL_SOURCE_REPO` `hoanganh8389/open-ba`. Sites that define these constants keep their values.
+- <!-- [2026-12-25 08:46 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-CUTOVER C4 --> Built-in trusted keys: `open-ba-library-2026` (publisher `hoanganh8389/open-ba`) added; `bizcity-library-2026` (bizcity-platform) kept so the source can be switched back. A site that defines `BOL_TRUSTED_KEYS` must add the open-ba entry itself, or sync stops with `UNTRUSTED_KEY` and the last good generation stays active.
+- <!-- [2026-12-25 08:46 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-CUTOVER C4 --> Test T13 checks both keys and the default source; with `BIZCITY_OPEN_BA_DIR` it also verifies and judges open-ba's real signed manifest.
+
 ## [0.21.3] — 2026-12-22
 
 ### Fixed
