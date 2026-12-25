@@ -480,6 +480,16 @@ $out( 'T12 runtime tự khai bol_runtime@1 + nhận hồ sơ OAuth (PKCE, khuôn
 $bad = array();
 $bk = TOL_Config::trusted_keys();
 if ( ! $bk || 'bizcity-library-2026' !== $bk->keys[0]->key_id ) $bad[] = 'khoá nhúng sẵn sai khuôn hoặc không được dùng khi thiếu BOL_TRUSTED_KEYS';
+// [2026-12-25 08:46 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-CUTOVER C4 — khoá thứ hai của open-ba, nguồn mặc định là open-ba; manifest thật của open-ba (nếu có BIZCITY_OPEN_BA_DIR) phải VERIFIED.
+if ( ! $bk || ! isset( $bk->keys[1] ) || 'open-ba-library-2026' !== $bk->keys[1]->key_id || 'hoanganh8389/open-ba' !== $bk->keys[1]->publisher_repo_slug ) $bad[] = 'thiếu khoá nhúng open-ba-library-2026 gắn hoanganh8389/open-ba';
+if ( 'hoanganh8389/open-ba' !== TOL_Config::source_repo() || false === strpos( TOL_Config::source_base(), '/hoanganh8389/open-ba/' ) ) $bad[] = 'nguồn mặc định phải là open-ba';
+$OB = getenv( 'BIZCITY_OPEN_BA_DIR' );
+if ( $OB && is_file( rtrim( $OB, '/\\' ) . '/library/manifest.json' ) ) {
+	$om = TOL_Json::decode( file_get_contents( rtrim( $OB, '/\\' ) . '/library/manifest.json' ) );
+	if ( 'VERIFIED' !== TOL_Rules::signature_state( $om, $bk ) ) $bad[] = 'manifest thật của open-ba không VERIFIED với khoá nhúng: ' . TOL_Rules::signature_state( $om, $bk );
+	list( $os ) = TOL_Sync::judge( $om, $bk, false, TOL_Config::source_repo(), 0, '' );
+	if ( 'VERIFIED' !== $os ) $bad[] = 'judge manifest open-ba với cấu hình mặc định: ' . $os;
+} else echo "  · không có BIZCITY_OPEN_BA_DIR — bỏ ca kiểm manifest thật của open-ba\n";
 $lm = TOL_Json::decode( file_get_contents( $P . 'library/manifest.json' ) );
 if ( isset( $lm->signature ) ) {
 	if ( 'VERIFIED' !== TOL_Rules::signature_state( $lm, $bk ) ) $bad[] = 'manifest thật đã ký mà khoá nhúng không kiểm ra VERIFIED: ' . TOL_Rules::signature_state( $lm, $bk );
@@ -488,7 +498,7 @@ if ( isset( $lm->signature ) ) {
 	$rk = json_decode( TOL_Config::BUILTIN_TRUSTED_KEYS ); $rk->keys[0]->status = 'revoked';
 	if ( 'REVOKED_KEY' !== TOL_Rules::signature_state( $lm, $rk ) ) $bad[] = 'khoá thu hồi phải ra REVOKED_KEY';
 } else echo "  · library/manifest.json chưa ký — bỏ ca kiểm chữ ký thật\n";
-$out( 'T13 khoá công khai nhúng sẵn bizcity-library-2026', $bad );
+$out( 'T13 khoá công khai nhúng sẵn bizcity-library-2026 + open-ba-library-2026, nguồn mặc định open-ba', $bad );
 
 // T14 [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — tra cứu kiểu Reference (phần thuần) trên dữ liệu thật của bizcity-platform
 $bad = array();

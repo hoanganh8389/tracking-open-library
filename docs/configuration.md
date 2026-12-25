@@ -5,11 +5,11 @@ All settings are PHP constants in `wp-config.php`, except the built-in public si
 | Constant | Default | Meaning |
 |---|---|---|
 | `BOL_WEBHOOK_SECRET` | none | Shared secret for `X-Hub-Signature-256`, at least 20 characters. Without it the webhook answers `503`. |
-| `BOL_TRUSTED_KEYS` | built-in key `bizcity-library-2026` <!-- [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 --> | JSON string in the `bizcity_library_trusted_keys@1` format (ed25519 public keys, status, publisher). If it is malformed, the plugin treats it as having no keys. |
+| `BOL_TRUSTED_KEYS` | built-in keys `bizcity-library-2026` and `open-ba-library-2026` <!-- [2026-12-25 08:46 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-CUTOVER C4 --> <!-- [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 --> | JSON string in the `bizcity_library_trusted_keys@1` format (ed25519 public keys, status, publisher). If it is malformed, the plugin treats it as having no keys. |
 | `BOL_ALLOW_UNSIGNED` | `false` | Accept `UNSIGNED` manifests. **Ignored when `wp_get_environment_type()` is `production`**, which is WordPress's default (ADR-0004 decision 4). |
-| `BOL_SOURCE_BASE` | `https://raw.githubusercontent.com/hoanganh8389/bizcity-platform` | Where `library/` is read from. Must be `https://` on an allowed host. |
+| `BOL_SOURCE_BASE` | `https://raw.githubusercontent.com/hoanganh8389/open-ba` (before 0.22.0: `…/bizcity-platform`) | Where `library/` is read from. Must be `https://` on an allowed host. |
 | `BOL_SOURCE_REF` | `main` | Branch or tag for `library/manifest.json`. Files are always read at the manifest's `source_sha`. |
-| `BOL_SOURCE_REPO` | `hoanganh8389/bizcity-platform` | The manifest's `repo_slug` and `publisher.repo_slug` must equal this. |
+| `BOL_SOURCE_REPO` | `hoanganh8389/open-ba` (before 0.22.0: `hoanganh8389/bizcity-platform`) | The manifest's `repo_slug` and `publisher.repo_slug` must equal this. |
 | `BOL_ALLOWED_HOSTS` | `['raw.githubusercontent.com']` | Allowed hosts for sync, as an array or a comma-separated string. |
 | `BOL_MAX_BODY` | `1048576` | Largest webhook body accepted, in bytes (`413` above it). |
 | `BOL_MAX_SYNC_BYTES` | `33554432` | Largest total size of one generation. |
@@ -35,6 +35,9 @@ The plugin ships with the publisher's public key, so a site whose `wp-config.php
 | key_id | public_key | publisher |
 |---|---|---|
 | `bizcity-library-2026` | `rsDPfLDGWAUVc4Y6gbo3rP3yoMIfdZ3MVtkKEykhaIg=` | `hoanganh8389/bizcity-platform` |
+| `open-ba-library-2026` | `rsDPfLDGWAUVc4Y6gbo3rP3yoMIfdZ3MVtkKEykhaIg=` | `hoanganh8389/open-ba` |
+
+Since 0.22.0 the default source is open-ba ([ADR-0008](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/adr/ADR-0008-open-ba-noi-cong-bo-thu-vien.md)). Both publishers share one generation counter, so switching the source never looks like a rollback. To go back to bizcity-platform, define `BOL_SOURCE_BASE` and `BOL_SOURCE_REPO` with the Platform values; Platform must then publish a generation higher than the active one.
 
 The private key never leaves the publisher's machine. To replace or revoke the built-in key, define `BOL_TRUSTED_KEYS`, which replaces the whole list:
 

@@ -10,16 +10,18 @@ class TOL_Config {
 	/**
 	 * [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 — chủ yêu cầu nhúng khoá CÔNG KHAI vào plugin (wp-config bị BPS Security khoá, sửa sẽ bị khôi phục).
 	 * Khoá riêng chỉ ở máy chủ dự án. BOL_TRUSTED_KEYS (nếu đặt) thay hẳn danh sách này, kể cả để thu hồi (status: revoked).
+	 * [2026-12-25 08:46 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-CUTOVER C4 — ADR-0008: open-ba là nơi công bố; thêm khoá open-ba-library-2026 (cùng khoá công khai, gắn hoanganh8389/open-ba). Giữ khoá Platform để lùi nguồn được.
 	 */
-	const BUILTIN_TRUSTED_KEYS = '{"schema_version":"bizcity_library_trusted_keys@1","keys":[{"key_id":"bizcity-library-2026","alg":"ed25519","public_key":"rsDPfLDGWAUVc4Y6gbo3rP3yoMIfdZ3MVtkKEykhaIg=","status":"active","publisher_repo_slug":"hoanganh8389/bizcity-platform"}]}';
+	const BUILTIN_TRUSTED_KEYS = '{"schema_version":"bizcity_library_trusted_keys@1","keys":[{"key_id":"bizcity-library-2026","alg":"ed25519","public_key":"rsDPfLDGWAUVc4Y6gbo3rP3yoMIfdZ3MVtkKEykhaIg=","status":"active","publisher_repo_slug":"hoanganh8389/bizcity-platform"},{"key_id":"open-ba-library-2026","alg":"ed25519","public_key":"rsDPfLDGWAUVc4Y6gbo3rP3yoMIfdZ3MVtkKEykhaIg=","status":"active","publisher_repo_slug":"hoanganh8389/open-ba"}]}';
 
 	private static function c( $name, $default ) { return defined( $name ) ? constant( $name ) : $default; }
 
 	public static function secret() { return (string) self::c( 'BOL_WEBHOOK_SECRET', '' ); }
 	public static function max_body() { return max( 1024, (int) self::c( 'BOL_MAX_BODY', 1048576 ) ); }
-	public static function source_base() { return rtrim( (string) self::c( 'BOL_SOURCE_BASE', 'https://raw.githubusercontent.com/hoanganh8389/bizcity-platform' ), '/' ) . '/'; }
+	/** [2026-12-25 08:46 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-CUTOVER C4 — nguồn mặc định là open-ba (trước 0.22.0: bizcity-platform). Lùi: đặt BOL_SOURCE_BASE + BOL_SOURCE_REPO về Platform. */
+	public static function source_base() { return rtrim( (string) self::c( 'BOL_SOURCE_BASE', 'https://raw.githubusercontent.com/hoanganh8389/open-ba' ), '/' ) . '/'; }
 	public static function source_ref() { $r = (string) self::c( 'BOL_SOURCE_REF', 'main' ); return preg_match( '~^[A-Za-z0-9._/-]{1,100}$~D', $r ) ? $r : 'main'; }
-	public static function source_repo() { return (string) self::c( 'BOL_SOURCE_REPO', 'hoanganh8389/bizcity-platform' ); }
+	public static function source_repo() { return (string) self::c( 'BOL_SOURCE_REPO', 'hoanganh8389/open-ba' ); }
 	public static function allowed_hosts() { $h = self::c( 'BOL_ALLOWED_HOSTS', array( 'raw.githubusercontent.com' ) ); return is_array( $h ) ? $h : array_map( 'trim', explode( ',', (string) $h ) ); }
 	/** ADR-0004 quyết định 4: chỉ thế hệ VERIFIED được kích hoạt. BOL_ALLOW_UNSIGNED là lối thử cho staging khi chưa có khoá (Q-LCL-12): bị bỏ qua nếu môi trường là production (mặc định của WP). */
 	public static function allow_unsigned() { return (bool) self::c( 'BOL_ALLOW_UNSIGNED', false ) && 'production' !== wp_get_environment_type(); }
