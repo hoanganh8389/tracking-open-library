@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.24.0] — 2026-12-25
+
+### Added
+- <!-- [2026-12-25 10:28 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES chắt từ Silk --> Pages distilled from Silk (open-ba `docs/OPEN-BA-PAGE-v1.md` §4.4): a page model may carry `origin: "silk"`, with an empty flow and `built_from.page_source` = `catalog/silk-map.tsv`. Such a page shows a "Distilled from Silk" badge, the Silks with their status, and a "From the Silks" section filled from the signed `library/_silk/` the site has synced: flow, rules, example, limitations and notes of each public Silk. A Silk without consent shows its name, role and status only. The landing page marks these topics "From Silk". Pages without `origin` behave as before.
+
+## [0.23.1] — 2026-12-25
+
+### Fixed
+- <!-- [2026-12-25 09:39 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bố cục --> `/open-ba/`: every topic table has the same fixed column widths (62 / 20 / 18 %), so the 20 domain tables line up. Topics with a page are bold red on a light row; topics without one are plain text, so the real pages stand out. "No page yet" is muted. Ledger tables on a topic page have fixed columns too. On phones the Silk column is hidden and tables size to content.
+
 ## [0.23.0] — 2026-12-25
 
 ### Added

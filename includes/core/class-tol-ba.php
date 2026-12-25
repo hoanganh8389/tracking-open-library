@@ -30,6 +30,11 @@ class TOL_Ba {
 		'col_page'   => array( 'vi' => 'Trang nghiệp vụ', 'en' => 'Business page' ),
 		'col_silk'   => array( 'vi' => 'Silk liên quan', 'en' => 'Related Silks' ),
 		'has_page'   => array( 'vi' => 'Có trang', 'en' => 'Page' ),
+		'has_silk'   => array( 'vi' => 'Chắt từ Silk', 'en' => 'From Silk' ), // [2026-12-25 10:28 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES chắt từ Silk
+		'distilled'  => array( 'vi' => 'Trang chắt tự động từ Silk', 'en' => 'Distilled from Silk' ),
+		'h_silkc'    => array( 'vi' => 'Nội dung từ Silk', 'en' => 'From the Silks' ),
+		'silkc_none' => array( 'vi' => 'Chưa Silk nào của chủ đề này được công bố kèm đồng ý, nên trang chỉ có tên, vai và trạng thái.', 'en' => 'No Silk of this topic is published with consent yet, so the page shows names, roles and status only.' ),
+		'silkc_src'  => array( 'vi' => 'Quy tắc, luồng, ví dụ và giới hạn lấy nguyên từ bản Silk có ký mà trang này đã đồng bộ.', 'en' => 'Rules, flow, example and limits come unchanged from the signed Silk this site has synced.' ),
 		'no_page'    => array( 'vi' => 'Chưa có trang', 'en' => 'No page yet' ),
 		'silk_n'     => array( 'vi' => '%1$d (%2$d công khai)', 'en' => '%1$d (%2$d public)' ),
 		'sample'     => array( 'vi' => 'Số liệu minh hoạ', 'en' => 'Sample data' ),
@@ -143,7 +148,10 @@ class TOL_Ba {
 	public static function parse_page( $json, $topic ) {
 		$p = is_string( $json ) ? json_decode( $json, true ) : null;
 		$keys = array( 'schema', 'topic', 'path', 'language', 'domain', 'topic_title', 'title', 'summary', 'sample_data', 'silks', 'flow', 'ledgers', 'screens', 'progress', 'next', 'sources', 'built_from' );
-		if ( ! self::keys( $p, $keys ) || 'open_ba_page@1' !== $p['schema'] || $topic !== $p['topic'] || ! in_array( $p['language'], array( 'vi', 'en' ), true ) || true !== $p['sample_data'] ) return null;
+		// [2026-12-25 10:28 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES chắt từ Silk — origin: thiếu = "source" (trang viết tay); "silk" = trang chắt: luồng được rỗng, nguồn là catalog/silk-map.tsv
+		if ( ! self::keys( $p, $keys, array( 'origin' ) ) || ( isset( $p['origin'] ) && ! in_array( $p['origin'], array( 'source', 'silk' ), true ) ) ) return null;
+		$silk = isset( $p['origin'] ) && 'silk' === $p['origin'];
+		if ( 'open_ba_page@1' !== $p['schema'] || $topic !== $p['topic'] || ! in_array( $p['language'], array( 'vi', 'en' ), true ) || true !== $p['sample_data'] ) return null;
 		$tp = explode( '.', $topic );
 		if ( 2 !== count( $tp ) || self::path( $tp[0], $tp[1] ) !== $p['path'] ) return null;
 		if ( ! self::keys( $p['domain'], array( 'id', 'vi', 'en' ) ) || $tp[0] !== $p['domain']['id'] || ! self::str( $p['domain']['vi'], 120 ) || ! self::str( $p['domain']['en'], 120 ) || ! self::vien( $p['topic_title'] ) ) return null;
@@ -159,7 +167,7 @@ class TOL_Ba {
 				foreach ( $s['consent'] as $u ) if ( ! self::url( $u ) ) return null;
 			}
 		}
-		if ( ! self::arr( $p['flow'], 30, 1 ) ) return null;
+		if ( ! self::arr( $p['flow'], 30, $silk ? 0 : 1 ) ) return null;
 		foreach ( $p['flow'] as $f ) if ( ! self::keys( $f, array( 'id', 'actor', 'action', 'result', 'rules' ) ) || ! self::re( self::ID_RE, $f['id'] ) || ! self::str( $f['actor'], 80 ) || ! self::str( $f['action'], 400 ) || ! self::str( $f['result'], 400 ) || ! self::rules_ok( $f['rules'] ) ) return null;
 		if ( ! self::arr( $p['ledgers'], 10 ) ) return null;
 		foreach ( $p['ledgers'] as $g ) {
@@ -182,10 +190,11 @@ class TOL_Ba {
 		if ( ! self::arr( $p['sources'], 20 ) ) return null;
 		foreach ( $p['sources'] as $s ) if ( ! self::keys( $s, array( 'label', 'url' ) ) || ! self::str( $s['label'], 200 ) || ! self::url( $s['url'] ) ) return null;
 		$b = $p['built_from'];
-		if ( ! self::keys( $b, array( 'page_source', 'page_source_sha256', 'snapshot_generated_at', 'publisher', 'sources' ) ) || ! self::re( '#^trang/[a-z0-9.-]{1,100}\.json$#D', $b['page_source'] ) || ! self::re( '/^[0-9a-f]{64}$/D', $b['page_source_sha256'] ) || ! self::str( $b['snapshot_generated_at'], 40 ) ) return null;
+		if ( ! self::keys( $b, array( 'page_source', 'page_source_sha256', 'snapshot_generated_at', 'publisher', 'sources' ) ) || ( $silk ? 'catalog/silk-map.tsv' !== $b['page_source'] : ! self::re( '#^trang/[a-z0-9.-]{1,100}\.json$#D', $b['page_source'] ) ) || ! self::re( '/^[0-9a-f]{64}$/D', $b['page_source_sha256'] ) || ! self::str( $b['snapshot_generated_at'], 40 ) ) return null;
 		$pb = $b['publisher'];
 		if ( ! self::keys( $pb, array( 'repo', 'commit', 'generation', 'signature_state' ) ) || ! self::re( '#^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$#D', $pb['repo'] ) || ! self::re( '/^[0-9a-f]{40}$/D', $pb['commit'] ) || ! is_int( $pb['generation'] ) || ! self::re( '/^[A-Z_]{1,30}$/D', $pb['signature_state'] ) || ! self::arr( $b['sources'], 20 ) ) return null;
 		foreach ( $b['sources'] as $s ) if ( ! self::keys( $s, array( 'repo', 'commit' ) ) || ! self::re( '#^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$#D', $s['repo'] ) || ! self::re( '/^[0-9a-f]{40}$/D', $s['commit'] ) ) return null;
+		$p['origin'] = $silk ? 'silk' : 'source';
 		return $p;
 	}
 
@@ -215,7 +224,12 @@ class TOL_Ba {
 			. '.bol-ba .b-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:8px;margin:0 0 10px}.bol-ba .b-kpi{border:1px solid var(--b-line);border-radius:6px;padding:8px 10px}.bol-ba .b-kpi b{font-size:18px;display:block}'
 			. '.bol-ba .b-kpi.t-warn,.bol-ba .b-kpi.t-bad,.bol-ba .b-kpi.t-info,.bol-ba .b-kpi.t-ok{background:#fff;color:#111;border-left-width:4px}.bol-ba .b-kpi.t-warn{border-left-color:var(--b-warn)}.bol-ba .b-kpi.t-bad{border-left-color:var(--b-bad)}.bol-ba .b-kpi.t-info{border-left-color:var(--b-info)}.bol-ba .b-kpi.t-ok{border-left-color:var(--b-ok)}'
 			. '.bol-ba .b-note{font-size:13px;color:var(--b-soft);background:#f8f9fb;border-left:3px solid var(--b-line);padding:6px 10px;margin:6px 0}.bol-ba .b-empty{text-align:center;padding:32px 16px;border:1px dashed var(--b-line);border-radius:8px}'
-			. '.bol-ba .b-foot{font-size:13px;color:var(--b-soft);border-top:1px solid var(--b-line);margin-top:28px;padding-top:12px}.wp-prose:has(.bol-ba),.entry-content:has(.bol-ba){max-width:none}</style>';
+			. '.bol-ba .b-foot{font-size:13px;color:var(--b-soft);border-top:1px solid var(--b-line);margin-top:28px;padding-top:12px}.wp-prose:has(.bol-ba),.entry-content:has(.bol-ba){max-width:none}'
+			// [2026-12-25 09:39 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bố cục — mọi bảng chủ đề cùng bề rộng cột (table-layout fixed), chủ đề có trang nổi bật, chủ đề chưa có trang chữ thường; bảng sổ có cột cố định
+			. '.bol-ba table.b-topics,.bol-ba table.b-ledger{table-layout:fixed}.bol-ba .b-topics .c1{width:62%}.bol-ba .b-topics .c2{width:20%}.bol-ba .b-topics .c3{width:18%}.bol-ba .b-topics td{vertical-align:middle}'
+			. '.bol-ba .b-topics tr.b-none a{font-weight:400;color:#111;text-decoration:none}.bol-ba .b-topics tr.b-none a:hover{color:var(--b-accent);text-decoration:underline}.bol-ba .b-topics tr.b-has a{font-weight:600;color:var(--b-accent)}.bol-ba .b-topics tr.b-has td{background:#fffafa}'
+			. '.bol-ba table.b-rules{table-layout:fixed}.bol-ba .b-rules th:first-child,.bol-ba .b-rules td:first-child{width:64px}.bol-ba .b-silkc h3{margin:14px 0 6px;font-size:14px}.bol-ba .b-silkc p,.bol-ba .b-silkc ol li{font-size:15px;line-height:1.6;margin:2px 0 6px}.bol-ba .b-ledger .c1{width:20%}.bol-ba .b-ledger .c2{width:22%}.bol-ba .b-ledger .c3{width:44%}.bol-ba .b-ledger .c4{width:14%}.bol-ba .b-ledger td{word-break:normal;overflow-wrap:anywhere}'
+			. '@media(max-width:640px){.bol-ba table.b-topics,.bol-ba table.b-ledger{table-layout:auto}.bol-ba .b-topics col,.bol-ba .b-ledger col{width:auto}.bol-ba .b-topics th:nth-child(3),.bol-ba .b-topics td:nth-child(3){display:none}}</style>';
 	}
 
 	private static function badge( $text, $tone ) { return '<span class="b-badge t-' . self::e( in_array( $tone, self::TONES, true ) ? $tone : 'mute' ) . '">' . self::e( $text ) . '</span>'; }
@@ -244,10 +258,10 @@ class TOL_Ba {
 		}
 		$h .= '</div>';
 		foreach ( $doms as $d ) {
-			$h .= '<h2 id="ba-' . self::e( $d['id'] ) . '">' . self::e( $d[ $l ] ) . '</h2><div class="b-tw"><table><thead><tr><th scope="col">' . self::e( self::t( 'col_topic', $l ) ) . '</th><th scope="col">' . self::e( self::t( 'col_page', $l ) ) . '</th><th scope="col">' . self::e( self::t( 'col_silk', $l ) ) . '</th></tr></thead><tbody>';
+			$h .= '<h2 id="ba-' . self::e( $d['id'] ) . '">' . self::e( $d[ $l ] ) . '</h2><div class="b-tw"><table class="b-topics"><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><thead><tr><th scope="col">' . self::e( self::t( 'col_topic', $l ) ) . '</th><th scope="col">' . self::e( self::t( 'col_page', $l ) ) . '</th><th scope="col">' . self::e( self::t( 'col_silk', $l ) ) . '</th></tr></thead><tbody>';
 			foreach ( $d['topics'] as $t ) {
 				$s = isset( $stats[ $t['topic'] ] ) ? $stats[ $t['topic'] ] : null;
-				$h .= '<tr><td>' . self::a( $url( $d['id'], $t['slug'] ), $t[ $l ] ) . '</td><td>' . ( $t['page'] ? self::badge( self::t( 'has_page', $l ), 'ok' ) : self::e( self::t( 'no_page', $l ) ) ) . '</td><td>'
+				$h .= '<tr class="' . ( $t['page'] ? 'b-has' : 'b-none' ) . '"><td>' . self::a( $url( $d['id'], $t['slug'] ), $t[ $l ] ) . '</td><td>' . ( $t['page'] ? ( $s && 'silk' === $s[2] ? self::badge( self::t( 'has_silk', $l ), 'info' ) : self::badge( self::t( 'has_page', $l ), 'ok' ) ) : '<span class="b-soft">' . self::e( self::t( 'no_page', $l ) ) . '</span>' ) . '</td><td>'
 					. ( $s ? self::e( sprintf( self::t( 'silk_n', $l ), $s[0], $s[1] ) ) : '—' ) . '</td></tr>';
 			}
 			$h .= '</tbody></table></div>';
@@ -307,13 +321,41 @@ class TOL_Ba {
 		$h .= '<ol>'; foreach ( $b['items'] as $i ) $h .= '<li>' . self::e( $i ) . '</li>'; return $h . '</ol>';
 	}
 
+	/** [2026-12-25 10:28 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES chắt từ Silk — trang chắt: nội dung của từng Silk công khai, đọc từ bản Silk có ký đã đồng bộ (không từ mô hình trang). */
+	private static function silk_content( $p, $l, $silk_items ) {
+		$vb = self::vi_block( $l ); $h = '<h2>' . self::e( self::t( 'h_silkc', $l ) ) . '</h2>'; $any = false;
+		foreach ( $p['silks'] as $s ) {
+			if ( ! $s['public'] || ! preg_match( self::REF_RE, $s['ref'], $m ) ) continue;
+			$it = null; foreach ( $silk_items as $x ) if ( $x['owner'] === $m[1] && $x['repo'] === $m[2] && $x['id'] === $m[3] ) $it = $x;
+			$any = true;
+			$h .= '<div class="b-screen b-silkc"><div class="b-shead"><div' . $vb . '><b>' . self::e( $s['title'] ) . '</b> <span class="b-soft">· ' . self::e( $s['id'] ) . ' · ' . self::e( $s['version_published'] ) . '</span></div></div>';
+			if ( ! $it || empty( $it['content'] ) ) { $h .= '<p class="b-note">' . self::e( TOL_Silk::t( 'card_only', $l ) ) . '</p></div>'; continue; }
+			$c = $it['content'];
+			if ( $c['flow'] ) { $h .= '<h3>' . self::e( TOL_Silk::t( 'flow', $l ) ) . '</h3><ol' . $vb . '>'; foreach ( $c['flow'] as $f ) $h .= '<li>' . self::e( $f['text'] ) . ( $f['rules'] ? ' <span class="b-rule">' . self::e( implode( ', ', $f['rules'] ) ) . '</span>' : '' ) . '</li>'; $h .= '</ol>'; }
+			if ( $c['rules'] ) {
+				$h .= '<h3>' . self::e( TOL_Silk::t( 'rules', $l ) ) . '</h3><div class="b-tw"><table class="b-rules"><thead><tr><th scope="col">ID</th><th scope="col">' . self::e( TOL_Silk::t( 'rule', $l ) ) . '</th></tr></thead><tbody>';
+				foreach ( $c['rules'] as $r ) $h .= '<tr><td><code>' . self::e( $r['id'] ) . '</code></td><td' . $vb . '>' . self::e( $r['text'] ) . '</td></tr>';
+				$h .= '</tbody></table></div>';
+			}
+			if ( $c['example'] ) {
+				$h .= '<h3>' . self::e( TOL_Silk::t( 'example', $l ) ) . '</h3><p class="b-soft">' . self::e( TOL_Silk::t( 'example_note', $l ) ) . '</p><div class="b-tw"><table><thead><tr>'; foreach ( $c['example']['columns'] as $col ) $h .= '<th scope="col">' . self::e( $col ) . '</th>';
+				$h .= '</tr></thead><tbody>'; foreach ( $c['example']['rows'] as $row ) { $h .= '<tr' . $vb . '>'; foreach ( $row as $v ) $h .= '<td>' . self::e( $v ) . '</td>'; $h .= '</tr>'; } $h .= '</tbody></table></div>';
+			}
+			foreach ( array_merge( $c['warnings'] ? array( array( 'key' => 'warnings', 'text' => $c['warnings'] ) ) : array(), $c['sections'] ) as $sec ) {
+				$h .= '<h3>' . self::e( TOL_Silk::t( $sec['key'], $l ) ) . '</h3>'; foreach ( $sec['text'] as $t ) $h .= '<p' . $vb . '>' . self::e( $t ) . '</p>';
+			}
+			$h .= '</div>';
+		}
+		return $h . '<p class="b-soft">' . self::e( self::t( $any ? 'silkc_src' : 'silkc_none', $l ) ) . '</p>';
+	}
+
 	/**
 	 * Một trang nghiệp vụ. $silk_items: Silk đã đồng bộ (chữ quy tắc, link trang Silk); $silk_url( item ) ⇒ đường trang Silk trên site, hoặc null;
 	 * $home: đường /open-ba/; $other: array( ngôn ngữ, đường ) của bản kia; $gen: array( generation, sha, repo ) hoặc null.
 	 */
 	public static function render_page( $p, $d, $t, $l, $home, $silk_items, $silk_url, $other, $gen ) {
 		$vb = self::vi_block( $l );
-		$h = self::crumb( $l, $home, $d, $t ) . '<h1' . $vb . '>' . self::e( $p['title'] ) . '</h1><p>' . self::badge( self::t( 'sample', $l ), 'warn' ) . '</p>'
+		$h = self::crumb( $l, $home, $d, $t ) . '<h1' . $vb . '>' . self::e( $p['title'] ) . '</h1><p>' . ( 'silk' === $p['origin'] ? self::badge( self::t( 'distilled', $l ), 'info' ) : self::badge( self::t( 'sample', $l ), 'warn' ) ) . '</p>'
 			. ( 'en' === $l && 'vi' === $p['language'] ? '<p class="b-note">' . self::e( self::t( 'en_note', $l ) ) . '</p>' : '' )
 			. '<p class="b-lead"' . $vb . '>' . self::e( $p['summary'] ) . '</p>';
 
@@ -334,14 +376,17 @@ class TOL_Ba {
 		}
 		$h .= '</div>' . ( $priv ? '<p class="b-note">' . self::e( self::t( 'why_priv', $l ) ) . '</p>' : '' );
 
-		$h .= '<h2>' . self::e( self::t( 'h_flow', $l ) ) . '</h2><ol class="b-flow">';
-		foreach ( $p['flow'] as $f ) $h .= '<li' . $vb . '><span class="b-actor">' . self::e( $f['actor'] ) . '</span>: ' . self::e( $f['action'] ) . '<br>→ ' . self::e( $f['result'] ) . self::rules( $f['rules'], $l, $silk_items ) . '</li>';
-		$h .= '</ol>';
+		if ( $p['flow'] ) {
+			$h .= '<h2>' . self::e( self::t( 'h_flow', $l ) ) . '</h2><ol class="b-flow">';
+			foreach ( $p['flow'] as $f ) $h .= '<li' . $vb . '><span class="b-actor">' . self::e( $f['actor'] ) . '</span>: ' . self::e( $f['action'] ) . '<br>→ ' . self::e( $f['result'] ) . self::rules( $f['rules'], $l, $silk_items ) . '</li>';
+			$h .= '</ol>';
+		}
+		if ( 'silk' === $p['origin'] ) $h .= self::silk_content( $p, $l, $silk_items ); // [2026-12-25 10:28 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES chắt từ Silk
 
 		if ( $p['ledgers'] ) {
 			$h .= '<h2>' . self::e( self::t( 'h_ledgers', $l ) ) . '</h2>';
 			foreach ( $p['ledgers'] as $g ) {
-				$h .= '<h3' . $vb . '>' . self::e( $g['title'] ) . '</h3><div class="b-tw"><table><thead><tr>';
+				$h .= '<h3' . $vb . '>' . self::e( $g['title'] ) . '</h3><div class="b-tw"><table class="b-ledger"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr>';
 				foreach ( array( 'col_case', 'col_docs', 'col_entry', 'col_basis' ) as $c ) $h .= '<th scope="col">' . self::e( self::t( $c, $l ) ) . '</th>';
 				$h .= '</tr></thead><tbody>';
 				foreach ( $g['rows'] as $r ) $h .= '<tr' . $vb . '><td>' . self::e( $r['case'] ) . '</td><td>' . self::e( $r['documents'] ) . '</td><td>' . self::e( $r['entry'] ) . self::rules( $r['rules'], $l, $silk_items ) . '</td><td>' . self::badge( $r['basis_label'][ $l ], 'silk' === $r['basis'] ? 'info' : 'mute' ) . '</td></tr>';

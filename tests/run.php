@@ -1028,6 +1028,32 @@ if ( $p ) {
 	$miss = TOL_Ba::render_missing( $d, $t, 'vi', '/open-ba/' );
 	if ( false === strpos( $miss, 'Chưa có trang nghiệp vụ' ) || false === strpos( $miss, 'trang/multi.internal.json' ) ) $bad[] = 'chủ đề chưa có trang: hướng dẫn viết nguồn';
 }
+// [2026-12-25 10:30 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES chắt từ Silk — trang origin "silk": luồng rỗng, nội dung lấy từ bản Silk đã đồng bộ
+$dist = $mini; $dist['origin'] = 'silk'; $dist['flow'] = array(); $dist['ledgers'] = array(); $dist['screens'] = array(); $dist['sources'] = array(); $dist['built_from']['page_source'] = 'catalog/silk-map.tsv';
+$dp = TOL_Ba::parse_page( $J( $dist ), 'multi.internal' );
+if ( ! $dp || 'silk' !== $dp['origin'] ) $bad[] = 'trang chắt đúng khuôn mà bị từ chối';
+if ( $p && 'source' !== $p['origin'] ) $bad[] = 'trang không có origin phải là source';
+foreach ( array(
+	'origin lạ'                        => function ( &$m ) { $m['origin'] = 'html'; },
+	'trang viết tay mà luồng rỗng'      => function ( &$m ) { $m['flow'] = array(); },
+	'trang viết tay mà nguồn là silk-map' => function ( &$m ) { $m['built_from']['page_source'] = 'catalog/silk-map.tsv'; },
+) as $why => $f ) if ( null !== $mut( $f ) ) $bad[] = "phải từ chối: $why";
+$d2 = $dist; $d2['built_from']['page_source'] = 'trang/multi.internal.json'; if ( null !== TOL_Ba::parse_page( $J( $d2 ), 'multi.internal' ) ) $bad[] = 'phải từ chối: trang chắt mà nguồn không phải silk-map';
+if ( $dp ) {
+	$full = array( 'owner' => 'hoanganh8389', 'repo' => 'open-ketoan', 'id' => 'inventory.stock-transfer', 'content' => array( 'commit' => 'abcdef1', 'intent' => array(), 'warnings' => array( 'Giới hạn <x>.' ),
+		'rules' => array( array( 'id' => 'R01', 'type' => null, 'text' => 'Quy tắc <một>', 'sources' => array() ) ), 'flow' => array( array( 'text' => 'Bước & một', 'rules' => array( 'R01' ) ) ),
+		'example' => array( 'columns' => array( 'Kho', 'SL' ), 'rows' => array( array( 'A', '<5>' ) ) ), 'sections' => array( array( 'key' => 'acceptance', 'text' => array( 'Nghiệm thu.' ) ) ) ) );
+	$d = array( 'id' => 'multi', 'vi' => 'Đa đơn vị', 'en' => 'Multi-unit' ); $t = array( 'topic' => 'multi.internal', 'slug' => 'internal', 'vi' => 'Nội bộ', 'en' => 'Internal', 'page' => true );
+	$dv = TOL_Ba::render_page( $dp, $d, $t, 'vi', '/open-ba/', array( $full ), null, array( 'en', '/en/open-ba/multi/internal/' ), array( 47, $sha, 'VERIFIED' ) );
+	foreach ( array( 'Trang chắt tự động từ Silk', 'Nội dung từ Silk', 'Quy tắc &lt;một&gt;', 'Bước &amp; một', '&lt;5&gt;', 'Giới hạn &lt;x&gt;.', 'Nghiệm thu.', 'class="b-rules"', 'lấy nguyên từ bản Silk có ký' ) as $s ) if ( false === strpos( $dv, $s ) ) $bad[] = "trang chắt thiếu: $s";
+	if ( false !== strpos( $dv, 'Số liệu minh hoạ' ) || false !== strpos( $dv, '<ol class="b-flow">' ) ) $bad[] = 'trang chắt không hiện nhãn số mẫu hay luồng rỗng';
+	if ( preg_match( '/<(script|iframe|form|input|img)\b/i', $dv ) || preg_match( '/\son\w+=/i', $dv ) ) $bad[] = 'trang chắt có thẻ ngoài danh sách';
+	$card = TOL_Ba::render_page( $dp, $d, $t, 'vi', '/open-ba/', array(), null, null, null );
+	if ( false === strpos( $card, 'Trang này chỉ hiện thẻ' ) ) $bad[] = 'Silk công khai chưa có nội dung ⇒ chỉ thẻ';
+	$priv = $dist; $priv['silks'] = array( $mini['silks'][1] ); $pp = TOL_Ba::parse_page( $J( $priv ), 'multi.internal' );
+	if ( ! $pp || false === strpos( TOL_Ba::render_page( $pp, $d, $t, 'vi', '/open-ba/', array( $full ), null, null, null ), 'Chưa Silk nào của chủ đề này được công bố' ) ) $bad[] = 'chỉ Silk kín ⇒ báo chưa công bố, không lộ nội dung';
+	elseif ( false !== strpos( TOL_Ba::render_page( $pp, $d, $t, 'vi', '/open-ba/', array( $full ), null, null, null ), 'Quy tắc &lt;một&gt;' ) ) $bad[] = 'Silk kín lộ quy tắc';
+}
 $ix = array( 'schema' => 'open_ba_pages_index@1', 'pages' => 1, 'topics' => 2, 'domains' => array( array( 'id' => 'multi', 'vi' => 'Đa đơn vị', 'en' => 'Multi-unit', 'topics' => array(
 	array( 'topic' => 'multi.internal', 'vi' => 'Nội bộ', 'en' => 'Internal', 'page' => '/open-ba/multi/internal/' ), array( 'topic' => 'multi.org-tree', 'vi' => 'Cây', 'en' => 'Tree', 'page' => null ) ) ) ) );
 $idx = TOL_Ba::parse_index( $J( $ix ) );
@@ -1035,9 +1061,11 @@ if ( ! $idx || ! TOL_Ba::find( $idx, 'multi', 'org-tree' ) || TOL_Ba::find( $idx
 $ix2 = $ix; $ix2['pages'] = 2; if ( TOL_Ba::parse_index( $J( $ix2 ) ) ) $bad[] = 'mục lục đếm lệch phải bị từ chối';
 $ix3 = $ix; $ix3['domains'][0]['topics'][1]['page'] = '/khac/'; if ( TOL_Ba::parse_index( $J( $ix3 ) ) ) $bad[] = 'đường trang lệch chủ đề phải bị từ chối';
 if ( $idx ) {
-	$land = TOL_Ba::render_landing( $idx, array( 'multi.internal' => array( 3, 1 ) ), 'vi', function ( $a, $b ) { return "/open-ba/$a/$b/"; }, array( 46, $sha, 'VERIFIED' ) );
+	$land = TOL_Ba::render_landing( $idx, array( 'multi.internal' => array( 3, 1, 'source' ) ), 'vi', function ( $a, $b ) { return "/open-ba/$a/$b/"; }, array( 46, $sha, 'VERIFIED' ) );
+	if ( false === strpos( $land, '<tr class="b-has"><td><a href="/open-ba/multi/internal/"' ) || false === strpos( $land, '<tr class="b-none"><td><a href="/open-ba/multi/org-tree/"' ) || false === strpos( $land, '<col class="c1">' ) ) $bad[] = 'trang gốc: hàng có / chưa có trang phân biệt, cột cố định'; // [2026-12-25 09:39 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES bố cục
 	if ( false === strpos( $land, 'href="/open-ba/multi/internal/"' ) || false === strpos( $land, '3 (1 công khai)' ) || false === strpos( $land, 'href="/open-ba/multi/org-tree/"' ) ) $bad[] = 'trang gốc: liệt kê chủ đề, đếm Silk';
 }
+	if ( false === strpos( TOL_Ba::render_landing( $idx, array( 'multi.internal' => array( 2, 1, 'silk' ) ), 'vi', function ( $a, $b ) { return "/open-ba/$a/$b/"; }, null ), 't-info">Chắt từ Silk' ) ) $bad[] = 'trang gốc: chủ đề chắt từ Silk có nhãn riêng'; // [2026-12-25 10:30 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-PAGES
 if ( false === strpos( TOL_Ba::render_landing( null, array(), 'vi', function () { return ''; }, null ), 'Chưa có dữ liệu Open BA' ) ) $bad[] = 'không có library/_ba/ ⇒ báo, không lỗi';
 // dữ liệu thật của open-ba (nếu có BIZCITY_OPEN_BA_DIR hoặc ../open-ba)
 $OBD = rtrim( getenv( 'BIZCITY_OPEN_BA_DIR' ) ?: dirname( TOL_DIR ) . '/open-ba', '/\\' ) . '/';
