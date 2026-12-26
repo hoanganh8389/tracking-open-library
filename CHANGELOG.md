@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.25.0] — 2026-12-26
+
+### Added
+- <!-- [2026-12-26 02:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-MENU --> Filter `bol_ba_status` for themes and plugins (open-hub adds an "Open BA" item to its Developers menu): `apply_filters( 'bol_ba_status', null )` returns `null` when there is no Open BA page or no `library/_ba/` in the active generation, otherwise `array( url, domains, topics, pages )`, read from the signed index and cached per generation.
+
 ## [0.24.1] — 2026-12-26
 
 ### Fixed

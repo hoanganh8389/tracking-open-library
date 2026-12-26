@@ -16,6 +16,7 @@ class TOL_Ba_Page {
 
 	public static function register() {
 		add_shortcode( 'open_ba', array( __CLASS__, 'shortcode' ) );
+		add_filter( 'bol_ba_status', array( __CLASS__, 'status' ) ); // [2026-12-26 02:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-MENU — theme / plugin khác (open-hub) đọc số trang Open BA cho menu
 		add_action( 'save_post_page', function () { delete_transient( 'tol_bapage' ); } );
 		add_filter( 'the_content', array( 'TOL_Library_Shortcode', 'unwrap' ), 99 );
 		add_filter( 'query_vars', function ( $v ) { return array_merge( $v, self::QV ); } );
@@ -74,6 +75,26 @@ class TOL_Ba_Page {
 
 	// ── dữ liệu (thế hệ đang dùng, đệm trong lượt) ─────────────────────────────────────────────
 	public static function gen() { $a = TOL_Store::active(); return $a ? array( (int) $a->generation, (string) $a->source_sha, (string) $a->signature_state ) : null; }
+	/**
+	 * [2026-12-26 02:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-MENU — bộ lọc bol_ba_status
+	 * apply_filters( 'bol_ba_status', null ) ⇒ null khi chưa có trang Open BA hoặc chưa có library/_ba/, hoặc
+	 * array( url, domains, topics, pages ): số đọc từ mục lục có ký của thế hệ đang dùng. Đệm theo thế hệ, không đọc tệp mỗi lượt.
+	 */
+	public static function status() {
+		$a = TOL_Store::active();
+		if ( ! $a || ! self::page_id() ) return null;
+		$k = 'tol_bastatus_' . (int) $a->id;
+		$x = get_transient( $k );
+		if ( ! is_array( $x ) ) {
+			$i = self::index();
+			$x = $i ? array( 'domains' => count( $i['domains'] ), 'topics' => (int) $i['topics'], 'pages' => (int) $i['pages'] ) : array();
+			set_transient( $k, $x, DAY_IN_SECONDS );
+		}
+		if ( empty( $x['topics'] ) ) return null;
+		$x['url'] = self::base_url();
+		return $x;
+	}
+
 	public static function index() {
 		static $mem = false;
 		if ( false !== $mem ) return $mem;
