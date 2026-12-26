@@ -1077,6 +1077,13 @@ if ( is_file( $OBD . 'library/_ba/index.json' ) ) {
 } else echo "  · không thấy open-ba/library/_ba — bỏ ca dữ liệu thật (đặt BIZCITY_OPEN_BA_DIR)\n";
 $out( 'T29 trang nghiệp vụ /open-ba/: khuôn đóng, khối cho phép, chữ thoát, link GitHub ghim, Silk kín chỉ hiện tên, bản en', $bad );
 
+// T31 [2026-12-26 02:27 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-FRAME — trang có shortcode của plugin ⇒ open-hub đóng khung; trang khác giữ quyết định của open-hub
+$bad = array();
+foreach ( array( '[open_ba]', 'x [bizcity_open_library view="silks"] y', '[tracking_open_library]', '[open_ba/]' ) as $c ) if ( ! TOL_Library_Shortcode::frame_wanted( false, $c ) ) $bad[] = "phải đóng khung: $c";
+foreach ( array( '', 'open_ba', '[open_ba_khac]', '[bizcity_trial]', null ) as $c ) if ( TOL_Library_Shortcode::frame_wanted( false, $c ) ) $bad[] = 'không được đóng khung: ' . var_export( $c, true );
+if ( ! TOL_Library_Shortcode::frame_wanted( true, '' ) ) $bad[] = 'open-hub đã chọn khung thì giữ';
+$out( 'T31 khung open-hub cho trang của plugin: có shortcode ⇒ có, trang khác giữ quyết định open-hub', $bad );
+
 // T30 [2026-12-26 12:21 PM Johnny Chu - Chu Hoàng Anh] LCL-PIN-COMMIT — manifest tải theo commit; API lỗi / trả lạ ⇒ dùng tên nhánh như cũ
 $bad = array();
 if ( ! defined( 'TOL_VERSION' ) ) define( 'TOL_VERSION', 'test' );

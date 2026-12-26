@@ -11,7 +11,21 @@ class TOL_Library_Shortcode {
 	const ROLES = array( 'FND', 'CTR', 'GRD', 'RNT', 'DAT', 'DOC', 'DOM', 'POL', 'FIN', 'INT', 'EVT', 'UIX', 'TRS', 'DEV', 'TST', 'ADP' );
 	const PER_PAGE = 50;
 
+	/** [2026-12-26 02:27 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-FRAME — trang của plugin (shortcode này nằm trên trang WordPress) dùng header / footer của open-hub thay header theme. */
+	const FRAME_RE = '/\[(?:bizcity_open_library|open_ba|tracking_open_library)[\s\]\/]/';
+
+	/** Thuần (test gọi thẳng): giữ quyết định của open-hub; thêm "có" khi nội dung trang có shortcode của plugin. */
+	public static function frame_wanted( $want, $content ) {
+		return $want || ( is_string( $content ) && 1 === preg_match( self::FRAME_RE, $content ) );
+	}
+
 	public static function register() {
+		// [2026-12-26 02:27 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-FRAME — open-hub (bizcity.vn) chỉ đóng khung blog / Tài khoản; trang Open Library, Silk, Open BA, /tracking/ hiện header theme. Tắt: define( 'BOL_OPEN_HUB_FRAME', false ).
+		add_filter( 'bizcity_open_hub_frame', function ( $want ) {
+			if ( $want || ( defined( 'BOL_OPEN_HUB_FRAME' ) && ! BOL_OPEN_HUB_FRAME ) || ! is_page() ) return $want;
+			$p = get_queried_object();
+			return self::frame_wanted( false, $p instanceof WP_Post ? $p->post_content : '' );
+		} );
 		remove_shortcode( 'bizcity_open_library' );
 		add_shortcode( 'bizcity_open_library', array( __CLASS__, 'shortcode' ) );
 		add_action( 'save_post_page', function () { delete_transient( 'tol_libpage' ); } );

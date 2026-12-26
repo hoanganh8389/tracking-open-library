@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-12-26
+
+### Added
+- <!-- [2026-12-26 02:27 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-FRAME --> Pages that carry a plugin shortcode (`[bizcity_open_library]`, `[open_ba]`, `[tracking_open_library]`), and every sub-page routed through them (Silk pages, Open BA topics, impact, repos…), now ask open-hub for its header and footer through the `bizcity_open_hub_frame` filter. Before, open-hub framed only blog and account pages, so /open-ba/ and /open-library/ showed the theme's header. No effect without open-hub. Turn off with `define( 'BOL_OPEN_HUB_FRAME', false );`.
+
 ## [0.25.0] — 2026-12-26
 
 ### Added
