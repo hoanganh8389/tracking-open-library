@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.24.1] — 2026-12-26
+
+### Fixed
+- <!-- [2026-12-26 12:21 PM Johnny Chu - Chu Hoàng Anh] LCL-PIN-COMMIT --> Sync could keep an old generation for a while after a new one was merged: the manifest was fetched by branch name from raw.githubusercontent.com, whose cache served a stale copy to WordPress (bizcity.vn received generation 46 while main already had 48). Sync now asks the GitHub API for the commit of the branch (`Accept: application/vnd.github.sha`) and fetches the manifest at that commit. If the API does not answer with a 40-character commit id, sync uses the branch name as before. The API only returns a commit id; the manifest is still checked by its signature.
+
 ## [0.24.0] — 2026-12-25
 
 ### Added

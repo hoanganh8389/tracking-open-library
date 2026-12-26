@@ -14,6 +14,23 @@ class TOL_Sync {
 	const MANIFEST = 'library/manifest.json';
 
 	/** Tải một URL; trả chuỗi thân hoặc WP_Error. */
+	/** [2026-12-26 12:21 PM Johnny Chu - Chu Hoàng Anh] LCL-PIN-COMMIT — URL API GitHub đổi tên nhánh ra commit (thuần, test gọi thẳng). null nếu nguồn không phải raw.githubusercontent.com hoặc ref đã là commit. */
+	public static function commit_api_url( $base, $ref ) {
+		if ( preg_match( '/^[0-9a-f]{40}$/D', $ref ) ) return null;
+		if ( ! preg_match( '~^https://raw\.githubusercontent\.com/([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})/$~D', $base, $m ) ) return null;
+		return 'https://api.github.com/repos/' . $m[1] . '/' . $m[2] . '/commits/' . $ref; // ref đã qua source_ref(): [A-Za-z0-9._/-]
+	}
+
+	/** Hỏi GitHub commit của nhánh; chỉ nhận đúng 40 ký tự hex. Mọi lỗi ⇒ trả lại tên nhánh (hành vi trước 0.24.1). Máy chủ api.github.com cố định trong mã, không theo BOL_ALLOWED_HOSTS: nó chỉ trả một mã commit, nội dung vẫn kiểm bằng chữ ký. */
+	public static function resolve_ref( $base, $ref ) {
+		$api = self::commit_api_url( $base, $ref );
+		if ( ! $api ) return $ref;
+		$res = wp_safe_remote_get( $api, array( 'timeout' => 10, 'redirection' => 0, 'limit_response_size' => 100, 'headers' => array( 'Accept' => 'application/vnd.github.sha', 'User-Agent' => 'tracking-open-library/' . TOL_VERSION ) ) );
+		if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) return $ref;
+		$sha = trim( (string) wp_remote_retrieve_body( $res ) );
+		return preg_match( '/^[0-9a-f]{40}$/D', $sha ) ? $sha : $ref;
+	}
+
 	public static function get( $url, $max ) {
 		$host = wp_parse_url( $url, PHP_URL_HOST );
 		if ( 0 !== strpos( $url, 'https://' ) || ! in_array( $host, TOL_Config::allowed_hosts(), true ) ) return new WP_Error( 'tol_host', "máy chủ ngoài danh sách cho phép: $host" );
@@ -55,7 +72,9 @@ class TOL_Sync {
 
 	private static function run_locked( $force ) {
 		$base = TOL_Config::source_base();
-		$raw  = self::get( $base . TOL_Config::source_ref() . '/' . self::MANIFEST, 512 * 1024 );
+		// [2026-12-26 12:21 PM Johnny Chu - Chu Hoàng Anh] LCL-PIN-COMMIT — tên nhánh đổi ra commit trước khi tải manifest: bản cache của raw.githubusercontent theo tên nhánh có thể cũ (bizcity.vn 2026-12-26 nhận thế hệ 46 khi main đã là 48). Không đổi được thì dùng tên nhánh như cũ.
+		$ref  = self::resolve_ref( $base, TOL_Config::source_ref() );
+		$raw  = self::get( $base . $ref . '/' . self::MANIFEST, 512 * 1024 );
 		if ( is_wp_error( $raw ) ) { TOL_Store::record_failure( 'stale', array( $raw->get_error_message() ) ); return array( 'status' => 'stale', 'message' => $raw->get_error_message() ); }
 		$m = TOL_Json::decode( $raw, $ok );
 		if ( ! $ok || ! ( $m instanceof stdClass ) ) { TOL_Store::record_failure( 'quarantined', array( 'manifest không phải JSON object' ) ); return array( 'status' => 'quarantined', 'message' => 'manifest không phải JSON' ); }
