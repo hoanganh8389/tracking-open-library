@@ -7,6 +7,7 @@ All settings are PHP constants in `wp-config.php`, except the built-in public si
 | `BOL_WEBHOOK_SECRET` | none | Shared secret for `X-Hub-Signature-256`, at least 20 characters. Without it the webhook answers `503`. |
 | `BOL_TRUSTED_KEYS` | built-in keys `bizcity-library-2026` and `open-ba-library-2026` <!-- [2026-12-25 08:46 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-CUTOVER C4 --> <!-- [2026-12-11 09:39 PM Johnny Chu - Chu Hoàng Anh] Q-LCL-12 --> | JSON string in the `bizcity_library_trusted_keys@1` format (ed25519 public keys, status, publisher). If it is malformed, the plugin treats it as having no keys. |
 | `BOL_ALLOW_UNSIGNED` | `false` | Accept `UNSIGNED` manifests. **Ignored when `wp_get_environment_type()` is `production`**, which is WordPress's default (ADR-0004 decision 4). |
+| `BOL_OPEN_HUB_FRAME` | `true` | <!-- [2026-12-26 02:27 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-FRAME --> Pages with a plugin shortcode ask open-hub (`bizcity_open_hub_frame`) for its header and footer. No effect without open-hub. Set `false` to keep the theme header. |
 | `BOL_SOURCE_BASE` | `https://raw.githubusercontent.com/hoanganh8389/open-ba` (before 0.22.0: `…/bizcity-platform`) | Where `library/` is read from. Must be `https://` on an allowed host. |
 | `BOL_SOURCE_REF` | `main` | Branch or tag for `library/manifest.json`. Files are always read at the manifest's `source_sha`. |
 | `BOL_SOURCE_REPO` | `hoanganh8389/open-ba` (before 0.22.0: `hoanganh8389/bizcity-platform`) | The manifest's `repo_slug` and `publisher.repo_slug` must equal this. |
