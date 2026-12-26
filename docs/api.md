@@ -71,6 +71,8 @@ The agent record never contains comments, PR or issue titles, user handles, HTML
 
 `apply_filters( 'bol_library_status', null )` returns `null` when there is no verified data, otherwise `array( library, release, claims => array( proven, total ), gates => array( met, total ), urls => array( library, impact, community ) )`. Use it instead of typing figures into a page.
 
+<!-- [2026-12-26 02:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-MENU -->`apply_filters( 'bol_ba_status', null )` returns `null` when there is no Open BA page or no `library/_ba/` in the active generation, otherwise `array( url, domains, topics, pages )` read from the signed index (cached per generation). open-hub uses it for the Open BA item of its Developers menu.
+
 ## Caching and limits
 
 - Every `200` carries an `ETag` (hash of the body) and `Cache-Control: public, max-age=300`. Send `If-None-Match` to get `304`.
