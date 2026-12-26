@@ -1077,4 +1077,27 @@ if ( is_file( $OBD . 'library/_ba/index.json' ) ) {
 } else echo "  · không thấy open-ba/library/_ba — bỏ ca dữ liệu thật (đặt BIZCITY_OPEN_BA_DIR)\n";
 $out( 'T29 trang nghiệp vụ /open-ba/: khuôn đóng, khối cho phép, chữ thoát, link GitHub ghim, Silk kín chỉ hiện tên, bản en', $bad );
 
+// T30 [2026-12-26 12:21 PM Johnny Chu - Chu Hoàng Anh] LCL-PIN-COMMIT — manifest tải theo commit; API lỗi / trả lạ ⇒ dùng tên nhánh như cũ
+$bad = array();
+if ( ! defined( 'TOL_VERSION' ) ) define( 'TOL_VERSION', 'test' );
+if ( ! function_exists( 'wp_safe_remote_get' ) ) { function wp_safe_remote_get( $u, $a = array() ) { $GLOBALS['t30_calls'][] = array( $u, $a ); return $GLOBALS['t30_res']; } }
+if ( ! function_exists( 'is_wp_error' ) ) { function is_wp_error( $x ) { return $x instanceof WP_Error; } }
+if ( ! class_exists( 'WP_Error' ) ) { class WP_Error { public function __construct( $c = '', $m = '' ) {} } }
+if ( ! function_exists( 'wp_remote_retrieve_response_code' ) ) { function wp_remote_retrieve_response_code( $r ) { return $r['response']['code']; } }
+if ( ! function_exists( 'wp_remote_retrieve_body' ) ) { function wp_remote_retrieve_body( $r ) { return $r['body']; } }
+$B = 'https://raw.githubusercontent.com/hoanganh8389/open-ba/'; $sha = str_repeat( 'c', 40 );
+if ( 'https://api.github.com/repos/hoanganh8389/open-ba/commits/main' !== TOL_Sync::commit_api_url( $B, 'main' ) ) $bad[] = 'URL API cho main';
+if ( 'https://api.github.com/repos/hoanganh8389/open-ba/commits/feat/x-y' !== TOL_Sync::commit_api_url( $B, 'feat/x-y' ) ) $bad[] = 'nhánh có / giữ nguyên';
+if ( null !== TOL_Sync::commit_api_url( $B, $sha ) ) $bad[] = 'ref đã là commit thì không hỏi API';
+if ( null !== TOL_Sync::commit_api_url( 'https://example.org/a/b/', 'main' ) || null !== TOL_Sync::commit_api_url( 'http://raw.githubusercontent.com/a/b/', 'main' ) ) $bad[] = 'nguồn không phải raw GitHub https ⇒ không hỏi API';
+$ok = function ( $body, $code = 200 ) { return array( 'response' => array( 'code' => $code ), 'body' => $body ); };
+$GLOBALS['t30_calls'] = array(); $GLOBALS['t30_res'] = $ok( $sha . "
+" );
+if ( $sha !== TOL_Sync::resolve_ref( $B, 'main' ) ) $bad[] = 'API trả commit ⇒ dùng commit';
+$c = $GLOBALS['t30_calls'][0];
+if ( 'application/vnd.github.sha' !== $c[1]['headers']['Accept'] || 0 !== $c[1]['redirection'] || $c[1]['limit_response_size'] > 100 ) $bad[] = 'gọi API: Accept sha, không chuyển hướng, giới hạn cỡ';
+foreach ( array( 'HTTP 403' => $ok( $sha, 403 ), 'thân lạ' => $ok( '<html>' ), 'sha ngắn' => $ok( 'abc123' ), 'lỗi mạng' => new WP_Error( 'x' ) ) as $why => $r ) { $GLOBALS['t30_res'] = $r; if ( 'main' !== TOL_Sync::resolve_ref( $B, 'main' ) ) $bad[] = "$why ⇒ phải dùng tên nhánh"; }
+$GLOBALS['t30_calls'] = array(); TOL_Sync::resolve_ref( $B, $sha ); if ( $GLOBALS['t30_calls'] ) $bad[] = 'ref là commit mà vẫn gọi mạng';
+$out( 'T30 manifest tải theo commit: hỏi GitHub commit của nhánh, lỗi ⇒ dùng tên nhánh, ref là commit ⇒ không gọi mạng', $bad );
+
 exit( $fail ? 1 : 0 );
