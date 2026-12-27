@@ -1,0 +1,7 @@
+{
+  "$comment": "[2026-12-27 10:31 PM Johnny Chu - Chu Hoàng Anh] OBM-G4 — bí danh repo (opensilk-growth docs/OPEN-BACKEND-MIGRATION.md §4, §6 G4): tên mới trỏ về khoá chuẩn đang dùng cho Silk ID, thư viện và tệp sinh. Khoá chuẩn giữ nguyên (không đổi Silk ID, không đổi tên tệp library/). Một nguồn: tools/lib/repo-alias.mjs đọc tệp này; open-ba giữ bản sao byte-giống (config/repo-aliases.json) có test so.",
+  "schema_version": "bizcity_repo_aliases@1",
+  "aliases": {
+    "hoanganh8389/open-backend": "hoanganh8389/open-silk"
+  }
+}

@@ -11,6 +11,28 @@
 if ( ! defined( 'ABSPATH' ) && ! defined( 'TOL_CLI' ) ) exit;
 
 final class TOL_Rules {
+
+	// [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] OBM-G4 — bí danh repo (bizcity-platform schema/repo-alias, cùng quy tắc tools/lib/repo-alias.mjs): GitHub đổi tên open-silk ⇒ open-backend,
+	//   repo_id giữ nguyên; khoá chuẩn (open-silk) giữ cho thư viện, Silk ID và tệp library/. schema/repo-aliases.json là bản sao (T32).
+	private static $aliases = null;
+	/** 'owner/tên' mới ⇒ 'owner/tên' chuẩn; không có bí danh ⇒ giữ nguyên. */
+	public static function canonical_slug( $slug ) {
+		if ( null === self::$aliases ) {
+			$j = json_decode( (string) @file_get_contents( dirname( __DIR__, 2 ) . '/schema/repo-aliases.json' ), true );
+			self::$aliases = is_array( $j ) && isset( $j['aliases'] ) && is_array( $j['aliases'] ) ? $j['aliases'] : array();
+		}
+		return is_string( $slug ) && isset( self::$aliases[ $slug ] ) ? self::$aliases[ $slug ] : $slug;
+	}
+	/** Tên thư viện ngắn (open-backend) ⇒ tên chuẩn (open-silk); cùng chủ repo với bảng bí danh. */
+	public static function canonical_library( $lib ) {
+		if ( ! is_string( $lib ) || '' === $lib ) return $lib;
+		self::canonical_slug( '' );
+		foreach ( self::$aliases as $from => $to ) {
+			$f = explode( '/', $from ); $t = explode( '/', $to );
+			if ( end( $f ) === $lib ) return end( $t );
+		}
+		return $lib;
+	}
 	const MAX_EVENT_BYTES = 8192;
 	const SKEW_SECONDS    = 300;
 	const SHA_RE          = '/^[0-9a-f]{40}$/D';
@@ -208,7 +230,8 @@ final class TOL_Rules {
 		if ( ! is_int( $n ) || $n < 1 ) return $rej( 'thiếu pull_request.number' );
 		$entry = null; $rid = self::g( $repo, 'id' );
 		foreach ( get_object_vars( $repos->repos ) as $r ) if ( $r->repo_id === $rid ) $entry = $r;
-		if ( ! $entry || $entry->repo_slug !== self::g( $repo, 'full_name' ) ) return $rej( 'repo ngoài danh sách' );
+		// [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] OBM-G4 — GitHub trả full_name mới sau khi đổi tên; repo_id không đổi ⇒ so theo khoá chuẩn
+		if ( ! $entry || $entry->repo_slug !== self::canonical_slug( self::g( $repo, 'full_name' ) ) ) return $rej( 'repo ngoài danh sách' );
 		if ( self::g( $pr, 'base.ref' ) !== $entry->default_branch ) return $rej( 'PR không vào nhánh mặc định' );
 		$slug = $entry->repo_slug;
 		$gh   = function ( $u ) { $id = self::g( $u, 'id' ); return is_int( $id ) && $id > 0 ? "gh:$id" : null; };
