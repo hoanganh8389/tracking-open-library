@@ -53,6 +53,7 @@ class TOL_Catalog {
 
 	/** Độ phủ của thư viện ở bản mới nhất (mục lục), hoặc null. */
 	public static function coverage( $library ) {
+		$library = TOL_Rules::canonical_library( $library ); // [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] OBM-G4
 		$idx = json_decode( (string) TOL_Store::file( 'library/index.json' ), true );
 		if ( empty( $idx['repos'][ $library ]['releases'] ) ) return null;
 		$rels = $idx['repos'][ $library ]['releases']; $last = end( $rels );

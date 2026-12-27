@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.27.0] — 2026-12-27
+
+### Added
+- <!-- [2026-12-27 11:01 PM Johnny Chu - Chu Hoàng Anh] OBM-G4 --> Repo alias for the Open Backend rename: `schema/repo-aliases.json` (copy of bizcity-platform `schema/repo-alias/repo-aliases.json`, test T32). GitHub events that arrive under `hoanganh8389/open-backend` after the rename map to the existing `open-silk` entry with the same `event_id`; REST `?library=open-backend`, reference pages, catalog and the library shortcode resolve to `open-silk`. Library keys, Silk IDs and files are unchanged.
+
 ## [0.26.0] — 2026-12-26
 
 ### Added

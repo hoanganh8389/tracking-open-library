@@ -1107,4 +1107,23 @@ foreach ( array( 'HTTP 403' => $ok( $sha, 403 ), 'thân lạ' => $ok( '<html>' )
 $GLOBALS['t30_calls'] = array(); TOL_Sync::resolve_ref( $B, $sha ); if ( $GLOBALS['t30_calls'] ) $bad[] = 'ref là commit mà vẫn gọi mạng';
 $out( 'T30 manifest tải theo commit: hỏi GitHub commit của nhánh, lỗi ⇒ dùng tên nhánh, ref là commit ⇒ không gọi mạng', $bad );
 
+// T32 — [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] OBM-G4: bí danh repo open-backend ⇒ open-silk (bản sao trùng bizcity-platform; sự kiện GitHub sau khi đổi tên vẫn là cùng một sự kiện)
+$bad = array();
+$norm = function ( $f ) { return json_decode( str_replace( "\r\n", "\n", (string) file_get_contents( $f ) ), true ); };
+if ( $norm( TOL_DIR . 'schema/repo-aliases.json' ) !== $norm( $P . 'schema/repo-alias/repo-aliases.json' ) ) $bad[] = 'schema/repo-aliases.json lệch bizcity-platform — chép lại';
+if ( 'hoanganh8389/open-silk' !== TOL_Rules::canonical_slug( 'hoanganh8389/open-backend' ) ) $bad[] = 'canonical_slug không đổi open-backend';
+if ( 'hoanganh8389/open-ketoan' !== TOL_Rules::canonical_slug( 'hoanganh8389/open-ketoan' ) ) $bad[] = 'repo không bí danh bị đổi';
+if ( 'open-silk' !== TOL_Rules::canonical_library( 'open-backend' ) || 'open-kiot' !== TOL_Rules::canonical_library( 'open-kiot' ) ) $bad[] = 'canonical_library sai';
+$base = $fill( $G->bases->pr ); $rid = $base->repository->id;
+$R = TOL_Json::copy( $G->repos ); foreach ( get_object_vars( $R->repos ) as $k => $e ) if ( $e->repo_id === $rid ) $R->repos->{$k}->repo_slug = 'hoanganh8389/open-silk';
+$old = TOL_Json::copy( $base ); $old->repository->full_name = 'hoanganh8389/open-silk';
+$new = TOL_Json::copy( $base ); $new->repository->full_name = 'hoanganh8389/open-backend';
+$a = TOL_Rules::from_github( $old, 'pull_request', 'webhook', $R, $G->received_at );
+$b = TOL_Rules::from_github( $new, 'pull_request', 'webhook', $R, $G->received_at );
+if ( empty( $a['event'] ) || empty( $b['event'] ) ) $bad[] = 'sự kiện dưới tên mới bị từ chối: ' . json_encode( $b, TOL_Json::FLAGS );
+elseif ( $a['event']->event_id !== $b['event']->event_id ) $bad[] = 'tên mới sinh event_id khác (trùng sự kiện)';
+$x = TOL_Json::copy( $base ); $x->repository->full_name = 'someone/open-backend';
+$c = TOL_Rules::from_github( $x, 'pull_request', 'webhook', $R, $G->received_at ); if ( empty( $c['rejected'] ) ) $bad[] = 'repo lạ cùng tên ngắn phải bị từ chối';
+$out( 'T32 bí danh repo open-backend ⇒ open-silk: bản sao trùng nền tảng, cùng event_id, repo lạ bị từ chối', $bad );
+
 exit( $fail ? 1 : 0 );

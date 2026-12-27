@@ -79,6 +79,7 @@ class TOL_Reference_Pages {
 	}
 	/** Mục lục của một bản; $release rỗng ⇒ bản mới nhất. */
 	public static function entry( $lib, $release = '' ) {
+		$lib = TOL_Rules::canonical_library( $lib ); // [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] OBM-G4
 		$idx = self::index();
 		$rels = isset( $idx['repos'][ $lib ]['releases'] ) && is_array( $idx['repos'][ $lib ]['releases'] ) ? $idx['repos'][ $lib ]['releases'] : array();
 		if ( '' === $release ) { $last = end( $rels ); return $last ? $last : null; }

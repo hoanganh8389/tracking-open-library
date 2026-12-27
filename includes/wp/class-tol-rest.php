@@ -144,6 +144,7 @@ class TOL_Rest {
 	public static function view( $library, $release ) {
 		$a = TOL_Store::active(); if ( ! $a ) return self::no_data();
 		$idx = self::index(); if ( ! $idx ) return self::no_data();
+		$library = TOL_Rules::canonical_library( $library ); // [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] OBM-G4 — ?library=open-backend ⇒ open-silk
 		if ( ! $library ) { $ks = array_keys( $idx['repos'] ); sort( $ks ); $library = in_array( 'open-silk', $ks, true ) ? 'open-silk' : ( $ks ? $ks[0] : '' ); }
 		if ( ! isset( $idx['repos'][ $library ] ) ) return self::err( 'tol_unknown_library', 'Không có thư viện này.', 404, array( 'libraries' => array_keys( $idx['repos'] ) ) );
 		$rels = array_column( $idx['repos'][ $library ]['releases'], 'release' );
@@ -224,7 +225,7 @@ class TOL_Rest {
 	/** Dòng thời gian phiên bản: có mặt + chữ ký ở từng bản phát hành; thay đổi từ biên nhận (bizcity_symbol_changes@1, số PR gộp). */
 	public static function versions( WP_REST_Request $r ) {
 		$idx = self::index(); if ( ! $idx || ! TOL_Store::active() ) return self::no_data();
-		$lib = $r['library'] ? $r['library'] : 'open-silk';
+		$lib = $r['library'] ? TOL_Rules::canonical_library( $r['library'] ) : 'open-silk'; // [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] OBM-G4
 		if ( ! isset( $idx['repos'][ $lib ] ) ) return self::err( 'tol_unknown_library', 'Không có thư viện này.', 404 );
 		$id = null; $rows = array();
 		foreach ( $idx['repos'][ $lib ]['releases'] as $y ) {
