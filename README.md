@@ -5,7 +5,7 @@
 WordPress plugin that serves [Open BA](https://github.com/hoanganh8389/open-ba) (Open Business Analysis, formerly Bizcity Open Library) on [bizcity.vn/open-library/](https://bizcity.vn/open-library/) and adds community tracking. <!-- [2026-12-22 01:52 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA — owner 2026-12-22: Open Library renamed Open BA; plugin slug, paths, REST, shortcode, tables and keys unchanged --> It receives GitHub webhooks, never writes back, verifies every snapshot it syncs and shows the result as rebuildable pages.
 
 <!-- [2026-12-15 05:47 PM Johnny Chu - Chu Hoàng Anh] ON-POS — owner direction 2026-12-15: Open Library is the AI Knowledge & Capability Library; text from opensilk-growth brand/messaging.json › openLibrary / openNeuralese -->
-**Open BA is the open-source business analysis library of OpenSilk.** Where developers and agents look up business logic that is already solved (intents, workflows, rules, exceptions, controls) and the Business Silks, Trust Silks, functions and contracts behind it, through Open Neuralese, so nobody pays to rediscover it. Every asset keeps its identity, provenance, version, source, trust status and relationships; the source repository stays the authority and sharing needs the contributor's consent. Today: a 20-domain business map with draft playbooks in [open-ba](https://github.com/hoanganh8389/open-ba), Business Silks shared with consent, and public functions and contract symbols of OpenSilk releases. Aiming for thousands of business cases; current counts come from the open-ba scoreboard. Names, URLs and the API keep "open-library" so existing links do not break.
+**Open BA is the open-source business analysis library of Open Backend.** Where developers and agents look up business logic that is already solved (intents, workflows, rules, exceptions, controls) and the Business Silks, Trust Silks, functions and contracts behind it, through Open Neuralese, so nobody pays to rediscover it. Every asset keeps its identity, provenance, version, source, trust status and relationships; the source repository stays the authority and sharing needs the contributor's consent. Today: a 20-domain business map with draft playbooks in [open-ba](https://github.com/hoanganh8389/open-ba), Business Silks shared with consent, and public functions and contract symbols of Open Backend releases. Aiming for thousands of business cases; current counts come from the open-ba scoreboard. Names, URLs and the API keep "open-library" so existing links do not break.
 
 Its long-term job is to serve all seven asset types of [Open Neuralese](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/OPEN-NEURALESE-v1.md) (a draft standard). This plugin serves what bizcity-platform has published and signed; it never becomes the authority for an asset.
 
@@ -48,7 +48,7 @@ GitHub is the source of truth and [bizcity-platform](https://github.com/hoanganh
 - **Own your customers** — [Open Cake](https://github.com/hoanganh8389/open-cake).
 - **Own your sales** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
 - **Own your numbers** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
-- **Own your technology** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
+- **Own your technology** — [Open Backend](https://github.com/hoanganh8389/open-silk).
 
 **This repo: Stop Rediscovering.**
 
@@ -60,15 +60,15 @@ GitHub is the source of truth and [bizcity-platform](https://github.com/hoanganh
 >
 > **Agent Less. Build More.** Why pay AI to solve the same problem twice?
 >
-> - **Less Rebuilding:** reuse the OpenSilk foundation.
+> - **Less Rebuilding:** reuse the Open Backend foundation.
 > - **Less Rewriting:** reuse capabilities from Open BA.
 > - **Less Rediscovery:** reuse business knowledge through Silk Threads.
 >
 > **This repo — Less Rewriting:** serves Open BA functions and Business Silks to agents through Open Neuralese.
 >
-> [Try AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open BA](https://bizcity.vn/open-library/) · [See the benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
+> [Try AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [Open Backend](https://github.com/hoanganh8389/open-silk) · [Open BA](https://bizcity.vn/open-library/) · [See the benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
 >
-> **OpenSilk — The open-source Neuralese framework for accumulating real-world business expertise for AI-built, accounting-connected software.** Open Neuralese, our open semantic standard for helping AI agents find and reuse business knowledge and capabilities, is a draft today. Correct books. Your own data.
+> **Open Backend — An open-source, self-hostable, experience-driven backend for developers and AI agents.** Open Neuralese, our open semantic standard for helping AI agents find and reuse business knowledge and capabilities, is a draft today. Correct books. Your own data.
 <!-- opensilk:value:end -->
 
 ## How it works
@@ -188,7 +188,7 @@ See [docs/testing.md](docs/testing.md) for the WordPress multisite smoke test.
 | AP01 · Repeat adoption | ≥ 35 % | ≥ 60 % |
 | AP03 · Verified cross-app agent task rate | ≥ 90 % | ≥ 98 % |
 
-<sub>D90 and D365 targets. Live status, evidence and all 59 metrics: [OpenSilk Agent Adoption Scoreboard](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.md) · strategy: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
+<sub>D90 and D365 targets. Live status, evidence and all 59 metrics: [Open Backend Agent Adoption Scoreboard](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.md) · strategy: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
 <!-- opensilk:scoreboard:end -->
 
 ## License
@@ -207,15 +207,15 @@ Kill one SaaS. Own your business.
 - **Own your customers** — [Open Cake](https://github.com/hoanganh8389/open-cake).
 - **Own your sales** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
 - **Own your numbers** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
-- **Own your technology** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
+- **Own your technology** — [Open Backend](https://github.com/hoanganh8389/open-silk).
 
 Start with 90% done. Aim for up to 90% fewer AI tokens.
 
 Tools of the campaign: [Clone Everything](https://github.com/hoanganh8389/clone-everything) · [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) · [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) · [HTML to Anything](https://github.com/hoanganh8389/html-to-anything) · [AgentLess](https://github.com/hoanganh8389/agentless-skill).
 
-**[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
+**[Powered by Open Backend](https://github.com/hoanganh8389/open-silk).**
 
-⭐ [Star OpenSilk on GitHub](https://github.com/hoanganh8389/open-silk) · [Report an issue](https://github.com/hoanganh8389/tracking-open-library/issues) — Built in the open by the OpenSilk maintainers.
+⭐ [Star Open Backend on GitHub](https://github.com/hoanganh8389/open-silk) · [Report an issue](https://github.com/hoanganh8389/tracking-open-library/issues) — Built in the open by the Open Backend maintainers.
 <!-- opensilk:footer:end -->
 
 <!-- opensilk:contact:start -->
