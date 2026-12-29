@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.27.1] — 2026-12-29
+
+### Changed
+- <!-- [2026-12-29 10:37 PM Johnny Chu - Chu Hoàng Anh] OBF-1 --> Visible text on the community repositories page and the reference home says "Open Backend" instead of "OpenSilk". Text only: library keys (`open-silk`), REST, Silk IDs, signed data and the alias map are unchanged.
+
 ## [0.27.0] — 2026-12-27
 
 ### Added
