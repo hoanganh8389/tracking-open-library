@@ -255,8 +255,8 @@ class TOL_Reference_Pages {
 				if ( count( $rows ) > 50 ) $h .= '<p class="bol-meta"><a href="' . esc_url( self::url_lib( $lib, array( 'lib_q' => $q ) ) ) . '">Xem cả ' . count( $rows ) . ' kết quả trong ' . esc_html( $lib ) . '</a></p>';
 			}
 		}
-		$h .= '<p><a href="' . esc_url( TOL_Impact_Page::url( 'vi' ) ) . '">' . esc_html( self::tx( 'Tác động và kiểm chứng', 'Impact and verification' ) ) . '</a>: ' . esc_html( self::tx( 'điều thư viện đã chứng minh, điều chưa, và lượt test đứng sau.', 'what the library has proven, what it has not yet, and the tests behind it.' ) ) . '</p>';
-		$h .= '<p><a href="' . esc_url( TOL_Benchmark_Page::url( 'vi' ) ) . '">' . esc_html( self::tx( 'Số đo', 'Measurements' ) ) . '</a>: ' . esc_html( self::tx( 'tìm đúng hàm, kiểm chứng và SilkBench, kể cả kết quả yếu.', 'finding the right function, verification and SilkBench, weak results included.' ) ) . '</p>'; // [2026-12-13 12:46 AM Johnny Chu - Chu Hoàng Anh] // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27
+		if ( TOL_Private::can() ) $h .= '<p><a href="' . esc_url( TOL_Impact_Page::url( 'vi' ) ) . '">' . esc_html( self::tx( 'Tác động và kiểm chứng', 'Impact and verification' ) ) . '</a>: ' . esc_html( self::tx( 'điều thư viện đã chứng minh, điều chưa, và lượt test đứng sau.', 'what the library has proven, what it has not yet, and the tests behind it.' ) ) . '</p>';
+		if ( TOL_Private::can() ) $h .= '<p><a href="' . esc_url( TOL_Benchmark_Page::url( 'vi' ) ) . '">' . esc_html( self::tx( 'Số đo', 'Measurements' ) ) . '</a>: ' . esc_html( self::tx( 'tìm đúng hàm, kiểm chứng và SilkBench, kể cả kết quả yếu.', 'finding the right function, verification and SilkBench, weak results included.' ) ) . '</p>'; // [2026-12-13 12:46 AM Johnny Chu - Chu Hoàng Anh] // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — Q-LCL-27
 		if ( $n = count( TOL_Silk_Page::items() ) ) $h .= '<p><a href="' . esc_url( TOL_Silk_Page::url( 'vi' ) ) . '">' . esc_html( self::tx( 'Sợi nghiệp vụ (Silk)', 'Business Silks' ) ) . '</a>: ' . (int) $n . ' ' . esc_html( self::tx( 'năng lực đã công bố kèm trạng thái thật.', 'published capabilities with their real status.' ) ) . '</p>'; // [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3
 		if ( $n = count( TOL_Repos_Page::repos() ) ) $h .= '<p><a href="' . esc_url( TOL_Repos_Page::url( 'vi' ) ) . '">' . esc_html( self::tx( 'Repo của cộng đồng', 'Community repos' ) ) . '</a>: ' . (int) $n . ' ' . esc_html( self::tx( 'dự án công khai xây trên Open Backend, do chủ repo chọn liệt kê.', 'public projects built on Open Backend, listed by their owners.' ) ) . '</p>'; // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e
 		$h .= '<div class="bol-cards">';
@@ -334,7 +334,7 @@ class TOL_Reference_Pages {
 			. '<tr><th>Có từ bản</th><td>' . esc_html( $hist['first'] ? $c['lib'] . ' ' . $hist['first'] : '—' )
 			. ( $hist['tracked_from'] && $hist['first'] === $hist['tracked_from'] ? ' <span class="bol-unk">(thư viện bắt đầu theo dõi gói này từ bản ' . esc_html( $hist['tracked_from'] ) . '; bản trước chưa trích, không có nghĩa là chưa có)</span>' : '' ) // [2026-12-11 11:21 PM Johnny Chu - Chu Hoàng Anh] LCL-META
 			. '</td></tr></tbody></table>';
-		$h .= TOL_Impact_Page::trust_section( $c['lib'], (string) $e['release'], $r, $slug ); // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — ba chiều tin cậy (34 §3, Q-LCL-24)
+		if ( TOL_Private::can() ) $h .= TOL_Impact_Page::trust_section( $c['lib'], (string) $e['release'], $r, $slug ); // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — ba chiều tin cậy (34 §3, Q-LCL-24)
 		$h .= '<h3>Lịch sử theo bản</h3><table class="bol-table"><thead><tr><th>Bản</th><th>Có mặt</th><th>Thay đổi</th></tr></thead><tbody>';
 		$prev = null; $hr = $hist['rows'];
 		foreach ( $hr as $i => $x ) {
