@@ -16,7 +16,7 @@ final class TOL_Repos {
 
 	const TEXT = array(
 		'title'       => array( 'en' => 'Community repositories', 'vi' => 'Repo của cộng đồng' ),
-		'lead'        => array( 'en' => 'Public projects built on OpenSilk whose owners chose to be listed here.', 'vi' => 'Các dự án công khai xây trên OpenSilk, do chính chủ repo chọn liệt kê ở đây.' ),
+		'lead'        => array( 'en' => 'Public projects built on Open Backend whose owners chose to be listed here.', 'vi' => 'Các dự án công khai xây trên Open Backend, do chính chủ repo chọn liệt kê ở đây.' ),
 		'scope'       => array( 'en' => 'Being listed is the owner\'s choice, not a certification: nobody here has reviewed this code. Descriptions come from GitHub.', 'vi' => 'Có tên ở đây là do chủ repo chọn, không phải chứng nhận: chưa ai ở đây kiểm mã của các repo này. Mô tả lấy từ GitHub.' ),
 		'other'       => array( 'en' => 'Tiếng Việt', 'vi' => 'English' ),
 		'empty'       => array( 'en' => 'No repository is listed yet.', 'vi' => 'Chưa có repo nào được liệt kê.' ),
