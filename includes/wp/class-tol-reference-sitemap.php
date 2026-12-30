@@ -11,7 +11,7 @@ class TOL_Reference_Sitemap extends WP_Sitemaps_Provider {
 	public function __construct() { $this->name = 'bolref'; $this->object_type = 'bolref'; }
 
 	private function urls() {
-		$out = array();
+		$out = TOL_Ba_Page::sitemap_urls(); // [2026-12-30 06:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-SEO
 		if ( ! TOL_Reference_Pages::page_id() ) return $out;
 		if ( TOL_Impact_Page::summary() ) { $out[] = TOL_Impact_Page::url( 'en' ); $out[] = TOL_Impact_Page::url( 'vi' ); } // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — trang tác động (Q-LCL-27)
 		if ( TOL_Repos_Page::repos() ) { $out[] = TOL_Repos_Page::url( 'en' ); $out[] = TOL_Repos_Page::url( 'vi' ); } // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — danh sách repo

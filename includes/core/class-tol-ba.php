@@ -270,6 +270,22 @@ class TOL_Ba {
 		return self::wrap( $l, $h );
 	}
 
+	/** [2026-12-30 06:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-SEO — mô tả một chủ đề: lấy mục đích của Silk đã công khai; trang viết tay giữ summary. Không bao giờ dùng Silk chưa công khai. */
+	public static function meta_desc( $p, $d, $t, $l ) {
+		if ( ! $p ) return $t[ $l ] . ' — ' . $d[ $l ] . '. ' . self::t( 'lead', $l );
+		$s = $p['summary'];
+		if ( 'silk' === $p['origin'] ) foreach ( $p['silks'] as $x ) if ( $x['public'] ) { $s = $p['title'] . ': ' . $x['intent']; break; }
+		$s = trim( preg_replace( '/\s+/u', ' ', $s ) );
+		return mb_strlen( $s ) > 158 ? rtrim( preg_replace( '/\s+\S*$/u', '', mb_substr( $s, 0, 157 ) ), ' ,;:.' ) . '…' : $s;
+	}
+	/** JSON-LD: breadcrumb Open BA › chủ đề, và TechArticle khi trang có nội dung. */
+	public static function schema( $p, $t, $l, $home, $url, $desc ) {
+		$name = $p ? $p['title'] : $t[ $l ];
+		$g = array( array( '@type' => 'BreadcrumbList', 'itemListElement' => array( array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Open BA', 'item' => $home ), array( '@type' => 'ListItem', 'position' => 2, 'name' => $name, 'item' => $url ) ) ) );
+		if ( $p ) $g[] = array( '@type' => 'TechArticle', 'headline' => $name, 'description' => $desc, 'url' => $url, 'inLanguage' => $p['language'], 'dateModified' => substr( $p['built_from']['snapshot_generated_at'], 0, 10 ), 'publisher' => array( '@type' => 'Organization', 'name' => 'BizCity' ) );
+		return array( '@context' => 'https://schema.org', '@graph' => $g );
+	}
+
 	private static function crumb( $l, $home, $d, $t ) { return '<p class="b-crumb">' . self::a( $home, 'Open BA' ) . ' › ' . self::e( $d[ $l ] ) . ' › ' . self::e( $t[ $l ] ) . '</p>'; }
 
 	/** Chủ đề có trong mục lục nhưng chưa có trang (hoặc tệp sai khuôn khi $broken). Trả 200: chủ đề có thật. */

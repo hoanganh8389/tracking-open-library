@@ -24,6 +24,8 @@ class TOL_Ba_Page {
 		if ( $id ) {
 			// luật không mở đầu bằng "^": plugin dịch ghép tiền tố "en/" vào trước (xem TOL_Silk_Page)
 			add_rewrite_rule( preg_quote( self::base(), '#' ) . '/([a-z][a-z0-9-]{0,29})/([a-z0-9][a-z0-9-]{0,59})/?$', 'index.php?page_id=' . (int) $id . '&tol_ba_dom=$matches[1]&tol_ba_topic=$matches[2]', 'top' );
+			// [2026-12-30 06:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-SEO — /open-ba/<miền>/ (trước đây 404 hoặc nhảy sang trang khác) ⇒ 301 về đúng mục trên trang danh sách
+			add_rewrite_rule( preg_quote( self::base(), '#' ) . '/(?!feed/?$|embed/?$)([a-z][a-z0-9-]{0,29})/?$', 'index.php?page_id=' . (int) $id . '&tol_ba_dom=$matches[1]', 'top' );
 		}
 		add_action( 'init', array( __CLASS__, 'maybe_flush' ), 31 );
 		add_action( 'template_redirect', array( __CLASS__, 'route' ), 5 );
@@ -33,7 +35,7 @@ class TOL_Ba_Page {
 		add_filter( 'get_canonical_url', function ( $u, $post ) { return self::on() && $post && (int) $post->ID === self::page_id() ? self::canonical() : $u; }, 10, 2 );
 		foreach ( array( 'wpseo_canonical', 'rank_math/frontend/canonical' ) as $f ) add_filter( $f, function ( $u ) { return self::on() ? self::canonical() : $u; } );
 		foreach ( array( 'wpseo_title', 'rank_math/frontend/title' ) as $f ) add_filter( $f, function ( $t ) { return self::on() ? self::title() . ' – ' . get_bloginfo( 'name' ) : $t; } );
-		add_filter( 'wp_robots', function ( $r ) { if ( self::on() && ( self::lang() === 'en' || ! self::index() ) ) $r['noindex'] = true; return $r; } );
+		add_filter( 'wp_robots', function ( $r ) { if ( self::on() && ( self::lang() === 'en' || ! self::index() || self::is_empty_topic() ) ) $r['noindex'] = true; return $r; } );
 		add_action( 'wp_head', array( __CLASS__, 'head' ), 5 );
 	}
 
@@ -53,7 +55,7 @@ class TOL_Ba_Page {
 	public static function base_url() { $id = self::page_id(); $u = $id ? get_permalink( $id ) : ''; return trailingslashit( $u ? $u : home_url( '/open-ba/' ) ); }
 	/** Đổi trang gốc / đường ⇒ làm mới luật một lần. */
 	public static function maybe_flush() {
-		$sig = self::page_id() . '|' . self::base() . '|ba1';
+		$sig = self::page_id() . '|' . self::base() . '|ba2';
 		if ( get_option( 'tol_ba_rules' ) !== $sig ) { flush_rewrite_rules( false ); update_option( 'tol_ba_rules', $sig, false ); }
 	}
 
@@ -115,6 +117,14 @@ class TOL_Ba_Page {
 	}
 
 	public static function route() {
+		$dom = (string) get_query_var( 'tol_ba_dom' );
+		if ( self::on() && '' !== $dom && '' === (string) get_query_var( 'tol_ba_topic' ) ) { // [2026-12-30 06:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-SEO
+			$idx = self::index();
+			foreach ( $idx ? $idx['domains'] : array() as $d ) if ( $d['id'] === $dom ) { wp_safe_redirect( self::lang_url( self::base_url(), self::lang() ) . '#ba-' . $dom, 301 ); exit; }
+			self::$nf = true;
+			global $wp_query; $wp_query->set_404(); status_header( 404 ); nocache_headers();
+			return;
+		}
 		if ( ! self::on() || false !== self::view() ) return;
 		self::$nf = true;
 		global $wp_query; $wp_query->set_404(); status_header( 404 ); nocache_headers();
@@ -125,13 +135,22 @@ class TOL_Ba_Page {
 		$p = $v[1]['page'] ? self::page( $v[1]['topic'] ) : null;
 		return ( $p ? $p['title'] : $v[1][ $l ] ) . ' — Open BA';
 	}
+	/** [2026-12-30 06:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-SEO — chủ đề chưa có nội dung: noindex, không vào sitemap. */
+	public static function is_empty_topic() { $v = self::view(); return $v && ! ( $v[1]['page'] && self::page( $v[1]['topic'] ) ); }
+	/** Địa chỉ cho sitemap: trang danh sách và các chủ đề có nội dung (bản tiếng Việt; bản en đang noindex). */
+	public static function sitemap_urls() {
+		$idx = self::page_id() ? self::index() : null; $out = array();
+		foreach ( $idx ? $idx['domains'] : array() as $d ) foreach ( $d['topics'] as $t ) if ( $t['page'] && self::page( $t['topic'] ) ) $out[] = self::url( $d['id'], $t['slug'] );
+		return $out;
+	}
 	public static function heading() { return preg_replace( '/ — Open BA$/u', '', self::title() ); }
 	public static function canonical() { $v = self::view(); return $v ? self::url( $v[0]['id'], $v[1]['slug'], self::lang() ) : self::lang_url( self::base_url(), self::lang() ); }
 	public static function head() {
 		if ( ! self::on() || false === self::view() ) return;
 		$v = self::view(); $p = $v && $v[1]['page'] ? self::page( $v[1]['topic'] ) : null;
-		$desc = $p ? $p['summary'] : TOL_Ba::t( 'lead', self::lang() );
+		$l = self::lang(); $desc = $v ? TOL_Ba::meta_desc( $p, $v[0], $v[1], $l ) : TOL_Ba::t( 'lead', $l ); // [2026-12-30 06:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-SEO
 		echo '<meta name="description" content="' . esc_attr( $desc ) . '">' . "\n";
+		if ( $v ) echo '<script type="application/ld+json">' . wp_json_encode( TOL_Ba::schema( $p, $v[1], $l, self::lang_url( self::base_url(), $l ), self::canonical(), $desc ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ) . "</script>\n";
 	}
 
 	public static function shortcode() {

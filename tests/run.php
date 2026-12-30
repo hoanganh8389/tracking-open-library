@@ -1077,6 +1077,17 @@ if ( is_file( $OBD . 'library/_ba/index.json' ) ) {
 } else echo "  · không thấy open-ba/library/_ba — bỏ ca dữ liệu thật (đặt BIZCITY_OPEN_BA_DIR)\n";
 $out( 'T29 trang nghiệp vụ /open-ba/: khuôn đóng, khối cho phép, chữ thoát, link GitHub ghim, Silk kín chỉ hiện tên, bản en', $bad );
 
+// T33 [2026-12-30 06:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-SEO — mô tả và JSON-LD của chủ đề: chỉ lấy Silk công khai, cắt gọn, chủ đề rỗng không có TechArticle
+$bad = array();
+$sd = array( 'id' => 'gl', 'vi' => 'Sổ cái', 'en' => 'Ledger' ); $st = array( 'vi' => 'Bút toán', 'en' => 'Journal' );
+$sp = array( 'title' => 'Bút toán', 'summary' => 'Trang chắt tự động từ 2 Silk', 'origin' => 'silk', 'language' => 'vi', 'built_from' => array( 'snapshot_generated_at' => '2026-12-25T10:00:00Z' ), 'silks' => array( array( 'public' => false, 'role' => 'KIN' ), array( 'public' => true, 'intent' => str_repeat( 'mỗi bút toán có chứng từ gốc ', 12 ) ) ) );
+$sm = TOL_Ba::meta_desc( $sp, $sd, $st, 'vi' );
+if ( 0 !== strpos( $sm, 'Bút toán: mỗi bút toán' ) || false !== strpos( $sm, 'KIN' ) || mb_strlen( $sm ) > 158 ) $bad[] = "mô tả: $sm";
+$sq = $sp; $sq['silks'] = array( $sp['silks'][0] ); if ( TOL_Ba::meta_desc( $sq, $sd, $st, 'vi' ) !== $sp['summary'] ) $bad[] = 'không có Silk công khai thì giữ summary';
+if ( 0 !== strpos( TOL_Ba::meta_desc( null, $sd, $st, 'vi' ), 'Bút toán — Sổ cái. ' ) ) $bad[] = 'chủ đề rỗng phải có mô tả riêng';
+if ( 2 !== count( TOL_Ba::schema( $sp, $st, 'vi', '/h/', '/u/', $sm )['@graph'] ) || 1 !== count( TOL_Ba::schema( null, $st, 'vi', '/h/', '/u/', '' )['@graph'] ) ) $bad[] = 'JSON-LD';
+$out( 'T33 SEO chủ đề Open BA: mô tả từ Silk công khai, JSON-LD, chủ đề rỗng', $bad );
+
 // T31 [2026-12-26 02:27 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-FRAME — trang có shortcode của plugin ⇒ open-hub đóng khung; trang khác giữ quyết định của open-hub
 $bad = array();
 foreach ( array( '[open_ba]', 'x [bizcity_open_library view="silks"] y', '[tracking_open_library]', '[open_ba/]' ) as $c ) if ( ! TOL_Library_Shortcode::frame_wanted( false, $c ) ) $bad[] = "phải đóng khung: $c";

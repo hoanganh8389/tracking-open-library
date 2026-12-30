@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-30
+
+### Added
+- <!-- [2026-12-30 06:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-SEO --> Open BA topics with content are in the `bolref` sitemap, carry a description taken from the intent of a published Silk (never from an unpublished one), and output BreadcrumbList + TechArticle JSON-LD.
+- `/open-ba/<domain>/` answers 301 to that domain's section on the Open BA page; an unknown domain answers 404.
+
+### Changed
+- Topics that have no content yet are `noindex`.
+
 ## [0.27.1] — 2026-12-29
 
 ### Changed
