@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.30.2] — 2026-12-31
+
+### Changed
+- <!-- [2026-12-31 11:43 PM Johnny Chu - Chu Hoàng Anh] CONG-KHAI --> Library and Open BA pages hide links to internal documents and work codes from visitors.
+
 ## [0.30.0] — 2026-12-31
 
 ### Changed

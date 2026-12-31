@@ -11,7 +11,12 @@ class TOL_Private {
 	public static function register() { add_action( 'template_redirect', array( __CLASS__, 'guard' ), 1 ); add_action( 'wp', array( __CLASS__, 'gon' ) ); }
 
 	/** [2026-12-31 05:41 PM Johnny Chu - Chu Hoàng Anh] CONG-KHAI — khách không xem đường tệp test, mã phiếu nghiệm thu và điểm chưa giải của Silk. */
-	public static function gon() { TOL_Silk::$hide = self::can() ? array() : array( 'tests', 'acceptance', 'limits' ); }
+	public static function gon() {
+		TOL_Silk::$hide = self::can() ? array() : array( 'tests', 'acceptance', 'limits' );
+		// [2026-12-31 11:42 PM Johnny Chu - Chu Hoàng Anh] CONG-KHAI — trang thư viện của khách: lọc liên kết tài liệu nội bộ và mã phiếu còn lại.
+		$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '';
+		if ( ! self::can() && preg_match( '~/open-(library|ba)(/|\?|$)~', $uri ) ) ob_start( array( 'TOL_Scrub', 'html' ) );
+	}
 
 	/** Đang ở tuyến nội bộ? */
 	public static function here() { return (bool) ( TOL_Impact_Page::lang() || TOL_Benchmark_Page::lang() || TOL_Agents_Page::lang() ); }
