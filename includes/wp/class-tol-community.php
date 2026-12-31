@@ -103,6 +103,7 @@ class TOL_Community {
 	/** Thanh độ tươi: hiện công khai lần thành công cuối, thế hệ, chữ ký, độ trễ hàng đợi; quá BOL_STALE_AFTER ⇒ STALE. */
 	public static function freshness() {
 		$a = TOL_Store::active(); $ok = (int) get_option( 'tol_last_success', 0 ); $lag = TOL_Store::queue_lag();
+		if ( ! TOL_Private::can() ) return $a && $ok ? '<p class="bol-meta">Cập nhật lần cuối: ' . esc_html( wp_date( 'd/m/Y H:i', $ok, new DateTimeZone( TOL_Config::display_tz() ) ) ) . '</p>' : ''; // [2026-12-31 02:23 PM Johnny Chu - Chu Hoàng Anh] CONG-KHAI — khách không cần thế hệ, chữ ký, hàng đợi.
 		if ( ! $a ) return '<p class="bol-fresh bol-stale">Chưa đồng bộ lần nào — chưa có dữ liệu (không phải 0).</p>';
 		$stale = ! $ok || ( time() - $ok ) > TOL_Config::stale_after();
 		$sig = 'VERIFIED' === $a->signature_state ? 'đã ký, đã kiểm' : 'chưa ký — chỉ kiểm nguyên vẹn';
@@ -156,6 +157,7 @@ class TOL_Community {
 		$repo = $lib && isset( $names[ $lib ] ) ? $names[ $lib ] : '';
 		$m = self::metrics( array( 'window' => $win, 'repo' => $repo, 'kind' => $kind, 'verified' => $ver ) );
 		$url = get_permalink() ?: home_url( '/' . TOL_Projection::BASE . '/' );
+		if ( ! TOL_Private::can() ) return self::guest( $win, $url ); // [2026-12-31 02:23 PM Johnny Chu - Chu Hoàng Anh] CONG-KHAI — khách xem bản gọn, không có dòng sự kiện và mã việc.
 		$h = TOL_Library_Shortcode::css() . self::css() . '<div class="bol">' . self::claim_notice() . self::freshness();
 		// tab cửa sổ
 		$tabs = array( 'today' => 'Hôm nay', '7d' => '7 ngày', '30d' => '30 ngày', 'all' => 'Tất cả' ); $t = array();
@@ -221,6 +223,26 @@ class TOL_Community {
 		$h .= '</tbody></table>';
 		return $h . '<p class="bol-meta">Xếp hạng ' . esc_html( $m['version'] ) . ': mỗi bảng một số đo, không điểm tổng hợp; hoà ⇒ theo mã tăng dần; không tính commit / LOC / star / số function tạo mới; người merge không được tính là tác giả. '
 			. '<a href="https://github.com/hoanganh8389/tracking-open-library/blob/main/docs/ranking.md" rel="noopener">Thuật toán, mẫu số, loại trừ</a>. Dữ liệu ở <a href="' . esc_url( TOL_Library_Shortcode::page_url() ) . '">tra API</a> là API công khai theo bản phát hành.</p></div>';
+	}
+
+	/** Bản cho khách: số tổng và người đóng góp. Dòng sự kiện, bảng tài sản, độ phủ và trạng thái đồng bộ là thông tin nội bộ. */
+	private static function guest( $win, $url ) { // [2026-12-31 02:23 PM Johnny Chu - Chu Hoàng Anh] CONG-KHAI
+		$m = self::metrics( array( 'window' => $win ) );
+		$t = array(); foreach ( array( 'today' => 'Hôm nay', '7d' => '7 ngày', '30d' => '30 ngày', 'all' => 'Tất cả' ) as $k => $label ) $t[] = $k === $win ? '<strong>' . esc_html( $label ) . '</strong>' : '<a href="' . esc_url( add_query_arg( array( 'tol_window' => $k ), $url ) ) . '">' . esc_html( $label ) . '</a>';
+		$c = $m['counters']; $so = array( 'Thay đổi đã đưa vào mã nguồn' => $c['prs_merged_verified'] + $c['prs_merged_pending'], 'Bản phát hành' => $c['releases'], 'Người đóng góp' => $c['active_contributors'], 'Repo có thay đổi' => $c['active_repos'] );
+		$h = TOL_Library_Shortcode::css() . self::css() . '<div class="bol">' . self::claim_notice() . self::freshness() . '<p class="bol-tabs">' . implode( ' · ', $t ) . '</p><div class="bol-counters">';
+		foreach ( $so as $label => $n ) $h .= '<div><span class="bol-n">' . (int) $n . '</span><span class="bol-l">' . esc_html( $label ) . '</span></div>';
+		$rows = array(); foreach ( $m['contributors']['author'] as $r ) $rows[] = array( self::person_card( $r['id'] ), (int) $r['verified'] + (int) $r['pending'] );
+		$h .= '</div><div class="bol-boards">' . self::board( 'Người viết mã', array( 'Người', 'Đóng góp' ), $rows, 'Không có đóng góp mới trong khoảng này.' );
+		$rows = array(); foreach ( $m['contributors']['reviewer'] as $r ) $rows[] = array( self::person_card( $r['id'] ), (int) $r['prs'] );
+		$h .= self::board( 'Người rà soát', array( 'Người', 'Lượt rà' ), $rows, 'Không có lượt rà mới trong khoảng này.' ) . '</div>';
+		return $h . '<p class="bol-meta">Muốn tham gia? <a href="https://github.com/hoanganh8389" rel="noopener">Xem các kho mã nguồn trên GitHub</a>.</p></div>';
+	}
+
+	/** Người đã nhận hồ sơ: ảnh và @tên. Người chưa nhận: chỉ mã số, như quy tắc R-LA-23. */
+	private static function person_card( $id ) {
+		$cl = class_exists( 'TOL_OAuth' ) ? TOL_OAuth::claim( $id ) : null;
+		return ( $cl ? '<img src="' . esc_url( TOL_OAuth::avatar( $id ) ) . '" alt="" width="28" height="28" loading="lazy" referrerpolicy="no-referrer" style="vertical-align:middle;border-radius:50%"> ' : '' ) . self::person_link( $id );
 	}
 
 	public static function css() {
