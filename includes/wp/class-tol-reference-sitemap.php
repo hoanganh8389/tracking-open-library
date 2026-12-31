@@ -13,10 +13,8 @@ class TOL_Reference_Sitemap extends WP_Sitemaps_Provider {
 	private function urls() {
 		$out = TOL_Ba_Page::sitemap_urls(); // [2026-12-30 06:14 PM Johnny Chu - Chu Hoàng Anh] OPEN-BA-SEO
 		if ( ! TOL_Reference_Pages::page_id() ) return $out;
-		if ( TOL_Impact_Page::summary() ) { $out[] = TOL_Impact_Page::url( 'en' ); $out[] = TOL_Impact_Page::url( 'vi' ); } // [2026-12-12 02:43 PM Johnny Chu - Chu Hoàng Anh] LCL-ASSET — trang tác động (Q-LCL-27)
+		// [2026-12-31 12:06 AM Johnny Chu - Chu Hoàng Anh] CONG-KHAI — trang nội bộ (impact, agents, benchmark) không vào sitemap.
 		if ( TOL_Repos_Page::repos() ) { $out[] = TOL_Repos_Page::url( 'en' ); $out[] = TOL_Repos_Page::url( 'vi' ); } // [2026-12-12 06:52 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — danh sách repo
-		if ( TOL_Agents_Page::rows() ) { $out[] = TOL_Agents_Page::url( 'en' ); $out[] = TOL_Agents_Page::url( 'vi' ); } // [2026-12-12 10:06 PM Johnny Chu - Chu Hoàng Anh] MAT-10e — agent
-		if ( TOL_Reference_Pages::libs() ) { $out[] = TOL_Benchmark_Page::url( 'en' ); $out[] = TOL_Benchmark_Page::url( 'vi' ); } // [2026-12-13 12:46 AM Johnny Chu - Chu Hoàng Anh]
 		// [2026-12-14 12:29 AM Johnny Chu - Chu Hoàng Anh] Q-SILK-3 — danh sách và trang từng sợi
 		if ( $silks = array_values( array_filter( TOL_Silk_Page::items(), function ( $x ) { return empty( $x['community'] ); } ) ) ) /* [2026-12-14 05:40 PM Johnny Chu - Chu Hoàng Anh] Q-SILK-3: repo cộng đồng không vào sitemap */ foreach ( array( 'en', 'vi' ) as $l ) { $out[] = TOL_Silk_Page::url( $l ); foreach ( $silks as $it ) $out[] = TOL_Silk_Page::url_item( $it, $l ); foreach ( $silks as $it ) $out[ 'r' . $l . $it['owner'] . '/' . $it['repo'] ] = TOL_Silk_Page::url_repo( $it['owner'], $it['repo'], $l ); }
 		foreach ( TOL_Reference_Pages::libs() as $lib ) {

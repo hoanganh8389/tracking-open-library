@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-12-31
+
+### Changed
+- <!-- [2026-12-31 12:06 AM Johnny Chu - Chu Hoàng Anh] CONG-KHAI --> Verification results are internal: visitors who open `impact/`, `benchmark/` or `agents/` are sent (302) to the library home. The links, the sitemap entries and the "trust" section of a symbol page are shown to administrators only. Data, sync and REST are unchanged.
+
 ## [0.28.0] — 2026-12-30
 
 ### Added
