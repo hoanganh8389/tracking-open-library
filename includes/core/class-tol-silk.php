@@ -16,6 +16,9 @@ class TOL_Silk {
 	const LOGIN_RE  = '/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/D';
 	const RULE_RE   = '/^[A-Z]{1,3}\d{1,3}$/D';
 	const SECTIONS  = array( 'tests', 'acceptance', 'reuse', 'limits', 'applicability' );
+	/** [2026-12-31 05:41 PM Johnny Chu - Chu Hoàng Anh] CONG-KHAI — mục không in ra cho khách; lớp WP đặt, mặc định in đủ. */
+	public static $hide = array();
+	public static function shown( $sections ) { return array_values( array_filter( $sections, function ( $x ) { return ! in_array( $x['key'], self::$hide, true ); } ) ); }
 
 	/** Chữ giao diện; chữ của sợi giữ nguyên ngôn ngữ nguồn. */
 	const TEXT = array(
@@ -401,7 +404,7 @@ class TOL_Silk {
 				}
 				$h .= '</tbody></table></div>';
 			}
-			foreach ( $c['sections'] as $s ) {
+			foreach ( self::shown( $c['sections'] ) as $s ) {
 				$h .= '<h2>' . self::e( self::t( $s['key'], $l ) ) . '</h2>';
 				foreach ( $s['text'] as $p ) $h .= '<p' . $lang . '>' . self::e( $p ) . '</p>';
 			}

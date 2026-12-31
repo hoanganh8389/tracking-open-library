@@ -357,7 +357,7 @@ class TOL_Ba {
 				$h .= '<h3>' . self::e( TOL_Silk::t( 'example', $l ) ) . '</h3><p class="b-soft">' . self::e( TOL_Silk::t( 'example_note', $l ) ) . '</p><div class="b-tw"><table><thead><tr>'; foreach ( $c['example']['columns'] as $col ) $h .= '<th scope="col">' . self::e( $col ) . '</th>';
 				$h .= '</tr></thead><tbody>'; foreach ( $c['example']['rows'] as $row ) { $h .= '<tr' . $vb . '>'; foreach ( $row as $v ) $h .= '<td>' . self::e( $v ) . '</td>'; $h .= '</tr>'; } $h .= '</tbody></table></div>';
 			}
-			foreach ( array_merge( $c['warnings'] ? array( array( 'key' => 'warnings', 'text' => $c['warnings'] ) ) : array(), $c['sections'] ) as $sec ) {
+			foreach ( array_merge( $c['warnings'] ? array( array( 'key' => 'warnings', 'text' => $c['warnings'] ) ) : array(), TOL_Silk::shown( $c['sections'] ) ) as $sec ) {
 				$h .= '<h3>' . self::e( TOL_Silk::t( $sec['key'], $l ) ) . '</h3>'; foreach ( $sec['text'] as $t ) $h .= '<p' . $vb . '>' . self::e( $t ) . '</p>';
 			}
 			$h .= '</div>';
