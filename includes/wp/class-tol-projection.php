@@ -191,6 +191,13 @@ class TOL_Projection {
 
 	public static function render_library( $d ) {
 		$r = $d->state; $h = '<div class="bol">';
+		if ( ! TOL_Private::can() ) { // [2026-12-31 02:23 PM Johnny Chu - Chu Hoàng Anh] CONG-KHAI — khách: kho mã, bản phát hành, lối tra API.
+			$cv = TOL_Catalog::coverage( $d->library );
+			$h .= '<p class="bol-meta"><a href="' . esc_url( 'https://github.com/' . $d->repo_slug ) . '" rel="noopener">Mã nguồn ' . esc_html( $d->library ) . '</a>' . ( $r->latest_release ? ' · bản mới nhất: <strong>' . esc_html( $r->latest_release ) . '</strong>' : '' )
+				. ( $cv ? ' · <a href="' . esc_url( add_query_arg( array( 'lib_repo' => $d->library, 'lib_release' => $cv['release'] ), TOL_Library_Shortcode::page_url() ) ) . '">tra API</a>' : '' ) . '</p>';
+			if ( $r->releases ) $h .= '<h3>Các bản phát hành</h3><p>' . esc_html( implode( ' · ', array_reverse( $r->releases ) ) ) . '</p>';
+			return $h . '<p class="bol-meta"><a href="' . esc_url( home_url( '/' . self::BASE . '/' ) ) . '">← Cộng đồng</a></p></div>';
+		}
 		$prs = get_object_vars( $r->prs ); $by = array( 'proposed' => 0, 'merged' => 0, 'closed_unmerged' => 0 ); $ver = 0;
 		foreach ( $prs as $p ) { $by[ $p->state ]++; if ( $p->verified ) $ver++; }
 		$h .= '<p class="bol-meta"><a href="' . esc_url( 'https://github.com/' . $d->repo_slug ) . '" rel="noopener">' . esc_html( $d->repo_slug ) . '</a> · bản mới nhất: <strong>' . esc_html( $r->latest_release ?: '—' ) . '</strong> · PR: ' . (int) $by['merged'] . ' đã merge (' . $ver . ' xác minh) · '
@@ -234,14 +241,15 @@ class TOL_Projection {
 	/** [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] LCL-REF — phần hoạt động của tài sản (dùng chung cho trang symbol). */
 	public static function render_asset_activity( $d ) {
 		$a = $d->state; $h = '';
-		if ( $a ) $h .= '<p class="bol-meta">Trạng thái <strong>' . esc_html( $a->status ) . '</strong> · ' . (int) $a->changes . ' lần đổi · ' . (int) $a->fixed . ' lần sửa lỗi (xác minh) · ' . (int) $a->optimized . ' lần tối ưu (xác minh)'
+		if ( $a && TOL_Private::can() ) $h .= '<p class="bol-meta">Trạng thái <strong>' . esc_html( $a->status ) . '</strong> · ' . (int) $a->changes . ' lần đổi · ' . (int) $a->fixed . ' lần sửa lỗi (xác minh) · ' . (int) $a->optimized . ' lần tối ưu (xác minh)'
 			. ( $a->last_sha ? ' · commit gần nhất <code>' . esc_html( substr( $a->last_sha, 0, 8 ) ) . '</code>' : '' ) . '</p>';
 		if ( $d->reuse && $d->reuse->consumers ) {
 			$names = TOL_Catalog::repos(); $c = array();
 			foreach ( $d->reuse->consumers as $slug ) { $k = array_search( $slug, $names, true ); $c[] = $k ? '<a href="' . esc_url( home_url( '/' . self::BASE . '/' . $k . '/' ) ) . '">' . esc_html( $k ) . '</a>' : esc_html( $slug ); }
-			$h .= '<p class="bol-meta">Được dùng lại ở: ' . implode( ', ', $c ) . ( $d->reuse->verified ? ' (dùng lại tĩnh đã phân giải)' : ' (chỉ quan sát, chưa xác minh)' ) . '</p>';
+			$h .= '<p class="bol-meta">Được dùng lại ở: ' . implode( ', ', $c ) . ( ! TOL_Private::can() ? '' : ( $d->reuse->verified ? ' (dùng lại tĩnh đã phân giải)' : ' (chỉ quan sát, chưa xác minh)' ) ) . '</p>';
 		}
 		// [2026-12-11 07:32 PM Johnny Chu - Chu Hoàng Anh] LCL-C07 — lượt gọi runtime tự khai của tài sản này (production, 30 ngày / toàn bộ); không có tệp ⇒ "chưa đo"
+		if ( ! TOL_Private::can() ) return $h; // [2026-12-31 02:23 PM Johnny Chu - Chu Hoàng Anh] CONG-KHAI — khách không xem dòng sự kiện.
 		$rs = TOL_Community::runtime(); $tz = TOL_Config::display_tz();
 		if ( TOL_Runtime::measured( $rs ) ) {
 			$a30 = TOL_Runtime::board( $rs, array( 'now' => time(), 'tz' => $tz, 'window' => '30d', 'asset' => $d->id ) ); $all = TOL_Runtime::board( $rs, array( 'now' => time(), 'tz' => $tz, 'window' => 'all', 'asset' => $d->id ) );
@@ -265,6 +273,10 @@ class TOL_Projection {
 		}
 		$h .= '<p class="bol-meta">Mã GitHub số <code>' . esc_html( substr( $d->id, 3 ) ) . '</code> · hoạt động ' . esc_html( $p['first'] ? TOL_Community::when( $p['first'] ) . ' → ' . TOL_Community::when( $p['last'] ) : '—' ) . '.'
 			. ( ! $cl && TOL_OAuth::enabled() ? ' Đây là bạn? <a href="' . esc_url( TOL_OAuth::start_url( 'claim' ) ) . '" rel="nofollow">Nhận hồ sơ bằng GitHub</a> (chỉ đọc hồ sơ công khai, không lấy email, không cần tài khoản website).' : '' ) . '</p>';
+		if ( ! TOL_Private::can() ) { // [2026-12-31 02:23 PM Johnny Chu - Chu Hoàng Anh] CONG-KHAI — khách chỉ xem số đóng góp, không xem từng việc.
+			return $h . '<div class="bol-counters"><div><span class="bol-n">' . count( $p['author'] ) . '</span><span class="bol-l">Đóng góp mã nguồn</span></div><div><span class="bol-n">' . count( $p['reviewer'] ) . '</span><span class="bol-l">Lượt rà soát</span></div></div>'
+				. '<p class="bol-meta"><a href="' . esc_url( home_url( '/' . self::BASE . '/' ) ) . '">← Cộng đồng</a></p></div>';
+		}
 		$sec = array( 'author' => 'Tác giả PR đã merge', 'reviewer' => 'PR đã review', 'opener' => 'PR đã mở', 'merger' => 'PR đã bấm merge (không tính là tác giả)' );
 		foreach ( $sec as $k => $title ) {
 			$rows = $p[ $k ];

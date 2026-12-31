@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-12-31
+
+### Changed
+- <!-- [2026-12-31 02:23 PM Johnny Chu - Chu Hoàng Anh] CONG-KHAI --> The tracking page, contributor pages, library pages and symbol activity show visitors totals, names, photos and contribution counts only. The event feed, pull request titles, filters, coverage and sync status are shown to administrators only. The REST API is unchanged.
+
 ## [0.29.0] — 2026-12-31
 
 ### Changed
